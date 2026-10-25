@@ -7,6 +7,7 @@ import {
   Building2,
   CheckCircle,
   Euro,
+  FileText,
   ListChecks,
   MapPin,
   Pencil,
@@ -66,6 +67,7 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
     [`/dashboard/chantiers/${chantier.id}/taches`, ListChecks, "Tâches"],
     [`/dashboard/chantiers/${chantier.id}/ouvriers`, Users, "Ouvriers"],
     [`/dashboard/chantiers/${chantier.id}/depenses`, Receipt, "Dépenses"],
+    [`/dashboard/chantiers/${chantier.id}/situations`, FileText, "Situations"],
     [`/dashboard/chantiers/${chantier.id}/indicateurs`, BarChart3, "Bilan"],
   ] as const;
   const visibleLinks = links.filter(([, , label]) =>
@@ -123,7 +125,7 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
       <div
         className={cn(
           "grid divide-x divide-stone-200",
-          user?.role === "CONDUCTEUR" ? "grid-cols-2" : "grid-cols-4",
+          user?.role === "CONDUCTEUR" ? "grid-cols-3" : "grid-cols-5",
         )}
       >
         {visibleLinks.map(([href, Icon, label]) => (

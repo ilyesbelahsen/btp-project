@@ -1,0 +1,67 @@
+import { z } from "zod";
+
+const EncaissementSchema = z.object({
+  id: z.string(),
+  montant: z.number(),
+  date: z.string(),
+  reference: z.string().nullable(),
+  commentaire: z.string().nullable(),
+});
+
+const FactureSchema = z.object({
+  id: z.string(),
+  numero: z.string().nullable(),
+  statut: z.enum([
+    "BROUILLON",
+    "ETABLIE",
+    "ENVOYEE",
+    "PARTIELLEMENT_ENCAISSEE",
+    "ENCAISSEE",
+    "EN_RETARD",
+    "ANNULEE",
+  ]),
+  dateEmission: z.string().nullable(),
+  dateEcheance: z.string().nullable(),
+  montantHT: z.number(),
+  tauxTva: z.number(),
+  montantTva: z.number(),
+  montantTTC: z.number(),
+  retenueGarantie: z.number(),
+  montantNetAPayer: z.number(),
+  montantEncaisse: z.number(),
+  dateDernierEncaissement: z.string().nullable(),
+  motif: z.string().nullable(),
+  encaissements: z.array(EncaissementSchema),
+});
+
+const SituationLigneSchema = z.object({
+  id: z.string(),
+  tacheId: z.string(),
+  tache: z.object({ libelle: z.string() }),
+  avancementMois: z.number(),
+  avancementCumule: z.number(),
+  montantVenduHT: z.number(),
+  montantCumuleRealiseHT: z.number(),
+  montantDejaFactureHT: z.number(),
+  montantFacturableHT: z.number(),
+  commentaire: z.string().nullable(),
+});
+
+export const SituationSchema = z.object({
+  id: z.string(),
+  chantierId: z.string(),
+  periode: z.string(),
+  statut: z.enum(["BROUILLON", "SOUMISE", "VALIDEE", "A_CORRIGER", "REFUSEE"]),
+  commentaire: z.string().nullable(),
+  motifCorrection: z.string().nullable(),
+  submittedAt: z.string().nullable(),
+  validatedAt: z.string().nullable(),
+  totalVenduHT: z.number(),
+  montantCumuleRealiseHT: z.number(),
+  montantFacturableHT: z.number(),
+  avancementGlobal: z.number(),
+  lignes: z.array(SituationLigneSchema),
+  facture: FactureSchema.nullable(),
+});
+
+export const SituationsSchema = z.array(SituationSchema);

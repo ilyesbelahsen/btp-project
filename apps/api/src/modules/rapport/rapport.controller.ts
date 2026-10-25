@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -6,7 +6,6 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RapportService } from './rapport.service';
 import { RapportPeriodeQueryDto } from './dto/rapport-periode-query.dto';
-import { UpdateTresorerieDto } from './dto/update-tresorerie.dto';
 
 @ApiTags('rapport')
 @ApiBearerAuth()
@@ -30,16 +29,6 @@ export class RapportController {
     @CurrentUser() user: { companyId: string },
   ) {
     return this.rapportService.getReportingGlobal(user.companyId, query);
-  }
-
-  @Patch('tresorerie')
-  @Roles('ADMIN', 'PATRON')
-  @ApiOperation({ summary: 'Met à jour le capital initial de trésorerie' })
-  updateTresorerie(
-    @Body() dto: UpdateTresorerieDto,
-    @CurrentUser() user: { companyId: string },
-  ) {
-    return this.rapportService.updateTresorerie(user.companyId, dto);
   }
 
   @Get('chantiers-synthese')

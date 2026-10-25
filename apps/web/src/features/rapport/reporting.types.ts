@@ -2,7 +2,6 @@ export type ReportingSeriePoint = {
   date: string;
   entrees: number;
   sorties: number;
-  soldeCumule: number;
 };
 
 export type ReportingChantier = {
@@ -11,27 +10,39 @@ export type ReportingChantier = {
   status: string;
   startDate: string;
   endDate: string | null;
+  budgetTotal: number;
+  prixVenteHT: number;
   coutMainOeuvre: number;
   coutSousTraitance: number;
   coutMateriaux: number;
   coutAutres: number;
   coutTotal: number;
+  margeEstimee: number;
+  tauxMarge: number | null;
+  budgetConsomme: number | null;
+  alerte: "ok" | "attention" | "critique";
 };
 
 export type ReportingGlobal = {
   dateFrom: string;
   dateTo: string;
   chantierId: string | null;
-  capitalInitial: number;
   totalEntrees: number;
+  entreesParChantier: Array<{
+    chantierId: string;
+    chantierName: string;
+    montant: number;
+  }>;
   totalSorties: number;
-  soldeNet: number;
-  tresorerieFinale: number;
   coutMainOeuvre: number;
   coutSousTraitance: number;
   coutMateriaux: number;
   coutAutres: number;
   coutTotal: number;
+  budgetTotal: number;
+  prixVenteHT: number;
+  margeEstimee: number;
+  tauxMarge: number | null;
   serie: ReportingSeriePoint[];
   chantiers: ReportingChantier[];
 };

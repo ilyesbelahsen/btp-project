@@ -12,7 +12,6 @@ import {
 } from '../../common/precision';
 import { resolveZoneMajoration } from '../zone/zone.service';
 import { RapportPeriodeQueryDto } from './dto/rapport-periode-query.dto';
-import { UpdateTresorerieDto } from './dto/update-tresorerie.dto';
 
 export type DashboardStats = {
   chantiersActifs: number;
@@ -94,21 +93,26 @@ export type ReportingGlobal = {
   dateFrom: string;
   dateTo: string;
   chantierId: string | null;
-  capitalInitial: number;
   totalEntrees: number;
+  entreesParChantier: Array<{
+    chantierId: string;
+    chantierName: string;
+    montant: number;
+  }>;
   totalSorties: number;
-  soldeNet: number;
-  tresorerieFinale: number;
   coutMainOeuvre: number;
   coutSousTraitance: number;
   coutMateriaux: number;
   coutAutres: number;
   coutTotal: number;
+  budgetTotal: number;
+  prixVenteHT: number;
+  margeEstimee: number;
+  tauxMarge: number | null;
   serie: Array<{
     date: string;
     entrees: number;
     sorties: number;
-    soldeCumule: number;
   }>;
   chantiers: Array<{
     id: string;
@@ -116,11 +120,17 @@ export type ReportingGlobal = {
     status: string;
     startDate: string;
     endDate: string | null;
+    budgetTotal: number;
+    prixVenteHT: number;
     coutMainOeuvre: number;
     coutSousTraitance: number;
     coutMateriaux: number;
     coutAutres: number;
     coutTotal: number;
+    margeEstimee: number;
+    tauxMarge: number | null;
+    budgetConsomme: number | null;
+    alerte: 'ok' | 'attention' | 'critique';
   }>;
 };
 
@@ -208,18 +218,6 @@ export class RapportService {
     return date.toISOString().slice(0, 10);
   }
 
-  async updateTresorerie(
-    companyId: string,
-    dto: UpdateTresorerieDto,
-  ) {
-    return this.prisma.tresorerieConfiguration.upsert({
-      where: { companyId },
-      create: { companyId, capitalInitial: dto.capitalInitial },
-      update: { capitalInitial: dto.capitalInitial },
-      select: { capitalInitial: true, updatedAt: true },
-    });
-  }
-
   async getReportingGlobal(
     companyId: string,
     dto: RapportPeriodeQueryDto,
@@ -231,11 +229,7 @@ export class RapportService {
       startDate: { lte: dateTo },
       OR: [{ endDate: null }, { endDate: { gte: dateFrom } }],
     };
-    const [configuration, chantiers] = await Promise.all([
-      this.prisma.tresorerieConfiguration.findUnique({
-        where: { companyId },
-        select: { capitalInitial: true },
-      }),
+    const [chantiers, encaissements] = await Promise.all([
       this.prisma.chantier.findMany({
         where: chantierWhere,
         include: {
@@ -261,15 +255,56 @@ export class RapportService {
         },
         orderBy: { startDate: 'asc' },
       }),
+      this.prisma.encaissement.findMany({
+        where: {
+          companyId,
+          date: { gte: dateFrom, lte: dateTo },
+          ...(dto.chantierId
+            ? { facture: { situation: { chantierId: dto.chantierId } } }
+            : {}),
+        },
+        select: {
+          montant: true,
+          date: true,
+          facture: {
+            select: {
+              situation: {
+                select: {
+                  chantier: { select: { id: true, name: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
     ]);
-    const capitalInitial = roundMoney(configuration?.capitalInitial ?? 0);
     const daily = new Map<string, { entrees: number; sorties: number }>();
     const currentDate = new Date(dateFrom);
     while (currentDate <= dateTo) {
       daily.set(this.dateKey(currentDate), { entrees: 0, sorties: 0 });
       currentDate.setUTCDate(currentDate.getUTCDate() + 1);
     }
-    daily.get(this.dateKey(dateFrom))!.entrees = capitalInitial;
+    for (const encaissement of encaissements) {
+      const day = daily.get(this.dateKey(encaissement.date));
+      if (day) day.entrees += encaissement.montant;
+    }
+    const entreesParChantierMap = new Map<
+      string,
+      { chantierId: string; chantierName: string; montant: number }
+    >();
+    for (const encaissement of encaissements) {
+      const chantier = encaissement.facture.situation.chantier;
+      const current = entreesParChantierMap.get(chantier.id) ?? {
+        chantierId: chantier.id,
+        chantierName: chantier.name,
+        montant: 0,
+      };
+      current.montant += encaissement.montant;
+      entreesParChantierMap.set(chantier.id, current);
+    }
+    const entreesParChantier = [...entreesParChantierMap.values()]
+      .map((entry) => ({ ...entry, montant: roundMoney(entry.montant) }))
+      .sort((first, second) => second.montant - first.montant);
 
     let coutMainOeuvre = 0;
     let coutSousTraitance = 0;
@@ -282,6 +317,12 @@ export class RapportService {
         status: chantier.status,
         startDate: chantier.startDate.toISOString(),
         endDate: chantier.endDate?.toISOString() ?? null,
+        budgetTotal: chantier.budget ?? 0,
+        prixVenteHT: this.prixVenteHT(
+          chantier.budget,
+          chantier.coefficient,
+          chantier.marge,
+        ),
         coutMainOeuvre: 0,
         coutSousTraitance: 0,
         coutMateriaux: 0,
@@ -313,43 +354,71 @@ export class RapportService {
         row.coutSousTraitance +
         row.coutMateriaux +
         row.coutAutres;
+      const margeEstimee = row.prixVenteHT - row.coutTotal;
+      const tauxMarge =
+        row.prixVenteHT > 0 ? (margeEstimee / row.prixVenteHT) * 100 : null;
+      const budgetConsomme =
+        row.budgetTotal > 0 ? (row.coutTotal / row.budgetTotal) * 100 : null;
+      const alerte: 'ok' | 'attention' | 'critique' =
+        margeEstimee < 0 || (budgetConsomme !== null && budgetConsomme > 100)
+          ? 'critique'
+          : (tauxMarge !== null && tauxMarge < 15) ||
+              (budgetConsomme !== null && budgetConsomme > 85)
+            ? 'attention'
+            : 'ok';
       return {
         ...row,
+        budgetTotal: roundMoney(row.budgetTotal),
+        prixVenteHT: roundMoney(row.prixVenteHT),
         coutMainOeuvre: roundMoney(row.coutMainOeuvre),
         coutSousTraitance: roundMoney(row.coutSousTraitance),
         coutMateriaux: roundMoney(row.coutMateriaux),
         coutAutres: roundMoney(row.coutAutres),
         coutTotal: roundMoney(row.coutTotal),
+        margeEstimee: roundMoney(margeEstimee),
+        tauxMarge: tauxMarge === null ? null : roundMoney(tauxMarge),
+        budgetConsomme:
+          budgetConsomme === null ? null : roundMoney(budgetConsomme),
+        alerte,
       };
     });
     const totalSorties = roundMoney(
       coutMainOeuvre + coutSousTraitance + coutMateriaux + coutAutres,
     );
-    let soldeCumule = 0;
     const serie = [...daily.entries()].map(([date, values]) => {
-      soldeCumule += values.entrees - values.sorties;
       return {
         date,
         entrees: roundMoney(values.entrees),
         sorties: roundMoney(values.sorties),
-        soldeCumule: roundMoney(soldeCumule),
       };
     });
-    const totalEntrees = roundMoney(serie.reduce((sum, day) => sum + day.entrees, 0));
+    const totalEntrees = roundMoney(
+      serie.reduce((sum, day) => sum + day.entrees, 0),
+    );
+    const budgetTotal = roundMoney(
+      chantierRows.reduce((sum, chantier) => sum + chantier.budgetTotal, 0),
+    );
+    const prixVenteHT = roundMoney(
+      chantierRows.reduce((sum, chantier) => sum + chantier.prixVenteHT, 0),
+    );
+    const margeEstimee = roundMoney(prixVenteHT - totalSorties);
     return {
       dateFrom: dto.dateFrom,
       dateTo: dto.dateTo,
       chantierId: dto.chantierId ?? null,
-      capitalInitial,
       totalEntrees,
+      entreesParChantier,
       totalSorties,
-      soldeNet: roundMoney(totalEntrees - totalSorties),
-      tresorerieFinale: roundMoney(totalEntrees - totalSorties),
       coutMainOeuvre: roundMoney(coutMainOeuvre),
       coutSousTraitance: roundMoney(coutSousTraitance),
       coutMateriaux: roundMoney(coutMateriaux),
       coutAutres: roundMoney(coutAutres),
       coutTotal: totalSorties,
+      budgetTotal,
+      prixVenteHT,
+      margeEstimee,
+      tauxMarge:
+        prixVenteHT > 0 ? roundMoney((margeEstimee / prixVenteHT) * 100) : null,
       serie,
       chantiers: chantierRows,
     };

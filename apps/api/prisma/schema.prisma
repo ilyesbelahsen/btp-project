@@ -81,6 +81,7 @@ model User {
   historiqueCorrectionsPaie  PaieCorrectionHistorique[]  @relation("HistoriqueCorrectionsPaie")
   situationsCreees           Situation[]                 @relation("SituationsCreees")
   situationsValidees         Situation[]                 @relation("SituationsValidees")
+  facturesCreees             Facture[]                   @relation("FacturesCreees")
   indemnitesAffectees        IndemniteAffectation[]      @relation("IndemnitesAffectees")
   indemnitesAffecteesPar     IndemniteAffectation[]      @relation("IndemnitesAffecteesPar")
 }
@@ -95,30 +96,33 @@ enum ChantierStatus {
 }
 
 model Chantier {
-  id               String         @id @default(uuid())
-  name             String
-  address          String
-  client           String?
-  status           ChantierStatus @default(EN_COURS)
-  budget           Float? // Budget total prévisionnel = budgetMainOeuvre + budgetMateriaux, calculé côté API
-  budgetMainOeuvre Float? // BR-C-001 : budget prévisionnel main d'œuvre (interne + sous-traitance)
-  budgetMateriaux  Float? // BR-C-001 : budget prévisionnel matériaux
-  coefficient      Float          @default(1) // Coefficient appliqué au budget pour calculer le prix de vente
-  marge            Float? // Marge visée, saisie ou importée du devis (BR-C-003)
-  zoneCategorie    Int?
-  startDate        DateTime
-  endDate          DateTime?
-  companyId        String
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id                    String         @id @default(uuid())
+  name                  String
+  address               String
+  client                String?
+  status                ChantierStatus @default(EN_COURS)
+  budget                Float? // Budget total prévisionnel = budgetMainOeuvre + budgetMateriaux, calculé côté API
+  budgetMainOeuvre      Float? // BR-C-001 : budget prévisionnel main d'œuvre (interne + sous-traitance)
+  budgetMateriaux       Float? // BR-C-001 : budget prévisionnel matériaux
+  coefficient           Float          @default(1) // Coefficient appliqué au budget pour calculer le prix de vente
+  marge                 Float? // Marge visée, saisie ou importée du devis (BR-C-003)
+  retenueGarantieActive Boolean        @default(false)
+  tauxRetenueGarantie   Float          @default(0)
+  zoneCategorie         Int?
+  startDate             DateTime
+  endDate               DateTime?
+  companyId             String
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 
-  company     Company         @relation(fields: [companyId], references: [id])
-  pointages   Pointage[]
-  depenses    Depense[]
-  ouvriers    User[]          @relation("UserAssignedChantiers")
-  conducteurs User[]          @relation("UserAssignedConducteurs")
-  taches      TacheChantier[]
-  situations  Situation[]
+  company               Company         @relation(fields: [companyId], references: [id])
+  pointages             Pointage[]
+  depenses              Depense[]
+  ouvriers              User[]          @relation("UserAssignedChantiers")
+  conducteurs           User[]          @relation("UserAssignedConducteurs")
+  taches                TacheChantier[]
+  situations            Situation[]
+  factureRetourGarantie Facture?
 }
 
 enum SituationStatut {
@@ -137,6 +141,11 @@ enum FactureStatut {
   ENCAISSEE
   EN_RETARD
   ANNULEE
+}
+
+enum FactureType {
+  SITUATION
+  RETOUR_GARANTIE
 }
 
 model Situation {
@@ -189,8 +198,11 @@ model SituationLigne {
 
 model Facture {
   id                      String        @id @default(uuid())
-  situationId             String        @unique
+  situationId             String?       @unique
+  chantierId              String?       @unique
   companyId               String
+  createdById             String?
+  type                    FactureType   @default(SITUATION)
   numero                  String?
   statut                  FactureStatut @default(BROUILLON)
   dateEmission            DateTime?
@@ -208,12 +220,15 @@ model Facture {
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
 
-  situation     Situation      @relation(fields: [situationId], references: [id])
+  situation     Situation?     @relation(fields: [situationId], references: [id])
+  chantier      Chantier?      @relation(fields: [chantierId], references: [id])
   company       Company        @relation(fields: [companyId], references: [id])
+  createdBy     User?          @relation("FacturesCreees", fields: [createdById], references: [id])
   encaissements Encaissement[]
 
   @@unique([companyId, numero])
   @@index([companyId, statut, dateEcheance])
+  @@index([companyId, type, chantierId])
 }
 
 model Encaissement {

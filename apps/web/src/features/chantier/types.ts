@@ -12,6 +12,8 @@ export type Chantier = {
   coefficient: number;
   marge: number | null;
   prixVenteHT: number;
+  retenueGarantieActive: boolean;
+  tauxRetenueGarantie: number;
   zoneCategorie: number | null;
   startDate: string;
   endDate: string | null;
@@ -27,6 +29,8 @@ export type CreateChantierDto = {
   budgetMateriaux: number;
   coefficient: number;
   prixVenteHT: number;
+  retenueGarantieActive: boolean;
+  tauxRetenueGarantie: number;
   zoneCategorie: number;
   startDate: string;
   endDate?: string;
@@ -40,6 +44,8 @@ export type UpdateChantierDto = {
   budgetMateriaux?: number;
   coefficient?: number;
   prixVenteHT?: number;
+  retenueGarantieActive?: boolean;
+  tauxRetenueGarantie?: number;
   zoneCategorie?: number;
   startDate?: string;
   endDate?: string;

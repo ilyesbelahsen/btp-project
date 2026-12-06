@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { Chantier } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  findValidatedTaskProgress,
+  getAvancementMax,
+} from '../../common/task-progress';
 import { CreateChantierDto } from './dto/create-chantier.dto';
 import { UpdateChantierDto } from './dto/update-chantier.dto';
 
@@ -28,6 +32,11 @@ export class ChantierService {
     companyId: string,
     dto: CreateChantierDto,
   ): Promise<ChantierWithPrixVente> {
+    const retenueGarantieActive = dto.retenueGarantieActive ?? false;
+    const tauxRetenueGarantie = this.validateRetention(
+      retenueGarantieActive,
+      dto.tauxRetenueGarantie,
+    );
     const chantier = await this.prisma.chantier.create({
       data: {
         name: dto.name,
@@ -41,6 +50,8 @@ export class ChantierService {
           dto.prixVenteHT -
           (dto.budgetMainOeuvre + dto.budgetMateriaux) * dto.coefficient,
         coefficient: dto.coefficient,
+        retenueGarantieActive,
+        tauxRetenueGarantie,
         zoneCategorie: dto.zoneCategorie,
         startDate: new Date(dto.startDate),
         endDate: dto.endDate ? new Date(dto.endDate) : undefined,
@@ -224,6 +235,38 @@ export class ChantierService {
       );
     }
 
+    const taches = await this.prisma.tacheChantier.findMany({
+      where: { chantierId: id, companyId },
+      select: { id: true, libelle: true },
+    });
+    if (taches.length === 0) {
+      throw new BadRequestException(
+        'Ajoutez au moins une tâche avant de clôturer le chantier',
+      );
+    }
+
+    const [progressByTask, factureRetour] = await Promise.all([
+      findValidatedTaskProgress(this.prisma, id, companyId),
+      this.prisma.facture.findUnique({
+        where: { chantierId: id },
+        select: { id: true },
+      }),
+    ]);
+    const avancementMax = getAvancementMax(
+      chantier.retenueGarantieActive,
+      chantier.tauxRetenueGarantie,
+    );
+    const tachesIncompletes = taches.filter(
+      (tache) =>
+        (factureRetour ? 100 : (progressByTask.get(tache.id) ?? 0)) <
+        avancementMax,
+    );
+    if (tachesIncompletes.length > 0) {
+      throw new BadRequestException(
+        `Toutes les tâches doivent atteindre ${avancementMax}% avant la clôture du chantier`,
+      );
+    }
+
     const updated = await this.prisma.chantier.updateMany({
       where: { id, companyId, status: 'EN_COURS' },
       data: { status: 'TERMINE' },
@@ -247,6 +290,61 @@ export class ChantierService {
     if (!chantier) throw new NotFoundException('Chantier introuvable');
     if (chantier.status !== 'EN_COURS') {
       throw new BadRequestException('Seul un chantier en cours est modifiable');
+    }
+
+    const retenueGarantieActive =
+      dto.retenueGarantieActive ?? chantier.retenueGarantieActive;
+    const tauxRetenueGarantie = this.validateRetention(
+      retenueGarantieActive,
+      dto.tauxRetenueGarantie ?? chantier.tauxRetenueGarantie,
+    );
+    const retentionConfigurationChanged =
+      retenueGarantieActive !== chantier.retenueGarantieActive ||
+      tauxRetenueGarantie !== chantier.tauxRetenueGarantie;
+    if (retentionConfigurationChanged) {
+      const factureRetour = await this.prisma.facture.findUnique({
+        where: { chantierId: id },
+        select: { id: true },
+      });
+      if (factureRetour) {
+        throw new ConflictException(
+          'La retenue de garantie ne peut plus être modifiée après établissement de sa facture',
+        );
+      }
+      const progressByTask = await findValidatedTaskProgress(
+        this.prisma,
+        id,
+        companyId,
+      );
+      const avancementMax = getAvancementMax(
+        retenueGarantieActive,
+        tauxRetenueGarantie,
+      );
+      if (
+        [...progressByTask.values()].some(
+          (progress) => progress > avancementMax,
+        )
+      ) {
+        throw new BadRequestException(
+          `Le plafond de ${avancementMax}% est inférieur à l'avancement déjà validé`,
+        );
+      }
+    }
+    const venteModifiee =
+      dto.budgetMainOeuvre !== undefined ||
+      dto.budgetMateriaux !== undefined ||
+      dto.coefficient !== undefined ||
+      dto.prixVenteHT !== undefined;
+    if (venteModifiee) {
+      const factureRetour = await this.prisma.facture.findUnique({
+        where: { chantierId: id },
+        select: { id: true },
+      });
+      if (factureRetour) {
+        throw new ConflictException(
+          'Le prix de vente ne peut plus être modifié après établissement de la facture de retour',
+        );
+      }
     }
 
     // US-001 : la marge est recalculée à partir des valeurs économiques effectives
@@ -274,6 +372,10 @@ export class ChantierService {
           budget: (budgetMainOeuvre ?? 0) + (budgetMateriaux ?? 0),
         }),
         ...(dto.coefficient !== undefined && { coefficient: dto.coefficient }),
+        ...(retentionConfigurationChanged && {
+          retenueGarantieActive,
+          tauxRetenueGarantie,
+        }),
         ...((dto.prixVenteHT !== undefined ||
           dto.coefficient !== undefined ||
           budgetModifie) && {
@@ -319,5 +421,15 @@ export class ChantierService {
       this.prisma.pointage.deleteMany({ where: { chantierId: id, companyId } }),
       this.prisma.chantier.deleteMany({ where: { id, companyId } }),
     ]);
+  }
+
+  private validateRetention(active: boolean, rate: number | undefined) {
+    if (!active) return 0;
+    if (rate === undefined || rate <= 0 || rate >= 100) {
+      throw new BadRequestException(
+        'Le pourcentage de retenue doit être compris entre 0,01 et 99,99',
+      );
+    }
+    return rate;
   }
 }

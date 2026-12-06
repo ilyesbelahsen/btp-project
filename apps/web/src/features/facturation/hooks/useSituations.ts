@@ -5,17 +5,41 @@ import { reportingKeys } from "@/features/rapport/reporting.hooks";
 export const situationKeys = {
   all: ["facturation", "situations"] as const,
   chantier: (chantierId: string) => [...situationKeys.all, chantierId] as const,
+  retourGarantie: (chantierId: string) =>
+    ["facturation", "retour-garantie", chantierId] as const,
 };
 
 function invalidate(
   queryClient: ReturnType<typeof useQueryClient>,
   chantierId: string,
 ) {
-  return queryClient.invalidateQueries({
+  void queryClient.invalidateQueries({
     queryKey: situationKeys.chantier(chantierId),
+  });
+  return queryClient.invalidateQueries({
+    queryKey: situationKeys.retourGarantie(chantierId),
   });
 }
 
+export function useRetourGarantie(chantierId: string) {
+  return useQuery({
+    queryKey: situationKeys.retourGarantie(chantierId),
+    queryFn: () => facturationService.getRetourGarantie(chantierId),
+    enabled: !!chantierId,
+  });
+}
+
+export function useCreateFactureRetourGarantie(chantierId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: { dateEmission: string; dateEncaissement?: string }) =>
+      facturationService.createFactureRetourGarantie(chantierId, dto),
+    onSuccess: () => {
+      void invalidate(queryClient, chantierId);
+      void queryClient.invalidateQueries({ queryKey: reportingKeys.all });
+    },
+  });
+}
 export function useSituations(chantierId: string) {
   return useQuery({
     queryKey: situationKeys.chantier(chantierId),

@@ -25,11 +25,41 @@ const ReportingChantierSchema = z.object({
   alerte: z.enum(["ok", "attention", "critique"]),
 });
 
+const FactureImpayeeSchema = z.object({
+  id: z.string(),
+  chantierId: z.string(),
+  chantierName: z.string(),
+  type: z.enum(["SITUATION", "RETOUR_GARANTIE"]),
+  numero: z.string().nullable(),
+  statut: z.enum([
+    "ETABLIE",
+    "ENVOYEE",
+    "PARTIELLEMENT_ENCAISSEE",
+    "EN_RETARD",
+  ]),
+  dateEmission: z.string().nullable(),
+  dateEcheance: z.string().nullable(),
+  montantTTC: z.number(),
+  montantNetAPayer: z.number(),
+  montantEncaisse: z.number(),
+  montantRestant: z.number(),
+});
+
+const RetourGarantieAFacturerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  tauxRetenueGarantie: z.number(),
+  avancementMax: z.number(),
+  montantHT: z.number(),
+});
+
 export const ReportingGlobalSchema = z.object({
   dateFrom: z.string(),
   dateTo: z.string(),
   chantierId: z.string().nullable(),
   totalEntrees: z.number(),
+  facturesImpayees: z.array(FactureImpayeeSchema),
+  retoursGarantieAFacturer: z.array(RetourGarantieAFacturerSchema),
   entreesParChantier: z
     .array(
       z.object({

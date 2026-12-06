@@ -22,10 +22,13 @@ import {
 import { Download, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import Link from "next/link";
 import { useReporting } from "@/features/rapport/reporting.hooks";
 import type {
+  FactureImpayeeReporting,
   ReportingChantier,
   ReportingGlobal,
+  RetourGarantieAFacturer,
 } from "@/features/rapport/reporting.types";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +112,15 @@ function alertClass(alert: ReportingChantier["alerte"]): string {
   }[alert];
 }
 
+function factureStatusLabel(status: FactureImpayeeReporting["statut"]) {
+  return {
+    ETABLIE: "Établie",
+    ENVOYEE: "Envoyée",
+    PARTIELLEMENT_ENCAISSEE: "Partiellement encaissée",
+    EN_RETARD: "En retard",
+  }[status];
+}
+
 function ReportPdfDocument({ report }: { report: ReportingGlobal }) {
   const entreesParChantier = report.entreesParChantier ?? [];
   return (
@@ -132,6 +144,32 @@ function ReportPdfDocument({ report }: { report: ReportingGlobal }) {
             {entry.chantierName}: {formatMoney(entry.montant)}
           </Text>
         ))}
+        <Text style={pdfStyles.section}>
+          Factures établies non encaissées
+        </Text>
+        {report.facturesImpayees.length ? (
+          report.facturesImpayees.map((facture) => (
+            <Text key={facture.id} style={pdfStyles.line}>
+              {facture.chantierName} - {facture.numero ?? "Sans numéro"} :{" "}
+              {formatMoney(facture.montantRestant)} restant dû
+            </Text>
+          ))
+        ) : (
+          <Text style={pdfStyles.line}>Aucune facture impayée.</Text>
+        )}
+        <Text style={pdfStyles.section}>Retours de garantie à facturer</Text>
+        {report.retoursGarantieAFacturer.length ? (
+          report.retoursGarantieAFacturer.map((retour) => (
+            <Text key={retour.id} style={pdfStyles.line}>
+              {retour.name} - retenue {retour.tauxRetenueGarantie} %, plafond{" "}
+              {retour.avancementMax} % : {formatMoney(retour.montantHT)} HT
+            </Text>
+          ))
+        ) : (
+          <Text style={pdfStyles.line}>
+            Aucun chantier éligible à la facturation du retour de garantie.
+          </Text>
+        )}
         <Text style={pdfStyles.section}>Répartition des sorties</Text>
         <Text style={pdfStyles.line}>
           Main-d&apos;œuvre interne: {formatMoney(report.coutMainOeuvre)}
@@ -305,6 +343,122 @@ function ReportTable({ chantiers }: { chantiers: ReportingChantier[] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+function OutstandingInvoices({
+  invoices,
+}: {
+  invoices: FactureImpayeeReporting[];
+}) {
+  const totalRestant = invoices.reduce(
+    (total, facture) => total + facture.montantRestant,
+    0,
+  );
+
+  return (
+    <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-semibold text-stone-900">
+            Factures établies non encaissées
+          </h2>
+          <p className="text-xs text-stone-500">
+            Toutes périodes et dates d’échéance confondues.
+          </p>
+        </div>
+        <p className="text-sm font-semibold tabular-nums text-stone-900">
+          Restant dû : {formatMoney(totalRestant)}
+        </p>
+      </div>
+      {invoices.length ? (
+        <div className="divide-y divide-stone-100">
+          {invoices.map((facture) => (
+            <article
+              key={facture.id}
+              className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <p className="font-medium text-stone-900">
+                  {facture.chantierName} ·{" "}
+                  {facture.type === "RETOUR_GARANTIE"
+                    ? "Retour de garantie"
+                    : "Situation"}{" "}
+                  · {facture.numero ?? "Sans numéro"}
+                </p>
+                <p className="mt-1 text-xs text-stone-500">
+                  {factureStatusLabel(facture.statut)}
+                  {facture.dateEmission
+                    ? ` · Émise le ${formatDate(facture.dateEmission)}`
+                    : ""}
+                  {facture.dateEcheance
+                    ? ` · Échéance le ${formatDate(facture.dateEcheance)}`
+                    : ""}
+                </p>
+              </div>
+              <p className="shrink-0 text-sm font-semibold tabular-nums text-orange-800">
+                {formatMoney(facture.montantRestant)}
+              </p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="py-3 text-sm text-stone-500">
+          Aucune facture avec un solde restant dû.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function RetoursGarantieAFacturer({
+  retours,
+}: {
+  retours: RetourGarantieAFacturer[];
+}) {
+  return (
+    <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+      <div className="mb-4">
+        <h2 className="font-semibold text-stone-900">
+          Retours de garantie à facturer
+        </h2>
+        <p className="text-xs text-stone-500">
+          Tous les chantiers dont les tâches ont atteint leur plafond, sans
+          filtre de période.
+        </p>
+      </div>
+      {retours.length ? (
+        <div className="divide-y divide-stone-100">
+          {retours.map((retour) => (
+            <article
+              key={retour.id}
+              className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <p className="font-medium text-stone-900">{retour.name}</p>
+                <p className="mt-1 text-xs text-stone-500">
+                  Plafond atteint : {retour.avancementMax} % · Retenue :{" "}
+                  {retour.tauxRetenueGarantie} %
+                </p>
+                <p className="mt-1 text-sm font-semibold text-orange-800">
+                  À facturer : {formatMoney(retour.montantHT)} HT
+                </p>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/dashboard/chantiers/${retour.id}/situations`}>
+                  Voir plus
+                </Link>
+              </Button>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="py-3 text-sm text-stone-500">
+          Aucun chantier n’est actuellement éligible à la facture de retour de
+          garantie.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -600,6 +754,11 @@ export function ReportingPage() {
               </div>
               <ReportTable chantiers={report.chantiers} />
             </section>
+
+            <OutstandingInvoices invoices={report.facturesImpayees} />
+            <RetoursGarantieAFacturer
+              retours={report.retoursGarantieAFacturer}
+            />
           </>
         )}
       </div>

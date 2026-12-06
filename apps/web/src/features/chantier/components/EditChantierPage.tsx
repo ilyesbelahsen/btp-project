@@ -54,6 +54,8 @@ export function EditChantierPage({ chantierId }: Props) {
           budgetMateriaux: chantier.budgetMateriaux ?? 0,
           coefficient: chantier.coefficient,
           prixVenteHT: chantier.prixVenteHT,
+          retenueGarantieActive: chantier.retenueGarantieActive,
+          tauxRetenueGarantie: chantier.tauxRetenueGarantie,
           zoneCategorie: chantier.zoneCategorie ?? 1,
           startDate: toDateInput(chantier.startDate),
           endDate: toDateInput(chantier.endDate) || undefined,
@@ -67,6 +69,8 @@ export function EditChantierPage({ chantierId }: Props) {
   const budgetMateriauxSaisi = watch("budgetMateriaux");
   const coefficientSaisi = watch("coefficient");
   const prixVenteSaisi = watch("prixVenteHT");
+  const retenueGarantieActive = watch("retenueGarantieActive");
+  const tauxRetenueGarantie = watch("tauxRetenueGarantie");
   const budgetTotalEstime =
     (Number(budgetMainOeuvreSaisi) || 0) + (Number(budgetMateriauxSaisi) || 0);
   const margeEstimee =
@@ -82,6 +86,10 @@ export function EditChantierPage({ chantierId }: Props) {
           budgetMainOeuvre: Number(data.budgetMainOeuvre),
           budgetMateriaux: Number(data.budgetMateriaux),
           coefficient: Number(data.coefficient),
+          retenueGarantieActive: data.retenueGarantieActive,
+          tauxRetenueGarantie: data.retenueGarantieActive
+            ? Number(data.tauxRetenueGarantie)
+            : 0,
           zoneCategorie: Number(data.zoneCategorie),
           endDate: data.endDate || undefined,
         },
@@ -275,6 +283,57 @@ export function EditChantierPage({ chantierId }: Props) {
               }).format(margeEstimee)}
             </span>
           </div>
+        </div>
+
+        <div className="space-y-3 rounded-lg border border-stone-200 p-4">
+          <label className="flex items-start gap-3 text-sm font-medium text-stone-800">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-orange-600"
+              {...register("retenueGarantieActive")}
+            />
+            Appliquer une retenue de garantie
+          </label>
+          {retenueGarantieActive && (
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-taux-retenue">
+                Pourcentage du prix de vente HT *
+              </Label>
+              <Input
+                id="edit-taux-retenue"
+                type="number"
+                min="0.01"
+                max="99.99"
+                step="0.01"
+                aria-invalid={!!errors.tauxRetenueGarantie}
+                {...register("tauxRetenueGarantie", {
+                  setValueAs: (value: string) =>
+                    value === "" ? 0 : Number(value),
+                })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Plafond des tâches :{" "}
+                {(100 - (Number(tauxRetenueGarantie) || 0)).toLocaleString(
+                  "fr-FR",
+                )}
+                %. Retenue estimée :{" "}
+                {new Intl.NumberFormat("fr-FR", {
+                  style: "currency",
+                  currency: "EUR",
+                }).format(
+                  ((Number(prixVenteSaisi) || 0) *
+                    (Number(tauxRetenueGarantie) || 0)) /
+                    100,
+                )}{" "}
+                HT.
+              </p>
+              {errors.tauxRetenueGarantie && (
+                <p className="text-xs text-destructive">
+                  {errors.tauxRetenueGarantie.message}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5">

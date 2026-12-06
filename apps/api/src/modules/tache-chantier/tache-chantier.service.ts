@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveTachesDevisDto } from './dto/save-taches-devis.dto';
 import { TacheDto } from './dto/tache.dto';
@@ -44,6 +48,7 @@ export class TacheChantierService {
       where: { id: chantierId, companyId },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+    await this.assertNotFinalized(chantierId, companyId);
 
     // Remplace toutes les tâches existantes importées depuis devis
     await this.prisma.tacheChantier.deleteMany({
@@ -79,6 +84,7 @@ export class TacheChantierService {
       },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+    await this.assertNotFinalized(chantierId, companyId);
 
     return this.prisma.tacheChantier.create({
       data: {
@@ -105,6 +111,7 @@ export class TacheChantierService {
     if (tache.companyId !== companyId || tache.chantierId !== chantierId) {
       throw new NotFoundException('Tâche introuvable');
     }
+    await this.assertNotFinalized(chantierId, companyId);
 
     const updated = await this.prisma.tacheChantier.updateMany({
       where: { id: tacheId, chantierId, companyId },
@@ -134,10 +141,27 @@ export class TacheChantierService {
     if (tache.companyId !== companyId || tache.chantierId !== chantierId) {
       throw new NotFoundException('Tâche introuvable');
     }
+    await this.assertNotFinalized(chantierId, companyId);
 
     const deleted = await this.prisma.tacheChantier.deleteMany({
       where: { id: tacheId, chantierId, companyId },
     });
     if (deleted.count === 0) throw new NotFoundException('Tâche introuvable');
+  }
+
+  private async assertNotFinalized(chantierId: string, companyId: string) {
+    const factureRetour = await this.prisma.facture.findFirst({
+      where: {
+        chantierId,
+        companyId,
+        type: 'RETOUR_GARANTIE',
+      },
+      select: { id: true },
+    });
+    if (factureRetour) {
+      throw new ConflictException(
+        'Les tâches ne peuvent plus être modifiées après établissement de la facture de retour',
+      );
+    }
   }
 }

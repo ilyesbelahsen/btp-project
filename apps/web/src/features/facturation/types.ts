@@ -1,9 +1,5 @@
 export type SituationStatut =
-  | "BROUILLON"
-  | "SOUMISE"
-  | "VALIDEE"
-  | "A_CORRIGER"
-  | "REFUSEE";
+  "BROUILLON" | "SOUMISE" | "VALIDEE" | "A_CORRIGER" | "REFUSEE";
 
 export type FactureStatut =
   | "BROUILLON"
@@ -13,6 +9,8 @@ export type FactureStatut =
   | "ENCAISSEE"
   | "EN_RETARD"
   | "ANNULEE";
+
+export type FactureType = "SITUATION" | "RETOUR_GARANTIE";
 
 export type SituationLigne = {
   id: string;
@@ -37,6 +35,9 @@ export type Encaissement = {
 
 export type Facture = {
   id: string;
+  chantierId: string | null;
+  createdById: string | null;
+  type: FactureType;
   numero: string | null;
   statut: FactureStatut;
   dateEmission: string | null;
@@ -51,6 +52,17 @@ export type Facture = {
   dateDernierEncaissement: string | null;
   motif: string | null;
   encaissements: Encaissement[];
+};
+
+export type RetourGarantieStatus = {
+  retenueGarantieActive: boolean;
+  tauxRetenueGarantie: number;
+  avancementMax: number;
+  montantHT: number;
+  eligible: boolean;
+  avancementGlobal: number;
+  taches: { id: string; libelle: string; avancementCumule: number }[];
+  facture: Facture | null;
 };
 
 export type Situation = {

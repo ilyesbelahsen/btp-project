@@ -1,5 +1,7 @@
 import { api } from "@/services/api";
 import {
+  FactureSchema,
+  RetourGarantieStatusSchema,
   SituationsSchema,
   SituationSchema,
 } from "@/features/facturation/schemas";
@@ -7,11 +9,35 @@ import type {
   Situation,
   SituationLigneInput,
   Facture,
+  RetourGarantieStatus,
 } from "@/features/facturation/types";
 
 const SituationActionSchema = SituationSchema.pick({ id: true, statut: true });
 
 export const facturationService = {
+  getRetourGarantie: async (
+    chantierId: string,
+  ): Promise<RetourGarantieStatus> => {
+    const { data } = await api.get(
+      `/facturation/chantiers/${chantierId}/retour-garantie`,
+    );
+    return RetourGarantieStatusSchema.parse(data);
+  },
+
+  createFactureRetourGarantie: async (
+    chantierId: string,
+    dto: {
+      dateEmission: string;
+      dateEncaissement?: string;
+    },
+  ): Promise<Facture> => {
+    const { data } = await api.post(
+      `/facturation/chantiers/${chantierId}/retour-garantie`,
+      dto,
+    );
+    return FactureSchema.parse(data);
+  },
+
   findByChantier: async (chantierId: string): Promise<Situation[]> => {
     const { data } = await api.get(
       `/facturation/chantiers/${chantierId}/situations`,

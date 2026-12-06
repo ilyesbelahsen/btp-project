@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  InternalServerErrorException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,10 @@ import {
   durationMinutes,
   roundMoney,
 } from '../../common/precision';
+import {
+  buildValidatedTaskProgressMap,
+  getAvancementMax,
+} from '../../common/task-progress';
 import { resolveZoneMajoration } from '../zone/zone.service';
 import { RapportPeriodeQueryDto } from './dto/rapport-periode-query.dto';
 
@@ -26,6 +31,19 @@ type AlertLevel = 'ok' | 'warning' | 'critical';
 
 // BR-C-015 : statut vert (dans le budget) ou rouge (en dépassement)
 type StatutBudget = 'ok' | 'depassement';
+type FactureImpayeeStatut =
+  ReportingGlobal['facturesImpayees'][number]['statut'];
+
+function isFactureImpayeeStatut(
+  statut: string,
+): statut is FactureImpayeeStatut {
+  return (
+    statut === 'ETABLIE' ||
+    statut === 'ENVOYEE' ||
+    statut === 'PARTIELLEMENT_ENCAISSEE' ||
+    statut === 'EN_RETARD'
+  );
+}
 
 export type SuiviBudgetaire = {
   budget: number;
@@ -94,6 +112,27 @@ export type ReportingGlobal = {
   dateTo: string;
   chantierId: string | null;
   totalEntrees: number;
+  facturesImpayees: Array<{
+    id: string;
+    chantierId: string;
+    chantierName: string;
+    type: 'SITUATION' | 'RETOUR_GARANTIE';
+    numero: string | null;
+    statut: 'ETABLIE' | 'ENVOYEE' | 'PARTIELLEMENT_ENCAISSEE' | 'EN_RETARD';
+    dateEmission: string | null;
+    dateEcheance: string | null;
+    montantTTC: number;
+    montantNetAPayer: number;
+    montantEncaisse: number;
+    montantRestant: number;
+  }>;
+  retoursGarantieAFacturer: Array<{
+    id: string;
+    name: string;
+    tauxRetenueGarantie: number;
+    avancementMax: number;
+    montantHT: number;
+  }>;
   entreesParChantier: Array<{
     chantierId: string;
     chantierName: string;
@@ -229,7 +268,12 @@ export class RapportService {
       startDate: { lte: dateTo },
       OR: [{ endDate: null }, { endDate: { gte: dateFrom } }],
     };
-    const [chantiers, encaissements] = await Promise.all([
+    const [
+      chantiers,
+      encaissements,
+      facturesOuvertes,
+      chantiersRetenueGarantie,
+    ] = await Promise.all([
       this.prisma.chantier.findMany({
         where: chantierWhere,
         include: {
@@ -260,7 +304,18 @@ export class RapportService {
           companyId,
           date: { gte: dateFrom, lte: dateTo },
           ...(dto.chantierId
-            ? { facture: { situation: { chantierId: dto.chantierId } } }
+            ? {
+                facture: {
+                  OR: [
+                    {
+                      situation: {
+                        is: { chantierId: dto.chantierId },
+                      },
+                    },
+                    { chantierId: dto.chantierId },
+                  ],
+                },
+              }
             : {}),
         },
         select: {
@@ -268,6 +323,7 @@ export class RapportService {
           date: true,
           facture: {
             select: {
+              chantier: { select: { id: true, name: true } },
               situation: {
                 select: {
                   chantier: { select: { id: true, name: true } },
@@ -277,7 +333,119 @@ export class RapportService {
           },
         },
       }),
+      this.prisma.facture.findMany({
+        where: {
+          companyId,
+          statut: {
+            in: ['ETABLIE', 'ENVOYEE', 'PARTIELLEMENT_ENCAISSEE', 'EN_RETARD'],
+          },
+        },
+        select: {
+          id: true,
+          type: true,
+          numero: true,
+          statut: true,
+          dateEmission: true,
+          dateEcheance: true,
+          montantTTC: true,
+          montantNetAPayer: true,
+          montantEncaisse: true,
+          chantier: { select: { id: true, name: true } },
+          situation: {
+            select: {
+              chantier: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: [{ dateEcheance: 'asc' }, { dateEmission: 'asc' }],
+      }),
+      this.prisma.chantier.findMany({
+        where: {
+          companyId,
+          retenueGarantieActive: true,
+          factureRetourGarantie: null,
+        },
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          retenueGarantieActive: true,
+          budget: true,
+          coefficient: true,
+          marge: true,
+          tauxRetenueGarantie: true,
+          taches: { select: { id: true } },
+          situations: {
+            where: { companyId, statut: 'VALIDEE' },
+            select: {
+              lignes: {
+                select: { tacheId: true, avancementCumule: true },
+              },
+            },
+          },
+        },
+      }),
     ]);
+    const facturesImpayees = facturesOuvertes.flatMap((facture) => {
+      if (!isFactureImpayeeStatut(facture.statut)) return [];
+      const chantier = facture.chantier ?? facture.situation?.chantier ?? null;
+      if (!chantier) {
+        throw new InternalServerErrorException(
+          'Une facture impayée doit être rattachée à un chantier',
+        );
+      }
+      const montantRestant = roundMoney(
+        facture.montantNetAPayer - facture.montantEncaisse,
+      );
+      if (montantRestant <= 0) return [];
+      return [
+        {
+          id: facture.id,
+          chantierId: chantier.id,
+          chantierName: chantier.name,
+          type: facture.type,
+          numero: facture.numero,
+          statut: facture.statut,
+          dateEmission: facture.dateEmission?.toISOString() ?? null,
+          dateEcheance: facture.dateEcheance?.toISOString() ?? null,
+          montantTTC: roundMoney(facture.montantTTC),
+          montantNetAPayer: roundMoney(facture.montantNetAPayer),
+          montantEncaisse: roundMoney(facture.montantEncaisse),
+          montantRestant,
+        },
+      ];
+    });
+    const retoursGarantieAFacturer = chantiersRetenueGarantie.flatMap(
+      (chantier) => {
+        if (chantier.taches.length === 0) return [];
+        const avancementMax = getAvancementMax(
+          chantier.retenueGarantieActive,
+          chantier.tauxRetenueGarantie,
+        );
+        const progressByTask = buildValidatedTaskProgressMap(
+          chantier.situations,
+        );
+        const eligible = chantier.taches.every(
+          (tache) => (progressByTask.get(tache.id) ?? 0) >= avancementMax,
+        );
+        if (!eligible) return [];
+        const prixVenteHT =
+          (chantier.budget ?? 0) * chantier.coefficient + (chantier.marge ?? 0);
+        const montantHT = roundMoney(
+          (prixVenteHT * chantier.tauxRetenueGarantie) / 100,
+        );
+        if (montantHT <= 0) return [];
+        return [
+          {
+            id: chantier.id,
+            name: chantier.name,
+            tauxRetenueGarantie: chantier.tauxRetenueGarantie,
+            avancementMax,
+            montantHT,
+          },
+        ];
+      },
+    );
     const daily = new Map<string, { entrees: number; sorties: number }>();
     const currentDate = new Date(dateFrom);
     while (currentDate <= dateTo) {
@@ -293,7 +461,14 @@ export class RapportService {
       { chantierId: string; chantierName: string; montant: number }
     >();
     for (const encaissement of encaissements) {
-      const chantier = encaissement.facture.situation.chantier;
+      const chantier =
+        encaissement.facture.chantier ??
+        encaissement.facture.situation?.chantier;
+      if (!chantier) {
+        throw new InternalServerErrorException(
+          'Une facture encaissée doit être rattachée à un chantier',
+        );
+      }
       const current = entreesParChantierMap.get(chantier.id) ?? {
         chantierId: chantier.id,
         chantierName: chantier.name,
@@ -407,6 +582,8 @@ export class RapportService {
       dateTo: dto.dateTo,
       chantierId: dto.chantierId ?? null,
       totalEntrees,
+      facturesImpayees,
+      retoursGarantieAFacturer,
       entreesParChantier,
       totalSorties,
       coutMainOeuvre: roundMoney(coutMainOeuvre),

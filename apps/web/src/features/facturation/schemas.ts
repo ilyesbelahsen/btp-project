@@ -8,8 +8,11 @@ const EncaissementSchema = z.object({
   commentaire: z.string().nullable(),
 });
 
-const FactureSchema = z.object({
+export const FactureSchema = z.object({
   id: z.string(),
+  chantierId: z.string().nullable(),
+  createdById: z.string().nullable(),
+  type: z.enum(["SITUATION", "RETOUR_GARANTIE"]),
   numero: z.string().nullable(),
   statut: z.enum([
     "BROUILLON",
@@ -32,6 +35,23 @@ const FactureSchema = z.object({
   dateDernierEncaissement: z.string().nullable(),
   motif: z.string().nullable(),
   encaissements: z.array(EncaissementSchema),
+});
+
+export const RetourGarantieStatusSchema = z.object({
+  retenueGarantieActive: z.boolean(),
+  tauxRetenueGarantie: z.number(),
+  avancementMax: z.number(),
+  montantHT: z.number(),
+  eligible: z.boolean(),
+  avancementGlobal: z.number(),
+  taches: z.array(
+    z.object({
+      id: z.string(),
+      libelle: z.string(),
+      avancementCumule: z.number(),
+    }),
+  ),
+  facture: FactureSchema.nullable(),
 });
 
 const SituationLigneSchema = z.object({

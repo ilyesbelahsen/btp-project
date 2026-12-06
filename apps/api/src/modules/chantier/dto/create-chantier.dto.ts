@@ -7,6 +7,8 @@ import {
   Max,
   IsDateString,
   IsOptional,
+  IsBoolean,
+  ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -47,6 +49,24 @@ export class CreateChantierDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   prixVenteHT: number;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  retenueGarantieActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Pourcentage de retenue appliqué au prix de vente HT',
+    minimum: 0.01,
+    maximum: 99.99,
+  })
+  @ValidateIf((dto: CreateChantierDto) => dto.retenueGarantieActive === true)
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(99.99)
+  tauxRetenueGarantie?: number;
 
   @ApiProperty({
     example: 1.2,

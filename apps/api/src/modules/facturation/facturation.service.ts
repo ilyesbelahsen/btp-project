@@ -5,9 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { FactureStatut, Prisma, SituationStatut } from '@prisma/client';
+import {
+  findValidatedTaskProgress,
+  getAvancementMax,
+} from '../../common/task-progress';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEncaissementDto } from './dto/create-encaissement.dto';
 import { CreateFactureDto } from './dto/create-facture.dto';
+import { CreateFactureRetourGarantieDto } from './dto/create-facture-retour-garantie.dto';
 import {
   CreateSituationDto,
   SituationLigneDto,
@@ -43,6 +48,165 @@ export class FacturationService {
     return situations.map((situation) => this.toResponse(situation));
   }
 
+  async getRetourGarantie(
+    chantierId: string,
+    companyId: string,
+    userId: string,
+    userRole: string,
+  ) {
+    const chantier = await this.prisma.chantier.findFirst({
+      where: {
+        id: chantierId,
+        companyId,
+        ...(userRole === 'CONDUCTEUR' && {
+          conducteurs: { some: { id: userId } },
+        }),
+      },
+      select: {
+        id: true,
+        budget: true,
+        coefficient: true,
+        marge: true,
+        retenueGarantieActive: true,
+        tauxRetenueGarantie: true,
+        taches: { select: { id: true, libelle: true } },
+        factureRetourGarantie: { include: { encaissements: true } },
+      },
+    });
+    if (!chantier) throw new NotFoundException('Chantier introuvable');
+
+    const progressByTask = await findValidatedTaskProgress(
+      this.prisma,
+      chantierId,
+      companyId,
+    );
+    const avancementMax = getAvancementMax(
+      chantier.retenueGarantieActive,
+      chantier.tauxRetenueGarantie,
+    );
+    const taches = chantier.taches.map((tache) => ({
+      ...tache,
+      avancementCumule: chantier.factureRetourGarantie
+        ? 100
+        : (progressByTask.get(tache.id) ?? 0),
+    }));
+    const eligible =
+      chantier.retenueGarantieActive &&
+      !chantier.factureRetourGarantie &&
+      taches.length > 0 &&
+      taches.every((tache) => tache.avancementCumule >= avancementMax);
+    const prixVenteHT =
+      (chantier.budget ?? 0) * chantier.coefficient + (chantier.marge ?? 0);
+
+    return {
+      retenueGarantieActive: chantier.retenueGarantieActive,
+      tauxRetenueGarantie: chantier.tauxRetenueGarantie,
+      avancementMax,
+      montantHT: this.round((prixVenteHT * chantier.tauxRetenueGarantie) / 100),
+      eligible,
+      avancementGlobal: chantier.factureRetourGarantie
+        ? 100
+        : taches.length > 0
+          ? this.round(
+              taches.reduce(
+                (total, tache) => total + tache.avancementCumule,
+                0,
+              ) / taches.length,
+            )
+          : 0,
+      taches,
+      facture: chantier.factureRetourGarantie,
+    };
+  }
+
+  async createFactureRetourGarantie(
+    chantierId: string,
+    companyId: string,
+    userId: string,
+    dto: CreateFactureRetourGarantieDto,
+  ) {
+    const status = await this.getRetourGarantie(
+      chantierId,
+      companyId,
+      userId,
+      'PATRON',
+    );
+    if (!status.retenueGarantieActive) {
+      throw new BadRequestException(
+        'Aucune retenue de garantie n est configurée pour ce chantier',
+      );
+    }
+    if (status.facture) {
+      throw new ConflictException(
+        'La facture de retour de garantie a déjà été établie',
+      );
+    }
+    if (!status.eligible) {
+      throw new BadRequestException(
+        `Toutes les tâches doivent atteindre ${status.avancementMax}% avant l établissement de la facture`,
+      );
+    }
+    if (status.montantHT <= 0) {
+      throw new BadRequestException(
+        'Le montant de la retenue doit être supérieur à zéro',
+      );
+    }
+
+    const dateEmission = dto.dateEmission
+      ? new Date(dto.dateEmission)
+      : new Date();
+    const dateEncaissement = dto.dateEncaissement
+      ? new Date(dto.dateEncaissement)
+      : null;
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const facture = await transaction.facture.create({
+          data: {
+            chantierId,
+            companyId,
+            createdById: userId,
+            type: 'RETOUR_GARANTIE',
+            numero: dto.numero?.trim() || null,
+            statut: dateEncaissement ? 'ENCAISSEE' : 'ETABLIE',
+            dateEmission,
+            montantHT: status.montantHT,
+            tauxTva: 0,
+            montantTva: 0,
+            montantTTC: status.montantHT,
+            retenueGarantie: 0,
+            montantNetAPayer: status.montantHT,
+            montantEncaisse: dateEncaissement ? status.montantHT : 0,
+            dateDernierEncaissement: dateEncaissement,
+          },
+        });
+        if (dateEncaissement) {
+          await transaction.encaissement.create({
+            data: {
+              factureId: facture.id,
+              companyId,
+              montant: status.montantHT,
+              date: dateEncaissement,
+            },
+          });
+        }
+        return transaction.facture.findUniqueOrThrow({
+          where: { id: facture.id },
+          include: { encaissements: true },
+        });
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'La facture de retour de garantie a déjà été établie',
+        );
+      }
+      throw error;
+    }
+  }
+
   async findOne(
     id: string,
     companyId: string,
@@ -71,6 +235,7 @@ export class FacturationService {
     dto: CreateSituationDto,
   ) {
     await this.assertChantierAccess(chantierId, companyId, userId, userRole);
+    await this.assertNotFinalized(chantierId, companyId);
     const periode = this.parsePeriod(dto.periode);
     const existing = await this.prisma.situation.findFirst({
       where: { chantierId, companyId, periode },
@@ -116,6 +281,7 @@ export class FacturationService {
       userId,
       userRole,
     );
+    await this.assertNotFinalized(situation.chantierId, companyId);
     if (!['BROUILLON', 'A_CORRIGER'].includes(situation.statut)) {
       throw new ConflictException('Cette situation ne peut plus être modifiée');
     }
@@ -156,6 +322,7 @@ export class FacturationService {
       userId,
       userRole,
     );
+    await this.assertSituationWithinRetention(situation);
     if (!['BROUILLON', 'A_CORRIGER'].includes(situation.statut)) {
       throw new ConflictException('La situation ne peut pas être soumise');
     }
@@ -166,6 +333,8 @@ export class FacturationService {
 
   async validate(id: string, companyId: string, validatorId: string) {
     const situation = await this.getSituation(id, companyId);
+    await this.assertNotFinalized(situation.chantierId, companyId);
+    await this.assertSituationWithinRetention(situation);
     if (situation.statut !== 'SOUMISE') {
       throw new ConflictException(
         'Seule une situation soumise peut être validée',
@@ -310,6 +479,16 @@ export class FacturationService {
     inputs: SituationLigneDto[],
     currentSituationId?: string,
   ) {
+    const chantier = await this.prisma.chantier.findFirst({
+      where: { id: chantierId, companyId },
+      select: { retenueGarantieActive: true, tauxRetenueGarantie: true },
+    });
+    if (!chantier) throw new NotFoundException('Chantier introuvable');
+    const avancementMax = getAvancementMax(
+      chantier.retenueGarantieActive,
+      chantier.tauxRetenueGarantie,
+    );
+
     const tasks = await this.prisma.tacheChantier.findMany({
       where: { chantierId, companyId },
       orderBy: { createdAt: 'asc' },
@@ -371,6 +550,11 @@ export class FacturationService {
           `L avancement de ${task.libelle} ne peut pas diminuer`,
         );
       }
+      if (input.avancementCumule > avancementMax) {
+        throw new BadRequestException(
+          `L avancement de ${task.libelle} ne peut pas dépasser ${avancementMax}% en raison de la retenue de garantie`,
+        );
+      }
       const montantVenduHT = task.prixVenduHT ?? 0;
       const montantCumuleRealiseHT = this.round(
         (montantVenduHT * input.avancementCumule) / 100,
@@ -410,6 +594,39 @@ export class FacturationService {
       select: { id: true },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+  }
+
+  private async assertNotFinalized(chantierId: string, companyId: string) {
+    const factureRetour = await this.prisma.facture.findUnique({
+      where: { chantierId },
+      select: { id: true, companyId: true },
+    });
+    if (factureRetour?.companyId === companyId) {
+      throw new ConflictException(
+        'Le chantier est finalisé par sa facture de retour de garantie',
+      );
+    }
+  }
+
+  private async assertSituationWithinRetention(
+    situation: SituationWithDetails,
+  ) {
+    const chantier = await this.prisma.chantier.findFirst({
+      where: { id: situation.chantierId, companyId: situation.companyId },
+      select: { retenueGarantieActive: true, tauxRetenueGarantie: true },
+    });
+    if (!chantier) throw new NotFoundException('Chantier introuvable');
+    const avancementMax = getAvancementMax(
+      chantier.retenueGarantieActive,
+      chantier.tauxRetenueGarantie,
+    );
+    if (
+      situation.lignes.some((line) => line.avancementCumule > avancementMax)
+    ) {
+      throw new BadRequestException(
+        `Toutes les tâches doivent respecter le plafond d avancement de ${avancementMax}%`,
+      );
+    }
   }
 
   private async getSituation(

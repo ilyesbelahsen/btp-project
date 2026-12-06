@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import {
   BarChart3,
@@ -52,6 +53,15 @@ function formatEur(value: number | null): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
+}
+
+function getApiErrorMessage(error: unknown) {
+  if (isAxiosError<{ message?: string | string[] }>(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message.join(" ");
+    if (message) return message;
+  }
+  return "Impossible de clôturer le chantier. Vérifiez l’avancement des tâches.";
 }
 
 export function ChantierCard({ chantier }: { chantier: Chantier }) {
@@ -194,6 +204,11 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
                   ? "Clôturer définitivement ce chantier ?"
                   : "Supprimer ce chantier et toutes ses données ?"}
               </p>
+              {terminer.isError && confirmation === "terminer" && (
+                <p className="w-full text-xs text-destructive">
+                  {getApiErrorMessage(terminer.error)}
+                </p>
+              )}
               <div className="flex gap-1">
                 <Button
                   variant={
@@ -201,15 +216,17 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
                   }
                   size="sm"
                   disabled={terminer.isPending || supprimer.isPending}
-                  onClick={() =>
-                    confirmation === "terminer"
-                      ? terminer.mutate(chantier.id, {
-                          onSettled: () => setConfirmation(null),
-                        })
-                      : supprimer.mutate(chantier.id, {
-                          onSettled: () => setConfirmation(null),
-                        })
-                  }
+                  onClick={() => {
+                    if (confirmation === "terminer") {
+                      terminer.mutate(chantier.id, {
+                        onSuccess: () => setConfirmation(null),
+                      });
+                      return;
+                    }
+                    supprimer.mutate(chantier.id, {
+                      onSettled: () => setConfirmation(null),
+                    });
+                  }}
                 >
                   {confirmation === "terminer" ? "Confirmer" : "Supprimer"}
                 </Button>

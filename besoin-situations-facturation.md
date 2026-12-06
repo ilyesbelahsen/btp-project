@@ -152,6 +152,44 @@ Les états proposés sont :
 
 Le système doit distinguer le **montant facturé** du **montant encaissé**. Une facture établie ou envoyée ne doit jamais être considérée comme encaissée.
 
+### 4.6 Configurer et suivre la retenue de garantie
+
+Lors de la création du chantier, le patron peut activer ou non une retenue de garantie :
+
+- si elle est désactivée, l'avancement des tâches peut atteindre `100 %` et aucune facture de retour de garantie n'est attendue ;
+- si elle est activée, le patron renseigne un pourcentage de retenue appliqué au prix de vente HT du chantier.
+
+Le système calcule et conserve le montant de la retenue de garantie :
+
+```text
+Montant de la retenue de garantie HT = Prix de vente HT du chantier × Pourcentage de retenue / 100
+Plafond d'avancement avant retour de garantie = 100 % − Pourcentage de retenue
+```
+
+Dans les situations de travaux, l'avancement **cumulé** de chaque tâche ne peut pas dépasser ce plafond tant que la facture de retour de garantie n'a pas été établie. Par exemple, avec une retenue de `5 %`, chaque tâche peut progresser jusqu'à `95 %` ; les `5 %` restants correspondent à la facture de retour de garantie.
+
+Le chantier ne peut pas être terminé tant que toutes ses tâches actives n'ont pas atteint le plafond applicable. Une fois ce seuil atteint pour toutes les tâches, le chantier devient éligible à l'établissement de la facture de retour de garantie.
+
+Depuis les situations du chantier, le patron ou le comptable autorisé dispose d'une action **Établir la facture de retour de garantie**. Cette action :
+
+- crée une facture distincte des factures d'avancement, pour le montant de retenue calculé ;
+- enregistre sa date d'établissement et permet de renseigner sa date d'encaissement, si le règlement a déjà eu lieu ;
+- rattache la facture au chantier et à son historique de situations ;
+- fait passer automatiquement l'avancement cumulé des tâches à `100 %` et permet la clôture du chantier ;
+- conserve la trace de l'auteur et de la date de l'action et empêche la création d'une seconde facture de retour pour la même retenue.
+
+L'établissement de la facture et son encaissement restent deux informations distinctes. Une facture sans date d'encaissement reste non encaissée.
+
+### 4.7 Suivre les factures dans le reporting
+
+Le reporting financier présente une liste des factures établies qui ne sont pas intégralement encaissées. Cette liste ne dépend pas de la période sélectionnée ni de la présence ou de l'absence d'une date d'échéance : une facture reste visible tant qu'un solde est dû.
+
+Pour chaque facture, le reporting affiche au minimum le chantier, la référence et le type de facture, la date d'établissement, le montant facturé, le montant encaissé et le solde restant dû. Les factures annulées ou intégralement encaissées sont exclues de cette liste.
+
+Le reporting présente également les chantiers pour lesquels toutes les tâches actives ont atteint le plafond d'avancement lié à la retenue de garantie, mais dont la facture de retour n'a pas encore été établie. Cette liste sert à signaler les factures finales pouvant être établies.
+
+Chaque chantier de cette liste propose une action **Voir plus**, qui ouvre directement l'onglet **Situations** du chantier afin d'établir la facture de retour de garantie.
+
 ## 5. Historique des situations
 
 En bas de l'onglet, le système affiche toutes les situations enregistrées, de la plus récente à la plus ancienne.
@@ -176,6 +214,13 @@ Chaque ligne permet d'ouvrir le détail de la situation, de consulter les tâche
 - Les situations précédentes restent consultables après la création d'une nouvelle situation.
 - Une facture ne peut pas être marquée comme encaissée sans date d'encaissement et montant encaissé.
 - Un encaissement partiel doit laisser apparaître le solde restant dû.
+- Le paramétrage de la retenue de garantie est propre au chantier ; son montant est calculé à partir du prix de vente HT et du pourcentage saisi.
+- Lorsque la retenue est activée, le plafond s'applique à l'avancement cumulé de chaque tâche active jusqu'à l'établissement de la facture de retour.
+- Le chantier ne peut être terminé qu'après que toutes ses tâches actives ont atteint le plafond d'avancement applicable.
+- La facture de retour ne peut être établie qu'une fois ce plafond atteint pour toutes les tâches actives, et ne peut l'être qu'une fois.
+- L'établissement de la facture de retour fait passer l'avancement des tâches à `100 %`, sans marquer automatiquement la facture comme encaissée.
+- Le reporting des factures non encaissées inclut toutes les factures établies ayant un solde dû, même hors période ou sans date d'échéance.
+- Le reporting des retours de garantie ne liste que les chantiers éligibles dont la facture de retour n'a pas encore été établie.
 - L'annulation d'une facture exige un motif et ne doit pas supprimer la situation d'origine.
 - Les droits doivent distinguer la saisie du conducteur, la validation du patron et le suivi comptable.
 
@@ -192,6 +237,14 @@ Chaque ligne permet d'ouvrir le détail de la situation, de consulter les tâche
 - [ ] Une facture peut être associée à une situation et passer d'un état à l'autre.
 - [ ] Les états `établie`, `envoyée`, `partiellement encaissée`, `encaissée`, `en retard` et `annulée` sont traçables.
 - [ ] L'historique mensuel affiche les montants facturés et encaissés.
+- [ ] À la création d'un chantier, la retenue de garantie peut être activée ou désactivée ; lorsqu'elle est activée, son pourcentage est renseigné et son montant HT est calculé à partir du prix de vente HT.
+- [ ] Avec une retenue activée, l'avancement cumulé de chaque tâche est plafonné à `100 % − pourcentage de retenue` jusqu'à l'établissement de la facture de retour.
+- [ ] Le chantier ne peut pas être terminé tant que toutes ses tâches actives n'ont pas atteint ce plafond.
+- [ ] Dès que toutes les tâches actives atteignent le plafond, le chantier apparaît dans le reporting des retours de garantie à établir.
+- [ ] L'action depuis les situations établit une seule facture de retour, permet de renseigner séparément la date d'établissement et la date d'encaissement, puis fait passer les tâches à `100 %`.
+- [ ] Une facture de retour établie sans date d'encaissement reste comptabilisée parmi les factures non encaissées.
+- [ ] Le reporting liste les factures établies avec un solde dû, indépendamment de la période et de la présence d'une date d'échéance.
+- [ ] L'action **Voir plus** d'un chantier éligible ouvre ses situations.
 - [ ] Les données sont isolées par entreprise et les actions sont contrôlées selon le rôle.
 
 ## 8. Hors périmètre initial
@@ -210,7 +263,10 @@ Ils pourront être ajoutés après validation du parcours de base : avancement, 
 
 1. Le pourcentage saisi représente-t-il l'avancement physique de la tâche, l'avancement valorisé du devis, ou les deux avec une règle de conversion ?
 2. La première situation doit-elle intégrer les acomptes déjà versés par le client ?
-3. La TVA, la retenue de garantie et les pénalités sont-elles configurées par chantier ou à chaque situation ?
+3. La TVA et les pénalités sont-elles configurées par chantier ou à chaque situation ? La retenue de garantie est ici proposée au niveau du chantier.
 4. Le conducteur de travaux dispose-t-il d'un rôle applicatif dédié ou utilise-t-il le rôle Patron ?
 5. Une situation validée peut-elle être rouverte, et qui peut l'autoriser ?
 6. Le produit doit-il générer le PDF de la facture ou seulement suivre une facture créée dans un logiciel comptable ?
+7. Confirmer que le pourcentage de retenue représente bien la part du prix de vente HT facturée en dernier, et non un pourcentage prélevé sur chaque facture d'avancement ; dans cette proposition, il détermine aussi le plafond d'avancement des tâches.
+8. Confirmer que l'établissement de la facture de retour suffit à passer les tâches à `100 %` et à permettre la clôture, même si la facture n'est pas encore encaissée.
+9. Confirmer si le plafond doit être atteint par toutes les tâches actives avant d'autoriser la clôture et l'établissement de la facture de retour, et préciser le pourcentage maximal autorisé pour la retenue.

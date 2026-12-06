@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import {
   Check,
   ChevronDown,
@@ -12,14 +13,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTachesChantier } from "@/features/chantier/hooks/useTachesChantier";
+import { useAuthStore } from "@/stores/auth.store";
 import {
+  useCreateFactureRetourGarantie,
   useCreateSituation,
   useFacturationAction,
+  useRetourGarantie,
   useSituationAction,
   useSituations,
   useUpdateSituation,
 } from "@/features/facturation/hooks/useSituations";
-import type { Situation } from "@/features/facturation/types";
+import type {
+  RetourGarantieStatus,
+  Situation,
+} from "@/features/facturation/types";
 import type { TacheChantier } from "@/features/chantier/types";
 
 function euro(value: number) {
@@ -96,6 +103,11 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
   const [period, setPeriod] = useState(currentPeriod);
   const { data: situations = [], isLoading } = useSituations(chantierId);
   const { data: tasks = [] } = useTachesChantier(chantierId);
+  const {
+    data: retourGarantie,
+    isLoading: isRetourGarantieLoading,
+    isError: isRetourGarantieError,
+  } = useRetourGarantie(chantierId);
   const selected = situations.find(
     (situation) => situation.periode.slice(0, 7) === period,
   );
@@ -106,10 +118,12 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
     situation.facture ? [{ situation, facture: situation.facture }] : [],
   );
   const invoiceCount = invoices.length;
-  const collected = invoices.reduce(
-    (total, entry) => total + entry.facture.montantEncaisse,
-    0,
-  );
+  const collected =
+    invoices.reduce(
+      (total, entry) => total + entry.facture.montantEncaisse,
+      0,
+    ) + (retourGarantie?.facture?.montantEncaisse ?? 0);
+  const totalInvoiceCount = invoiceCount + (retourGarantie?.facture ? 1 : 0);
 
   if (isLoading)
     return (
@@ -166,9 +180,11 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
         />
         <SummaryCard
           label="Factures liées"
-          value={String(invoiceCount)}
+          value={String(totalInvoiceCount)}
           detail={
-            invoiceCount === 1 ? "Facture enregistrée" : "Factures enregistrées"
+            totalInvoiceCount === 1
+              ? "Facture enregistrée"
+              : "Factures enregistrées"
           }
         />
       </div>
@@ -182,7 +198,9 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
             </h3>
             <p className="mt-1 text-sm text-stone-500">
               Saisissez le cumul atteint pour chaque tâche. La période
-              précédente est reprise automatiquement.
+              précédente est reprise automatiquement. Plafond :{" "}
+              {(retourGarantie?.avancementMax ?? 100).toLocaleString("fr-FR")}{" "}
+              %.
             </p>
           </div>
           {selected && (
@@ -193,17 +211,220 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
           )}
         </div>
         <SituationEditor
-          key={`${period}-${selected?.id ?? "nouvelle"}-${previous?.id ?? "sans-precedent"}-${selected?.statut ?? ""}-${tasks.length}`}
+          key={`${period}-${selected?.id ?? "nouvelle"}-${previous?.id ?? "sans-precedent"}-${selected?.statut ?? ""}-${tasks.length}-${retourGarantie?.avancementMax ?? 100}`}
           chantierId={chantierId}
           period={period}
           selected={selected}
           previous={previous}
           tasks={tasks}
+          avancementMax={retourGarantie?.avancementMax ?? 100}
+          isFinalized={Boolean(retourGarantie?.facture)}
         />
       </div>
+      <ReturnGuaranteePanel
+        chantierId={chantierId}
+        status={retourGarantie}
+        isLoading={isRetourGarantieLoading}
+        isError={isRetourGarantieError}
+      />
       <SituationHistory situations={situations} />
     </section>
   );
+}
+
+function ReturnGuaranteePanel({
+  chantierId,
+  status,
+  isLoading,
+  isError,
+}: {
+  chantierId: string;
+  status: RetourGarantieStatus | undefined;
+  isLoading: boolean;
+  isError: boolean;
+}) {
+  const [dateEmission, setDateEmission] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
+  const [dateEncaissement, setDateEncaissement] = useState("");
+  const { user } = useAuthStore();
+  const canEstablish = ["ADMIN", "PATRON", "COMPTABLE"].includes(
+    user?.role ?? "",
+  );
+  const createInvoice = useCreateFactureRetourGarantie(chantierId);
+  const billingAction = useFacturationAction(chantierId);
+  const facture = status?.facture;
+  const remaining = facture
+    ? Math.max(0, facture.montantNetAPayer - facture.montantEncaisse)
+    : 0;
+  const canRecordPayment = Boolean(
+    facture &&
+    facture.statut !== "ANNULEE" &&
+    facture.statut !== "ENCAISSEE" &&
+    remaining > 0,
+  );
+  const error =
+    createInvoice.isError || billingAction.isError
+      ? getApiErrorMessage(createInvoice.error ?? billingAction.error)
+      : null;
+
+  if (isLoading) return null;
+  if (isError || !status) {
+    return (
+      <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        Impossible de charger le suivi de la retenue de garantie.
+      </p>
+    );
+  }
+  if (!status.retenueGarantieActive) return null;
+
+  return (
+    <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="font-semibold text-stone-900">
+            Retour de retenue de garantie
+          </h3>
+          <p className="mt-1 text-sm text-stone-600">
+            Retenue de {status.tauxRetenueGarantie.toLocaleString("fr-FR")} % du
+            prix de vente HT · {euro(status.montantHT)} HT · plafond
+            d’avancement {status.avancementMax.toLocaleString("fr-FR")} %.
+          </p>
+          <p className="mt-1 text-sm font-medium text-stone-700">
+            Avancement actuel :{" "}
+            {status.avancementGlobal.toLocaleString("fr-FR")} %
+            {facture ? " · finalisé à 100 %" : ""}
+          </p>
+          {!facture && (
+            <p className="mt-1 text-xs text-stone-500">
+              {
+                status.taches.filter(
+                  (task) => task.avancementCumule >= status.avancementMax,
+                ).length
+              }{" "}
+              / {status.taches.length} tâches au plafond requis.
+            </p>
+          )}
+        </div>
+
+        {facture ? (
+          <div className="space-y-2 sm:text-right">
+            <p className="text-sm font-semibold text-stone-800">
+              Facture {facture.numero ?? "sans numéro"} ·{" "}
+              {factureLabel(facture.statut)}
+            </p>
+            <p className="text-xs text-stone-500">
+              Établie le{" "}
+              {facture.dateEmission
+                ? new Date(facture.dateEmission).toLocaleDateString("fr-FR")
+                : "—"}
+              {facture.dateDernierEncaissement
+                ? ` · Encaissée le ${new Date(facture.dateDernierEncaissement).toLocaleDateString("fr-FR")}`
+                : ""}
+            </p>
+            {canRecordPayment && canEstablish && (
+              <div className="flex flex-wrap items-end gap-2 sm:justify-end">
+                <label className="text-xs font-medium text-stone-600">
+                  Date d’encaissement
+                  <input
+                    type="date"
+                    value={dateEncaissement}
+                    onChange={(event) =>
+                      setDateEncaissement(event.target.value)
+                    }
+                    className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={billingAction.isPending || !dateEncaissement}
+                  onClick={() =>
+                    billingAction.mutate({
+                      action: "payment",
+                      factureId: facture.id,
+                      montant: remaining,
+                      date: new Date(
+                        `${dateEncaissement}T12:00:00`,
+                      ).toISOString(),
+                    })
+                  }
+                >
+                  <Wallet />
+                  Enregistrer l’encaissement
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : (
+          canEstablish &&
+          status.eligible && (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-xs font-medium text-stone-600">
+                Date d’établissement
+                <input
+                  type="date"
+                  value={dateEmission}
+                  onChange={(event) => setDateEmission(event.target.value)}
+                  className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Date d’encaissement (facultative)
+                <input
+                  type="date"
+                  value={dateEncaissement}
+                  onChange={(event) => setDateEncaissement(event.target.value)}
+                  className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                />
+              </label>
+              <Button
+                size="sm"
+                disabled={createInvoice.isPending || !dateEmission}
+                onClick={() =>
+                  createInvoice.mutate({
+                    dateEmission: new Date(
+                      `${dateEmission}T12:00:00`,
+                    ).toISOString(),
+                    ...(dateEncaissement && {
+                      dateEncaissement: new Date(
+                        `${dateEncaissement}T12:00:00`,
+                      ).toISOString(),
+                    }),
+                  })
+                }
+              >
+                <FileText />
+                Établir la facture de retour
+              </Button>
+            </div>
+          )
+        )}
+      </div>
+      {error && (
+        <p className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {!facture && !status.eligible && (
+        <p className="mt-3 text-xs text-stone-500">
+          La facture sera disponible lorsque toutes les tâches auront atteint
+          leur plafond.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function getApiErrorMessage(error: unknown) {
+  if (isAxiosError<{ message?: string | string[] }>(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message.join(" ");
+    if (message) return message;
+  }
+  return error instanceof Error
+    ? error.message
+    : "Une erreur inattendue est survenue.";
 }
 
 function SummaryCard({
@@ -460,12 +681,16 @@ function SituationEditor({
   selected,
   previous,
   tasks,
+  avancementMax,
+  isFinalized,
 }: {
   chantierId: string;
   period: string;
   selected: Situation | undefined;
   previous: Situation | undefined;
   tasks: TacheChantier[];
+  avancementMax: number;
+  isFinalized: boolean;
 }) {
   const [progress, setProgress] = useState(() =>
     initialProgress(selected, previous, tasks),
@@ -476,9 +701,10 @@ function SituationEditor({
   const situationAction = useSituationAction(chantierId);
   const billingAction = useFacturationAction(chantierId);
   const editable =
-    !selected ||
-    selected.statut === "BROUILLON" ||
-    selected.statut === "A_CORRIGER";
+    !isFinalized &&
+    (!selected ||
+      selected.statut === "BROUILLON" ||
+      selected.statut === "A_CORRIGER");
   const actionPending =
     createSituation.isPending ||
     updateSituation.isPending ||
@@ -488,7 +714,10 @@ function SituationEditor({
   function lines() {
     return tasks.map((task) => ({
       tacheId: task.id,
-      avancementCumule: Math.min(100, Math.max(0, progress[task.id] ?? 0)),
+      avancementCumule: Math.min(
+        avancementMax,
+        Math.max(0, progress[task.id] ?? 0),
+      ),
     }));
   }
 
@@ -541,14 +770,17 @@ function SituationEditor({
                       <Input
                         type="number"
                         min="0"
-                        max="100"
+                        max={avancementMax}
                         step="0.01"
                         disabled={!editable}
-                        value={progress[task.id] ?? 0}
+                        value={isFinalized ? 100 : (progress[task.id] ?? 0)}
                         onChange={(event) =>
                           setProgress({
                             ...progress,
-                            [task.id]: Number(event.target.value),
+                            [task.id]: Math.min(
+                              avancementMax,
+                              Math.max(0, Number(event.target.value)),
+                            ),
                           })
                         }
                         className="w-24"
@@ -597,7 +829,7 @@ function SituationEditor({
               Soumettre
             </Button>
           )}
-          {selected?.statut === "SOUMISE" && (
+          {!isFinalized && selected?.statut === "SOUMISE" && (
             <Button
               disabled={actionPending}
               onClick={() =>

@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateEncaissementDto } from './dto/create-encaissement.dto';
 import { CreateFactureDto } from './dto/create-facture.dto';
+import { CreateFactureRetourGarantieDto } from './dto/create-facture-retour-garantie.dto';
 import { CreateSituationDto } from './dto/create-situation.dto';
 import { UpdateFactureStatutDto } from './dto/update-facture-statut.dto';
 import { UpdateSituationDto } from './dto/update-situation.dto';
@@ -38,6 +39,37 @@ export class FacturationController {
       user.companyId,
       user.id,
       user.role,
+    );
+  }
+
+  @Get('chantiers/:chantierId/retour-garantie')
+  @Roles('ADMIN', 'PATRON', 'COMPTABLE', 'CONDUCTEUR')
+  @ApiOperation({ summary: 'Consulte la retenue de garantie d un chantier' })
+  getRetourGarantie(
+    @Param('chantierId') chantierId: string,
+    @CurrentUser() user: { id: string; companyId: string; role: string },
+  ) {
+    return this.facturationService.getRetourGarantie(
+      chantierId,
+      user.companyId,
+      user.id,
+      user.role,
+    );
+  }
+
+  @Post('chantiers/:chantierId/retour-garantie')
+  @Roles('ADMIN', 'PATRON', 'COMPTABLE')
+  @ApiOperation({ summary: 'Établit la facture de retour de garantie' })
+  createFactureRetourGarantie(
+    @Param('chantierId') chantierId: string,
+    @Body() dto: CreateFactureRetourGarantieDto,
+    @CurrentUser() user: { id: string; companyId: string },
+  ) {
+    return this.facturationService.createFactureRetourGarantie(
+      chantierId,
+      user.companyId,
+      user.id,
+      dto,
     );
   }
 

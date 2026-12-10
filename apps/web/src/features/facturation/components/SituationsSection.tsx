@@ -4,6 +4,8 @@ import { useState } from "react";
 import { isAxiosError } from "axios";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   ChevronDown,
   CircleDollarSign,
   FileText,
@@ -12,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useChantier } from "@/features/chantier/hooks/useChantiers";
 import { useTachesChantier } from "@/features/chantier/hooks/useTachesChantier";
 import { useAuthStore } from "@/stores/auth.store";
 import {
@@ -41,11 +44,20 @@ function currentPeriod() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function shiftPeriod(period: string, offset: number) {
+  const [year, month] = period.split("-").map(Number);
+  const shiftedDate = new Date(year, month - 1 + offset, 1);
+  return `${shiftedDate.getFullYear()}-${String(
+    shiftedDate.getMonth() + 1,
+  ).padStart(2, "0")}`;
+}
+
 function monthLabel(period: string) {
+  const [year, month] = period.split("-").map(Number);
   return new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
-  }).format(new Date(`${period}-01`));
+  }).format(new Date(year, month - 1, 1));
 }
 
 function situationLabel(status: Situation["statut"]) {
@@ -60,12 +72,13 @@ function situationLabel(status: Situation["statut"]) {
 
 function factureLabel(status: NonNullable<Situation["facture"]>["statut"]) {
   return {
-    BROUILLON: "Brouillon",
-    ETABLIE: "Établie",
-    ENVOYEE: "Envoyée",
-    PARTIELLEMENT_ENCAISSEE: "Partiellement encaissée",
+    BROUILLON: "Non envoyée au client",
+    ETABLIE: "Non envoyée au client",
+    ENVOYEE: "En attente d’encaissement",
+    PARTIELLEMENT_ENCAISSEE:
+      "En attente d’encaissement · règlement partiel",
     ENCAISSEE: "Encaissée",
-    EN_RETARD: "En retard",
+    EN_RETARD: "En attente d’encaissement · en retard",
     ANNULEE: "Annulée",
   }[status];
 }
@@ -76,9 +89,7 @@ function statusTone(
   if (["VALIDEE", "ENCAISSEE"].includes(status))
     return "bg-emerald-50 text-emerald-700";
   if (
-    ["SOUMISE", "ETABLIE", "ENVOYEE", "PARTIELLEMENT_ENCAISSEE"].includes(
-      status,
-    )
+    ["SOUMISE", "ENVOYEE", "PARTIELLEMENT_ENCAISSEE"].includes(status)
   )
     return "bg-blue-50 text-blue-700";
   if (["A_CORRIGER", "EN_RETARD"].includes(status))
@@ -99,8 +110,19 @@ function initialProgress(
   return progress;
 }
 
+function initialLineComments(selected: Situation | undefined) {
+  return Object.fromEntries(
+    (selected?.lignes ?? []).map((line) => [line.tacheId, line.commentaire ?? ""]),
+  );
+}
+
 export function SituationsSection({ chantierId }: { chantierId: string }) {
-  const [period, setPeriod] = useState(currentPeriod);
+  const [period, setPeriod] = useState<string | null>(null);
+  const {
+    data: chantier,
+    isLoading: isChantierLoading,
+    isError: isChantierError,
+  } = useChantier(chantierId);
   const { data: situations = [], isLoading } = useSituations(chantierId);
   const { data: tasks = [] } = useTachesChantier(chantierId);
   const {
@@ -108,13 +130,23 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
     isLoading: isRetourGarantieLoading,
     isError: isRetourGarantieError,
   } = useRetourGarantie(chantierId);
-  const selected = situations.find(
-    (situation) => situation.periode.slice(0, 7) === period,
+  const startPeriod = chantier?.startDate.slice(0, 7);
+  const selectedPeriod =
+    startPeriod && period && period >= startPeriod
+      ? period
+      : (startPeriod ?? currentPeriod());
+  const visibleSituations = startPeriod
+    ? situations.filter(
+        (situation) => situation.periode.slice(0, 7) >= startPeriod,
+      )
+    : [];
+  const selected = visibleSituations.find(
+    (situation) => situation.periode.slice(0, 7) === selectedPeriod,
   );
-  const previous = situations
-    .filter((situation) => situation.periode.slice(0, 7) < period)
+  const previous = visibleSituations
+    .filter((situation) => situation.periode.slice(0, 7) < selectedPeriod)
     .sort((first, second) => second.periode.localeCompare(first.periode))[0];
-  const invoices = situations.flatMap((situation) =>
+  const invoices = visibleSituations.flatMap((situation) =>
     situation.facture ? [{ situation, facture: situation.facture }] : [],
   );
   const invoiceCount = invoices.length;
@@ -125,12 +157,19 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
     ) + (retourGarantie?.facture?.montantEncaisse ?? 0);
   const totalInvoiceCount = invoiceCount + (retourGarantie?.facture ? 1 : 0);
 
-  if (isLoading)
+  if (isLoading || isChantierLoading)
     return (
       <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="h-64 animate-pulse rounded-lg bg-stone-100" />
       </section>
     );
+  if (isChantierError || !chantier || !startPeriod)
+    return (
+      <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        Impossible de charger la date de début du chantier.
+      </p>
+    );
+  const canGoToPreviousMonth = selectedPeriod > startPeriod;
 
   return (
     <section className="space-y-6 rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
@@ -147,21 +186,48 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
             facture.
           </p>
         </div>
-        <label className="shrink-0 text-xs font-semibold text-stone-600">
-          Période
-          <input
-            type="month"
-            value={period}
-            onChange={(event) => setPeriod(event.target.value)}
-            className="mt-1 block h-10 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
-          />
-        </label>
+        <div className="shrink-0">
+          <p className="text-xs font-semibold text-stone-600">Période</p>
+          <div className="mt-1 flex h-10 items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9"
+              aria-label="Mois précédent"
+              disabled={!canGoToPreviousMonth}
+              onClick={() =>
+                setPeriod(shiftPeriod(selectedPeriod, -1))
+              }
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <p
+              className="min-w-36 text-center text-sm font-semibold capitalize text-stone-900"
+              aria-live="polite"
+            >
+              {monthLabel(selectedPeriod)}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9"
+              aria-label="Mois suivant"
+              onClick={() =>
+                setPeriod(shiftPeriod(selectedPeriod, 1))
+              }
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard
           label="Situation sélectionnée"
-          value={selected ? monthLabel(period) : "À préparer"}
+          value={selected ? monthLabel(selectedPeriod) : "À préparer"}
           detail={
             selected
               ? situationLabel(selected.statut)
@@ -211,9 +277,9 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
           )}
         </div>
         <SituationEditor
-          key={`${period}-${selected?.id ?? "nouvelle"}-${previous?.id ?? "sans-precedent"}-${selected?.statut ?? ""}-${tasks.length}-${retourGarantie?.avancementMax ?? 100}`}
+          key={`${selectedPeriod}-${selected?.id ?? "nouvelle"}-${previous?.id ?? "sans-precedent"}-${selected?.statut ?? ""}-${tasks.length}-${retourGarantie?.avancementMax ?? 100}`}
           chantierId={chantierId}
-          period={period}
+          period={selectedPeriod}
           selected={selected}
           previous={previous}
           tasks={tasks}
@@ -227,7 +293,7 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
         isLoading={isRetourGarantieLoading}
         isError={isRetourGarantieError}
       />
-      <SituationHistory situations={situations} />
+      <SituationHistory situations={visibleSituations} />
     </section>
   );
 }
@@ -243,12 +309,11 @@ function ReturnGuaranteePanel({
   isLoading: boolean;
   isError: boolean;
 }) {
-  const [dateEmission, setDateEmission] = useState(() =>
-    new Date().toISOString().slice(0, 10),
-  );
-  const [dateEncaissement, setDateEncaissement] = useState("");
+  const today = new Date().toISOString().slice(0, 10);
+  const [dateEnvoi, setDateEnvoi] = useState(today);
+  const [dateEncaissement, setDateEncaissement] = useState(today);
   const { user } = useAuthStore();
-  const canEstablish = ["ADMIN", "PATRON", "COMPTABLE"].includes(
+  const canManageBilling = ["ADMIN", "PATRON", "COMPTABLE"].includes(
     user?.role ?? "",
   );
   const createInvoice = useCreateFactureRetourGarantie(chantierId);
@@ -257,8 +322,18 @@ function ReturnGuaranteePanel({
   const remaining = facture
     ? Math.max(0, facture.montantNetAPayer - facture.montantEncaisse)
     : 0;
+  const isInvoiceSent = Boolean(
+    facture &&
+      [
+        "ENVOYEE",
+        "PARTIELLEMENT_ENCAISSEE",
+        "ENCAISSEE",
+        "EN_RETARD",
+      ].includes(facture.statut),
+  );
   const canRecordPayment = Boolean(
     facture &&
+    isInvoiceSent &&
     facture.statut !== "ANNULEE" &&
     facture.statut !== "ENCAISSEE" &&
     remaining > 0,
@@ -280,125 +355,160 @@ function ReturnGuaranteePanel({
 
   return (
     <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="font-semibold text-stone-900">
+      <div className="flex items-start gap-3 border-b border-stone-100 pb-3">
+        <span
+          aria-hidden="true"
+          className="mt-0.5 h-8 w-1 shrink-0 rounded-full bg-amber-500"
+        />
+        <div className="min-w-0">
+          <h3 className="font-semibold leading-5 text-stone-900">
             Retour de retenue de garantie
           </h3>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm leading-5 text-stone-600">
             Retenue de {status.tauxRetenueGarantie.toLocaleString("fr-FR")} % du
-            prix de vente HT · {euro(status.montantHT)} HT · plafond
-            d’avancement {status.avancementMax.toLocaleString("fr-FR")} %.
+            prix de vente HT
+            <span className="mx-1.5 text-stone-300" aria-hidden="true">
+              ·
+            </span>
+            {euro(status.montantHT)} HT
           </p>
-          <p className="mt-1 text-sm font-medium text-stone-700">
-            Avancement actuel :{" "}
-            {status.avancementGlobal.toLocaleString("fr-FR")} %
-            {facture ? " · finalisé à 100 %" : ""}
-          </p>
-          {!facture && (
-            <p className="mt-1 text-xs text-stone-500">
-              {
-                status.taches.filter(
-                  (task) => task.avancementCumule >= status.avancementMax,
-                ).length
-              }{" "}
-              / {status.taches.length} tâches au plafond requis.
-            </p>
-          )}
         </div>
+      </div>
 
-        {facture ? (
-          <div className="space-y-2 sm:text-right">
-            <p className="text-sm font-semibold text-stone-800">
-              Facture {facture.numero ?? "sans numéro"} ·{" "}
-              {factureLabel(facture.statut)}
-            </p>
-            <p className="text-xs text-stone-500">
-              Établie le{" "}
-              {facture.dateEmission
-                ? new Date(facture.dateEmission).toLocaleDateString("fr-FR")
-                : "—"}
-              {facture.dateDernierEncaissement
-                ? ` · Encaissée le ${new Date(facture.dateDernierEncaissement).toLocaleDateString("fr-FR")}`
-                : ""}
-            </p>
-            {canRecordPayment && canEstablish && (
-              <div className="flex flex-wrap items-end gap-2 sm:justify-end">
-                <label className="text-xs font-medium text-stone-600">
-                  Date d’encaissement
+      <div
+        className={`mt-4 grid min-w-0 gap-3 md:items-start ${
+          facture ? "md:grid-cols-[minmax(0,1fr)_minmax(280px,0.9fr)]" : ""
+        }`}
+      >
+        {facture && (
+          <div className="min-w-0">
+            <InvoiceStatusDetails facture={facture} />
+          </div>
+        )}
+
+        {facture &&
+          canManageBilling &&
+          ["BROUILLON", "ETABLIE"].includes(facture.statut) && (
+            <div className="min-w-0 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:p-4">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">
+                Envoyer au client
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <label
+                  htmlFor="retour-garantie-date-envoi"
+                  className="min-w-0 flex-1 text-xs font-medium text-stone-700"
+                >
+                  Date d’envoi au client *
                   <input
+                    id="retour-garantie-date-envoi"
                     type="date"
-                    value={dateEncaissement}
-                    onChange={(event) =>
-                      setDateEncaissement(event.target.value)
-                    }
-                    className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                    value={dateEnvoi}
+                    onChange={(event) => setDateEnvoi(event.target.value)}
+                    className="mt-1.5 block h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus-visible:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-600/20"
+                    required
                   />
                 </label>
                 <Button
                   size="sm"
-                  variant="secondary"
-                  disabled={billingAction.isPending || !dateEncaissement}
+                  variant="outline"
+                  className="w-full shrink-0 sm:w-auto"
+                  disabled={billingAction.isPending || !dateEnvoi}
                   onClick={() =>
                     billingAction.mutate({
-                      action: "payment",
+                      action: "send",
                       factureId: facture.id,
-                      montant: remaining,
-                      date: new Date(
-                        `${dateEncaissement}T12:00:00`,
+                      dateEnvoi: new Date(
+                        `${dateEnvoi}T12:00:00`,
                       ).toISOString(),
                     })
                   }
                 >
-                  <Wallet />
-                  Enregistrer l’encaissement
+                  <Send />
+                  Marquer envoyée au client
                 </Button>
               </div>
-            )}
-          </div>
-        ) : (
-          canEstablish &&
-          status.eligible && (
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="text-xs font-medium text-stone-600">
-                Date d’établissement
+            </div>
+          )}
+
+        {facture && canRecordPayment && canManageBilling && (
+          <div className="min-w-0 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:p-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">
+              Enregistrer le règlement
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label
+                htmlFor="retour-garantie-date-encaissement"
+                className="min-w-0 flex-1 text-xs font-medium text-stone-700"
+              >
+                Date d’encaissement *
                 <input
-                  type="date"
-                  value={dateEmission}
-                  onChange={(event) => setDateEmission(event.target.value)}
-                  className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
-                />
-              </label>
-              <label className="text-xs font-medium text-stone-600">
-                Date d’encaissement (facultative)
-                <input
+                  id="retour-garantie-date-encaissement"
                   type="date"
                   value={dateEncaissement}
                   onChange={(event) => setDateEncaissement(event.target.value)}
-                  className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                  className="mt-1.5 block h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus-visible:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-600/20"
                 />
               </label>
               <Button
                 size="sm"
-                disabled={createInvoice.isPending || !dateEmission}
+                variant="secondary"
+                className="w-full shrink-0 sm:w-auto"
+                disabled={billingAction.isPending || !dateEncaissement}
                 onClick={() =>
-                  createInvoice.mutate({
-                    dateEmission: new Date(
-                      `${dateEmission}T12:00:00`,
+                  billingAction.mutate({
+                    action: "payment",
+                    factureId: facture.id,
+                    montant: remaining,
+                    date: new Date(
+                      `${dateEncaissement}T12:00:00`,
                     ).toISOString(),
-                    ...(dateEncaissement && {
-                      dateEncaissement: new Date(
-                        `${dateEncaissement}T12:00:00`,
-                      ).toISOString(),
-                    }),
                   })
                 }
               >
-                <FileText />
-                Établir la facture de retour
+                <Wallet />
+                Enregistrer l’encaissement
               </Button>
             </div>
-          )
+          </div>
+        )}
+
+        {!facture && canManageBilling && status.eligible && (
+          <div className="min-w-0 rounded-lg border border-amber-200 bg-amber-50/60 p-3 sm:p-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-amber-900">
+              Prêt à envoyer
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label
+                htmlFor="retour-garantie-date-envoi"
+                className="min-w-0 flex-1 text-xs font-medium text-stone-700"
+              >
+                Date d’envoi au client *
+                <input
+                  id="retour-garantie-date-envoi"
+                  type="date"
+                  value={dateEnvoi}
+                  onChange={(event) => setDateEnvoi(event.target.value)}
+                  className="mt-1.5 block h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus-visible:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-600/20"
+                  required
+                />
+              </label>
+              <Button
+                size="sm"
+                className="w-full shrink-0 sm:w-auto"
+                disabled={createInvoice.isPending || !dateEnvoi}
+                onClick={() =>
+                  createInvoice.mutate({
+                    dateEnvoi: new Date(
+                      `${dateEnvoi}T12:00:00`,
+                    ).toISOString(),
+                  })
+                }
+              >
+                <Send />
+                Envoyer le retour de garantie
+              </Button>
+            </div>
+          </div>
         )}
       </div>
       {error && (
@@ -408,8 +518,8 @@ function ReturnGuaranteePanel({
       )}
       {!facture && !status.eligible && (
         <p className="mt-3 text-xs text-stone-500">
-          La facture sera disponible lorsque toutes les tâches auront atteint
-          leur plafond.
+          Le retour de garantie pourra être envoyé lorsque toutes les tâches
+          auront atteint leur plafond.
         </p>
       )}
     </section>
@@ -457,9 +567,19 @@ function SituationStateSummary({
   const isPaid = Boolean(
     facture &&
     (facture.statut === "ENCAISSEE" ||
-      facture.montantEncaisse >= facture.montantNetAPayer),
+      (facture.montantNetAPayer > 0 &&
+        facture.montantEncaisse >= facture.montantNetAPayer)),
   );
-  const isUnpaid = Boolean(facture && !isPaid);
+  const isInvoiceSent = Boolean(
+    facture &&
+      [
+        "ENVOYEE",
+        "PARTIELLEMENT_ENCAISSEE",
+        "ENCAISSEE",
+        "EN_RETARD",
+      ].includes(facture.statut),
+  );
+  const isInvoiceCancelled = facture?.statut === "ANNULEE";
   const states = [
     {
       label: "Situation",
@@ -474,24 +594,38 @@ function SituationStateSummary({
         isValidated && !facture
           ? "Sans facture"
           : facture
-            ? "Facture établie"
+            ? factureLabel(facture.statut)
             : "En attente",
       detail: facture
         ? `Montant : ${euro(facture.montantNetAPayer)}`
         : "À établir après validation",
-      active: Boolean(isValidated && !facture),
-      complete: Boolean(facture),
+      active: Boolean(
+        isValidated && (!facture || (!isInvoiceSent && !isInvoiceCancelled)),
+      ),
+      complete: isInvoiceSent,
     },
     {
       label: "Encaissement",
-      value: isUnpaid ? "Non encaissé" : facture ? "Encaissé" : "-",
+      value: !facture
+        ? "-"
+        : isInvoiceCancelled
+          ? "Sans encaissement"
+          : !isInvoiceSent
+            ? "En attente d’envoi"
+            : isPaid
+              ? "Encaissé"
+              : facture.montantEncaisse > 0
+                ? "Règlement partiel"
+                : "En attente d’encaissement",
       detail:
-        isUnpaid && facture
-          ? `${euro(facture.montantEncaisse)} / ${euro(facture.montantNetAPayer)}`
-          : facture
-            ? euro(facture.montantEncaisse)
-            : "Aucun règlement",
-      active: isUnpaid,
+        !facture || isInvoiceCancelled
+          ? isInvoiceCancelled
+            ? "Facture annulée"
+            : "Aucun règlement"
+          : !isInvoiceSent
+            ? "Après l’envoi au client"
+            : `${euro(facture.montantEncaisse)} / ${euro(facture.montantNetAPayer)}`,
+      active: Boolean(isInvoiceSent && !isPaid),
       complete: isPaid,
     },
   ];
@@ -543,6 +677,51 @@ function StatusBadge({
   );
 }
 
+function InvoiceStatusDetails({
+  facture,
+}: {
+  facture: NonNullable<Situation["facture"]>;
+}) {
+  const isPaid =
+    facture.statut === "ENCAISSEE" ||
+    (facture.montantNetAPayer > 0 &&
+      facture.montantEncaisse >= facture.montantNetAPayer);
+  const remaining = Math.max(
+    0,
+    facture.montantNetAPayer - facture.montantEncaisse,
+  );
+  const dateDetail =
+    facture.statut === "ENCAISSEE"
+      ? `Encaissée le ${facture.dateDernierEncaissement ? new Date(facture.dateDernierEncaissement).toLocaleDateString("fr-FR") : "date non renseignée"}`
+      : ["ENVOYEE", "PARTIELLEMENT_ENCAISSEE", "EN_RETARD"].includes(
+            facture.statut,
+          )
+        ? `Envoyée au client le ${facture.dateEnvoi ? new Date(facture.dateEnvoi).toLocaleDateString("fr-FR") : "date non renseignée"}`
+        : null;
+
+  return (
+    <div className="space-y-0.5 rounded-md bg-stone-50 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-stone-700">
+          Facture {facture.numero ?? "—"}
+        </span>
+        <StatusBadge
+          status={facture.statut}
+          label={factureLabel(facture.statut)}
+        />
+      </div>
+      <p className="text-xs text-stone-600">
+        {isPaid
+          ? `Montant encaissé : ${euro(facture.montantEncaisse)}`
+          : facture.montantEncaisse > 0
+            ? `Reste à encaisser : ${euro(remaining)} · Déjà encaissé : ${euro(facture.montantEncaisse)}`
+            : `Montant à payer : ${euro(facture.montantNetAPayer)}`}
+      </p>
+      {dateDetail && <p className="text-xs text-stone-500">{dateDetail}</p>}
+    </div>
+  );
+}
+
 function SituationHistory({ situations }: { situations: Situation[] }) {
   const [openSituationIds, setOpenSituationIds] = useState<Set<string>>(
     () => new Set(situations[0] ? [situations[0].id] : []),
@@ -558,8 +737,8 @@ function SituationHistory({ situations }: { situations: Situation[] }) {
   }
 
   return (
-    <section className="border-t border-stone-200 pt-6">
-      <div className="mb-3">
+    <section className="border-t border-stone-200 pt-4">
+      <div className="mb-2">
         <h3 className="font-semibold text-stone-900">
           Historique des situations
         </h3>
@@ -567,7 +746,7 @@ function SituationHistory({ situations }: { situations: Situation[] }) {
           Consultez le détail de l’avancement par période.
         </p>
       </div>
-      <div className="space-y-3">
+      <div className="space-y-2">
         {situations.length === 0 ? (
           <EmptyState label="Aucune situation enregistrée." />
         ) : (
@@ -596,12 +775,12 @@ function SituationHistoryItem({
 }) {
   const facture = situation.facture;
   return (
-    <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+    <div className="overflow-hidden rounded-md border border-stone-200 bg-white">
       <button
         type="button"
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/70 px-4 py-3 text-left transition-colors hover:bg-orange-50/60"
+        className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/70 px-3 py-2 text-left transition-colors hover:bg-orange-50/60"
       >
         <span className="flex min-w-0 items-center gap-2">
           <ChevronDown
@@ -621,11 +800,7 @@ function SituationHistoryItem({
             label={situationLabel(situation.statut)}
           />
           {facture ? (
-            <span className="text-xs font-medium text-stone-600">
-              Facture {facture.numero ?? "sans numéro"} ·{" "}
-              {factureLabel(facture.statut)} · {euro(facture.montantEncaisse)}{" "}
-              encaissé
-            </span>
+            <InvoiceStatusDetails facture={facture} />
           ) : (
             <span className="text-xs text-stone-400">Sans facture</span>
           )}
@@ -636,25 +811,25 @@ function SituationHistoryItem({
           <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">
               <tr className="border-b border-stone-100">
-                <th className="px-4 py-2.5">Tâche</th>
-                <th className="w-32 px-4 py-2.5 text-right">Cumul</th>
-                <th className="w-32 px-4 py-2.5 text-right">Ce mois</th>
-                <th className="w-36 px-4 py-2.5 text-right">Facturable HT</th>
+                <th className="px-3 py-2">Tâche</th>
+                <th className="w-32 px-3 py-2 text-right">Cumul</th>
+                <th className="w-32 px-3 py-2 text-right">Ce mois</th>
+                <th className="w-36 px-3 py-2 text-right">Facturable HT</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {situation.lignes.map((line) => (
                 <tr key={line.id} className="text-stone-600">
-                  <td className="max-w-0 px-4 py-2.5 font-medium text-stone-800">
+                  <td className="max-w-0 px-3 py-2 font-medium text-stone-800">
                     {line.tache.libelle}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                  <td className="px-3 py-2 text-right tabular-nums">
                     {line.avancementCumule.toFixed(2)} %
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-orange-700">
+                  <td className="px-3 py-2 text-right tabular-nums text-orange-700">
                     +{line.avancementMois.toFixed(2)} %
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                  <td className="px-3 py-2 text-right tabular-nums">
                     {euro(line.montantFacturableHT)}
                   </td>
                 </tr>
@@ -695,21 +870,48 @@ function SituationEditor({
   const [progress, setProgress] = useState(() =>
     initialProgress(selected, previous, tasks),
   );
+  const [lineComments, setLineComments] = useState(() =>
+    initialLineComments(selected),
+  );
   const [comment, setComment] = useState(selected?.commentaire ?? "");
+  const [isReopening, setIsReopening] = useState(false);
+  const [isReopeningSaved, setIsReopeningSaved] = useState(false);
+  const [workflowError, setWorkflowError] = useState<string | null>(null);
+  const { user } = useAuthStore();
+  const canValidate = ["ADMIN", "PATRON"].includes(user?.role ?? "");
   const createSituation = useCreateSituation(chantierId);
   const updateSituation = useUpdateSituation(chantierId);
   const situationAction = useSituationAction(chantierId);
   const billingAction = useFacturationAction(chantierId);
+  const canReopen =
+    ["ADMIN", "PATRON"].includes(user?.role ?? "") &&
+    selected?.statut === "VALIDEE" &&
+    Boolean(
+      selected.facture &&
+        ["ENVOYEE", "PARTIELLEMENT_ENCAISSEE", "EN_RETARD"].includes(
+          selected.facture.statut,
+        ) &&
+        selected.facture.montantEncaisse === 0 &&
+        selected.facture.encaissements.length === 0,
+    );
   const editable =
     !isFinalized &&
     (!selected ||
       selected.statut === "BROUILLON" ||
-      selected.statut === "A_CORRIGER");
+      selected.statut === "A_CORRIGER" ||
+      (canReopen && isReopening));
   const actionPending =
     createSituation.isPending ||
     updateSituation.isPending ||
     situationAction.isPending ||
     billingAction.isPending;
+  const mutationError = createSituation.isError
+    ? createSituation.error
+    : updateSituation.isError
+      ? updateSituation.error
+      : situationAction.isError
+        ? situationAction.error
+        : null;
 
   function lines() {
     return tasks.map((task) => ({
@@ -718,18 +920,42 @@ function SituationEditor({
         avancementMax,
         Math.max(0, progress[task.id] ?? 0),
       ),
+        commentaire: lineComments[task.id]?.trim() || undefined,
     }));
   }
 
-  async function submitSituation() {
+  async function persistSituation() {
     const dto = { lignes: lines(), commentaire: comment };
     const situation = selected
       ? await updateSituation.mutateAsync({ situationId: selected.id, dto })
       : await createSituation.mutateAsync({ periode: period, ...dto });
-    await situationAction.mutateAsync({
-      action: "submit",
-      situationId: situation.id,
-    });
+    if (isReopening) {
+      setIsReopening(false);
+      setIsReopeningSaved(true);
+    }
+    return situation;
+  }
+
+  async function runWorkflow(action: "save" | "validate") {
+    setWorkflowError(null);
+    let saved = false;
+    try {
+      const situation = await persistSituation();
+      saved = true;
+      if (action === "validate") {
+        await situationAction.mutateAsync({
+          action: "validate",
+          situationId: situation.id,
+        });
+      }
+    } catch (error) {
+      const message = getApiErrorMessage(error);
+      setWorkflowError(
+        action === "validate" && saved
+          ? `Le brouillon a été enregistré, mais la validation a échoué : ${message}`
+          : message,
+      );
+    }
   }
 
   if (tasks.length === 0)
@@ -792,7 +1018,23 @@ function SituationEditor({
                     {line ? euro(line.montantFacturableHT) : "-"}
                   </td>
                   <td className="max-w-64 px-4 py-3 text-stone-500">
-                    {line?.commentaire ?? "-"}
+                    {editable ? (
+                      <Input
+                        value={lineComments[task.id] ?? ""}
+                        onChange={(event) =>
+                          setLineComments({
+                            ...lineComments,
+                            [task.id]: event.target.value,
+                          })
+                        }
+                        maxLength={1000}
+                        placeholder="Commentaire de la tâche"
+                        aria-label={`Commentaire de ${task.libelle}`}
+                        className="min-w-48"
+                      />
+                    ) : (
+                      line?.commentaire ?? "-"
+                    )}
                   </td>
                 </tr>
               );
@@ -819,17 +1061,38 @@ function SituationEditor({
           )}
         </p>
         <div className="flex flex-wrap gap-2">
-          {editable && (
+          {canReopen && !isReopening && !isReopeningSaved && (
             <Button
               variant="outline"
-              disabled={actionPending}
-              onClick={submitSituation}
+              onClick={() => setIsReopening(true)}
             >
-              <Send />
-              Soumettre
+              Modifier la situation
             </Button>
           )}
-          {!isFinalized && selected?.statut === "SOUMISE" && (
+          {editable && (
+            <>
+              <Button
+                variant="outline"
+                disabled={actionPending}
+                onClick={() => runWorkflow("save")}
+              >
+                <FileText />
+                Enregistrer
+              </Button>
+              {canValidate && (
+                <Button
+                  disabled={actionPending}
+                  onClick={() => runWorkflow("validate")}
+                >
+                  <Check />
+                  Valider
+                </Button>
+              )}
+            </>
+          )}
+          {!isFinalized &&
+            selected?.statut === "SOUMISE" &&
+            canValidate && (
             <Button
               disabled={actionPending}
               onClick={() =>
@@ -842,9 +1105,14 @@ function SituationEditor({
               <Check />
               Valider
             </Button>
-          )}
+            )}
         </div>
       </div>
+      {(workflowError || mutationError) && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {workflowError ?? getApiErrorMessage(mutationError)}
+        </p>
+      )}
       {selected?.statut === "VALIDEE" && (
         <BillingPanel
           facture={selected.facture}
@@ -871,12 +1139,32 @@ function BillingPanel({
   billingAction: ReturnType<typeof useFacturationAction>;
   pending: boolean;
 }) {
+  const { user } = useAuthStore();
+  const canManageBilling = ["ADMIN", "PATRON", "COMPTABLE"].includes(
+    user?.role ?? "",
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  const [sendDate, setSendDate] = useState(
+    () => facture?.dateEnvoi?.slice(0, 10) ?? today,
+  );
   const [paymentDate, setPaymentDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    facture?.dateDernierEncaissement?.slice(0, 10) ?? today,
   );
   const remaining = facture
     ? Math.max(0, facture.montantNetAPayer - facture.montantEncaisse)
     : 0;
+  const isUnsent = Boolean(
+    facture && ["BROUILLON", "ETABLIE"].includes(facture.statut),
+  );
+  const isSent = Boolean(
+    facture &&
+      [
+        "ENVOYEE",
+        "PARTIELLEMENT_ENCAISSEE",
+        "EN_RETARD",
+        "ENCAISSEE",
+      ].includes(facture.statut),
+  );
   const paymentLabel =
     facture && remaining === 0
       ? `Facture encaissée · ${euro(facture.montantEncaisse)} encaissé`
@@ -892,50 +1180,111 @@ function BillingPanel({
             <p className="font-semibold text-stone-900">Facturation</p>
           </div>
           <p className="mt-1 text-sm text-stone-600">{paymentLabel}</p>
+          {facture?.dateEnvoi && (
+            <p className="mt-1 text-xs text-stone-500">
+              Envoyée au client le{" "}
+              {new Date(facture.dateEnvoi).toLocaleDateString("fr-FR")}
+            </p>
+          )}
+          {facture?.statut === "ENCAISSEE" &&
+            facture.dateDernierEncaissement && (
+              <p className="mt-1 text-xs text-stone-500">
+                Dernier encaissement le{" "}
+                {new Date(
+                  facture.dateDernierEncaissement,
+                ).toLocaleDateString("fr-FR")}
+              </p>
+            )}
         </div>
         <div className="flex flex-wrap items-end gap-3">
           {!facture ? (
-            <Button
-              size="sm"
-              disabled={pending}
-              onClick={() =>
-                billingAction.mutate({ action: "create", situationId })
-              }
-            >
-              <FileText />
-              Établir la facture
-            </Button>
-          ) : facture.statut !== "ENCAISSEE" && facture.statut !== "ANNULEE" ? (
-            <>
-              <label className="text-xs font-medium text-stone-600">
-                Date d’encaissement
-                <input
-                  type="date"
-                  value={paymentDate}
-                  onChange={(event) => setPaymentDate(event.target.value)}
-                  className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
-                />
-              </label>
+            canManageBilling && (
               <Button
                 size="sm"
-                variant="secondary"
-                disabled={pending || !paymentDate}
+                disabled={pending}
                 onClick={() =>
-                  billingAction.mutate({
-                    action: "payment",
-                    factureId: facture.id,
-                    montant: remaining,
-                    date: new Date(`${paymentDate}T12:00:00`).toISOString(),
-                  })
+                  billingAction.mutate({ action: "create", situationId })
                 }
               >
-                <Wallet />
-                Enregistrer le solde
+                <FileText />
+                Établir la facture
               </Button>
-            </>
+            )
+          ) : facture.statut !== "ENCAISSEE" &&
+            facture.statut !== "ANNULEE" ? (
+            <div className="flex flex-wrap items-end gap-3">
+              {canManageBilling && isUnsent && (
+                <>
+                  <label className="text-xs font-medium text-stone-600">
+                    Date d’envoi au client *
+                    <input
+                      type="date"
+                      value={sendDate}
+                      onChange={(event) => setSendDate(event.target.value)}
+                      className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                      required
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={pending || !sendDate}
+                    onClick={() =>
+                      billingAction.mutate({
+                        action: "send",
+                        factureId: facture.id,
+                        dateEnvoi: new Date(
+                          `${sendDate}T12:00:00`,
+                        ).toISOString(),
+                      })
+                    }
+                  >
+                    <Send />
+                    Marquer envoyée au client
+                  </Button>
+                </>
+              )}
+              {canManageBilling && isSent && remaining > 0 && (
+                <>
+                  <label className="text-xs font-medium text-stone-600">
+                    Date d’encaissement *
+                    <input
+                      type="date"
+                      value={paymentDate}
+                      onChange={(event) => setPaymentDate(event.target.value)}
+                      className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                      required
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={pending || !paymentDate}
+                    onClick={() =>
+                      billingAction.mutate({
+                        action: "payment",
+                        factureId: facture.id,
+                        montant: remaining,
+                        date: new Date(
+                          `${paymentDate}T12:00:00`,
+                        ).toISOString(),
+                      })
+                    }
+                  >
+                    <Wallet />
+                    Enregistrer le solde
+                  </Button>
+                </>
+              )}
+            </div>
           ) : null}
         </div>
       </div>
+      {billingAction.isError && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {getApiErrorMessage(billingAction.error)}
+        </p>
+      )}
     </div>
   );
 }

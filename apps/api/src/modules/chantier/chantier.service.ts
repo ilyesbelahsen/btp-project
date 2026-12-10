@@ -7,24 +7,34 @@ import {
 import { Chantier } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  calculateTaskPriceControl,
+  type TaskPriceControl,
+} from '../../common/task-price-control';
+import {
   findValidatedTaskProgress,
   getAvancementMax,
 } from '../../common/task-progress';
 import { CreateChantierDto } from './dto/create-chantier.dto';
 import { UpdateChantierDto } from './dto/update-chantier.dto';
 
-export type ChantierWithPrixVente = Chantier & { prixVenteHT: number };
+type ChantierWithTaskPrices = Chantier & {
+  taches?: { prixVenduHT: number | null }[];
+};
+
+export type ChantierWithPrixVente = Chantier & TaskPriceControl;
 
 @Injectable()
 export class ChantierService {
   constructor(private readonly prisma: PrismaService) {}
 
   // US-001 : marge visée = prix de vente - (budget total × coefficient)
-  private withPrixVente(chantier: Chantier): ChantierWithPrixVente {
+  private withPrixVente(
+    chantier: ChantierWithTaskPrices,
+  ): ChantierWithPrixVente {
+    const { taches = [], ...chantierData } = chantier;
     return {
-      ...chantier,
-      prixVenteHT:
-        (chantier.budget ?? 0) * chantier.coefficient + (chantier.marge ?? 0),
+      ...chantierData,
+      ...calculateTaskPriceControl({ ...chantierData, taches }),
     };
   }
 
@@ -65,6 +75,7 @@ export class ChantierService {
     const chantiers = await this.prisma.chantier.findMany({
       where: { companyId },
       orderBy: { startDate: 'desc' },
+      include: { taches: { select: { prixVenduHT: true } } },
     });
     return chantiers.map((chantier) => this.withPrixVente(chantier));
   }
@@ -83,10 +94,31 @@ export class ChantierService {
             : { status: 'EN_COURS', ouvriers: { some: { id: userId } } }),
         },
         orderBy: { startDate: 'desc' },
+        include: { taches: { select: { prixVenduHT: true } } },
       })
       .then((chantiers) =>
         chantiers.map((chantier) => this.withPrixVente(chantier)),
       );
+  }
+
+  async findOne(
+    id: string,
+    companyId: string,
+    userId?: string,
+    role?: string,
+  ): Promise<ChantierWithPrixVente> {
+    const chantier = await this.prisma.chantier.findFirst({
+      where: {
+        id,
+        companyId,
+        ...(role === 'CONDUCTEUR' && {
+          conducteurs: { some: { id: userId } },
+        }),
+      },
+      include: { taches: { select: { prixVenduHT: true } } },
+    });
+    if (!chantier) throw new NotFoundException('Chantier introuvable');
+    return this.withPrixVente(chantier);
   }
 
   async getConducteursAffectes(chantierId: string, companyId: string) {
@@ -274,9 +306,7 @@ export class ChantierService {
     if (updated.count === 0)
       throw new NotFoundException('Chantier introuvable');
 
-    return this.withPrixVente(
-      await this.prisma.chantier.findUniqueOrThrow({ where: { id } }),
-    );
+    return this.findOne(id, companyId);
   }
 
   async update(
@@ -395,9 +425,7 @@ export class ChantierService {
     if (updated.count === 0)
       throw new NotFoundException('Chantier introuvable');
 
-    return this.withPrixVente(
-      await this.prisma.chantier.findUniqueOrThrow({ where: { id } }),
-    );
+    return this.findOne(id, companyId);
   }
 
   async remove(id: string, companyId: string): Promise<void> {

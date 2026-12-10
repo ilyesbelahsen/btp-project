@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,6 +10,11 @@ import {
   findValidatedTaskProgress,
   getAvancementMax,
 } from '../../common/task-progress';
+import {
+  assertChantierTaskPriceCoherence,
+  assertTaskPriceCoherence,
+  calculateTaskPriceControl,
+} from '../../common/task-price-control';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEncaissementDto } from './dto/create-encaissement.dto';
 import { CreateFactureDto } from './dto/create-facture.dto';
@@ -24,6 +30,12 @@ const situationInclude = {
   lignes: { include: { tache: { select: { libelle: true } } } },
   facture: { include: { encaissements: true } },
 } satisfies Prisma.SituationInclude;
+
+const facturePendingStatuses: FactureStatut[] = [
+  'ENVOYEE',
+  'PARTIELLEMENT_ENCAISSEE',
+  'EN_RETARD',
+];
 
 type SituationWithDetails = Prisma.SituationGetPayload<{
   include: typeof situationInclude;
@@ -69,11 +81,14 @@ export class FacturationService {
         marge: true,
         retenueGarantieActive: true,
         tauxRetenueGarantie: true,
-        taches: { select: { id: true, libelle: true } },
+        taches: {
+          select: { id: true, libelle: true, prixVenduHT: true },
+        },
         factureRetourGarantie: { include: { encaissements: true } },
       },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+    assertTaskPriceCoherence(calculateTaskPriceControl(chantier));
 
     const progressByTask = await findValidatedTaskProgress(
       this.prisma,
@@ -138,12 +153,12 @@ export class FacturationService {
     }
     if (status.facture) {
       throw new ConflictException(
-        'La facture de retour de garantie a déjà été établie',
+        'La facture de retour de garantie existe déjà',
       );
     }
     if (!status.eligible) {
       throw new BadRequestException(
-        `Toutes les tâches doivent atteindre ${status.avancementMax}% avant l établissement de la facture`,
+        `Toutes les tâches doivent atteindre ${status.avancementMax}% avant l envoi de la facture`,
       );
     }
     if (status.montantHT <= 0) {
@@ -152,12 +167,8 @@ export class FacturationService {
       );
     }
 
-    const dateEmission = dto.dateEmission
-      ? new Date(dto.dateEmission)
-      : new Date();
-    const dateEncaissement = dto.dateEncaissement
-      ? new Date(dto.dateEncaissement)
-      : null;
+    const dateEmission = new Date();
+    const dateEnvoi = new Date(dto.dateEnvoi);
     try {
       return await this.prisma.$transaction(async (transaction) => {
         const facture = await transaction.facture.create({
@@ -167,28 +178,19 @@ export class FacturationService {
             createdById: userId,
             type: 'RETOUR_GARANTIE',
             numero: dto.numero?.trim() || null,
-            statut: dateEncaissement ? 'ENCAISSEE' : 'ETABLIE',
+            statut: 'ENVOYEE',
             dateEmission,
+            dateEnvoi,
             montantHT: status.montantHT,
             tauxTva: 0,
             montantTva: 0,
             montantTTC: status.montantHT,
             retenueGarantie: 0,
             montantNetAPayer: status.montantHT,
-            montantEncaisse: dateEncaissement ? status.montantHT : 0,
-            dateDernierEncaissement: dateEncaissement,
+            montantEncaisse: 0,
+            dateDernierEncaissement: null,
           },
         });
-        if (dateEncaissement) {
-          await transaction.encaissement.create({
-            data: {
-              factureId: facture.id,
-              companyId,
-              montant: status.montantHT,
-              date: dateEncaissement,
-            },
-          });
-        }
         return transaction.facture.findUniqueOrThrow({
           where: { id: facture.id },
           include: { encaissements: true },
@@ -200,7 +202,7 @@ export class FacturationService {
         error.code === 'P2002'
       ) {
         throw new ConflictException(
-          'La facture de retour de garantie a déjà été établie',
+          'La facture de retour de garantie existe déjà',
         );
       }
       throw error;
@@ -225,6 +227,10 @@ export class FacturationService {
       userRole,
     );
     return this.toResponse(situation);
+  }
+
+  async findOneFacture(id: string, companyId: string) {
+    return this.getFacture(id, companyId);
   }
 
   async create(
@@ -282,9 +288,32 @@ export class FacturationService {
       userRole,
     );
     await this.assertNotFinalized(situation.chantierId, companyId);
-    if (!['BROUILLON', 'A_CORRIGER'].includes(situation.statut)) {
+    const facture = situation.facture;
+    const hasNoEncaissements =
+      facture?.montantEncaisse === 0 && facture.encaissements.length === 0;
+    const isReopening = Boolean(
+      situation.statut === 'VALIDEE' &&
+      facture &&
+      facturePendingStatuses.includes(facture.statut) &&
+      hasNoEncaissements,
+    );
+    const isEditable = ['BROUILLON', 'A_CORRIGER'].includes(situation.statut);
+    if (!isEditable && !isReopening) {
       throw new ConflictException('Cette situation ne peut plus être modifiée');
     }
+    if (isReopening && !['ADMIN', 'PATRON'].includes(userRole)) {
+      throw new ForbiddenException(
+        'Seul le patron peut rouvrir une situation en attente d encaissement',
+      );
+    }
+
+    const factureToUpdate =
+      isReopening ||
+      (situation.statut === 'BROUILLON' &&
+        facture?.statut === 'ETABLIE' &&
+        hasNoEncaissements)
+        ? facture
+        : null;
     const lignes = await this.calculateLines(
       situation.chantierId,
       companyId,
@@ -292,13 +321,64 @@ export class FacturationService {
       dto.lignes,
       id,
     );
+    const nouveauMontantHT = this.round(
+      lignes.reduce((total, ligne) => total + ligne.montantFacturableHT, 0),
+    );
+    if (
+      factureToUpdate &&
+      factureToUpdate.retenueGarantie >
+        nouveauMontantHT * (1 + factureToUpdate.tauxTva / 100)
+    ) {
+      throw new BadRequestException(
+        'La retenue de garantie dépasse le nouveau montant de la facture',
+      );
+    }
     const updated = await this.prisma.$transaction(async (transaction) => {
       await transaction.situationLigne.deleteMany({
         where: { situationId: id },
       });
+      if (factureToUpdate) {
+        const montantHT = nouveauMontantHT;
+        const montantTva = this.round(
+          (montantHT * factureToUpdate.tauxTva) / 100,
+        );
+        const montantTTC = this.round(montantHT + montantTva);
+        const updatedFacture = await transaction.facture.updateMany({
+          where: {
+            id: factureToUpdate.id,
+            situationId: id,
+            companyId,
+            statut: isReopening ? { in: facturePendingStatuses } : 'ETABLIE',
+            montantEncaisse: 0,
+          },
+          data: {
+            statut: 'ETABLIE',
+            dateEnvoi: null,
+            dateDernierEncaissement: null,
+            montantEncaisse: 0,
+            montantHT,
+            montantTva,
+            montantTTC,
+            montantNetAPayer: this.round(
+              montantTTC - factureToUpdate.retenueGarantie,
+            ),
+          },
+        });
+        if (updatedFacture.count !== 1) {
+          throw new ConflictException(
+            'La facture a changé ou a reçu un encaissement ; la situation ne peut plus être rouverte',
+          );
+        }
+      }
       return transaction.situation.update({
         where: { id },
         data: {
+          ...(isReopening && {
+            statut: 'BROUILLON',
+            submittedAt: null,
+            validatedById: null,
+            validatedAt: null,
+          }),
           commentaire: dto.commentaire?.trim() || null,
           motifCorrection: null,
           lignes: { create: lignes },
@@ -335,15 +415,66 @@ export class FacturationService {
     const situation = await this.getSituation(id, companyId);
     await this.assertNotFinalized(situation.chantierId, companyId);
     await this.assertSituationWithinRetention(situation);
-    if (situation.statut !== 'SOUMISE') {
+    if (!['BROUILLON', 'A_CORRIGER', 'SOUMISE'].includes(situation.statut)) {
+      throw new ConflictException('La situation ne peut pas être validée');
+    }
+
+    const existingInvoice = situation.facture;
+    if (
+      existingInvoice &&
+      (existingInvoice.statut !== 'ETABLIE' ||
+        existingInvoice.montantEncaisse > 0 ||
+        existingInvoice.encaissements.length > 0)
+    ) {
       throw new ConflictException(
-        'Seule une situation soumise peut être validée',
+        'La facture associée ne peut pas être établie à nouveau',
       );
     }
-    return this.updateSituationStatus(id, companyId, 'VALIDEE', {
-      validatedById: validatorId,
-      validatedAt: new Date(),
+
+    const validatedAt = new Date();
+    const validation = await this.prisma.$transaction(async (transaction) => {
+      const updated = await transaction.situation.updateMany({
+        where: { id, companyId, statut: situation.statut },
+        data: {
+          statut: 'VALIDEE',
+          validatedById: validatorId,
+          validatedAt,
+        },
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException('La situation a changé ; rechargez-la');
+      }
+
+      if (!existingInvoice) {
+        const montantHT = this.round(this.totalFacturable(situation.lignes));
+        await transaction.facture.create({
+          data: {
+            situationId: id,
+            companyId,
+            numero: null,
+            statut: 'ETABLIE',
+            dateEmission: validatedAt,
+            dateEcheance: null,
+            montantHT,
+            tauxTva: 0,
+            montantTva: 0,
+            montantTTC: montantHT,
+            retenueGarantie: 0,
+            montantNetAPayer: montantHT,
+          },
+        });
+      }
+
+      const validatedSituation = await transaction.situation.findFirst({
+        where: { id, companyId },
+        include: situationInclude,
+      });
+      if (!validatedSituation) {
+        throw new NotFoundException('Situation introuvable');
+      }
+      return validatedSituation;
     });
+    return this.toResponse(validation);
   }
 
   async requestCorrection(id: string, companyId: string, motif?: string) {
@@ -405,6 +536,9 @@ export class FacturationService {
     companyId: string,
     dto: UpdateFactureStatutDto,
   ) {
+    if (dto.statut === 'ENVOYEE' && !dto.dateEnvoi) {
+      throw new BadRequestException('La date d envoi est obligatoire');
+    }
     const facture = await this.getFacture(id, companyId);
     if (dto.statut === 'ANNULEE' && !dto.motif?.trim()) {
       throw new BadRequestException('Le motif d annulation est obligatoire');
@@ -424,7 +558,10 @@ export class FacturationService {
       data: {
         statut: dto.statut,
         motif: dto.motif?.trim() || null,
-        dateEnvoi: dto.statut === 'ENVOYEE' ? new Date() : undefined,
+        dateEnvoi:
+          dto.statut === 'ENVOYEE' && dto.dateEnvoi
+            ? new Date(dto.dateEnvoi)
+            : undefined,
       },
       include: { encaissements: true },
     });
@@ -591,9 +728,16 @@ export class FacturationService {
           conducteurs: { some: { id: userId } },
         }),
       },
-      select: { id: true },
+      select: {
+        id: true,
+        budget: true,
+        coefficient: true,
+        marge: true,
+        taches: { select: { prixVenduHT: true } },
+      },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+    assertTaskPriceCoherence(calculateTaskPriceControl(chantier));
   }
 
   private async assertNotFinalized(chantierId: string, companyId: string) {
@@ -638,15 +782,34 @@ export class FacturationService {
       include: situationInclude,
     });
     if (!situation) throw new NotFoundException('Situation introuvable');
+    await assertChantierTaskPriceCoherence(
+      this.prisma,
+      situation.chantierId,
+      companyId,
+    );
     return situation;
   }
 
   private async getFacture(id: string, companyId: string) {
     const facture = await this.prisma.facture.findFirst({
       where: { id, companyId },
-      include: { encaissements: true },
+      include: {
+        encaissements: true,
+        situation: {
+          select: {
+            id: true,
+            chantierId: true,
+            periode: true,
+            chantier: { select: { id: true, name: true } },
+          },
+        },
+        chantier: { select: { id: true, name: true } },
+      },
     });
     if (!facture) throw new NotFoundException('Facture introuvable');
+    const chantierId = facture.situation?.chantierId ?? facture.chantierId;
+    if (!chantierId) throw new NotFoundException('Chantier introuvable');
+    await assertChantierTaskPriceCoherence(this.prisma, chantierId, companyId);
     return facture;
   }
 

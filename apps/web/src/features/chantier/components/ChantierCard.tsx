@@ -139,14 +139,27 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
         )}
       >
         {visibleLinks.map(([href, Icon, label]) => (
-          <Link
-            key={label}
-            href={href}
-            className="flex min-w-0 flex-col items-center gap-1 py-3 text-[11px] font-medium text-stone-500 transition-colors hover:bg-orange-50 hover:text-orange-800 focus-visible:z-10"
-          >
-            <Icon className="size-3.5" />
-            <span className="max-w-full truncate px-1">{label}</span>
-          </Link>
+          chantier.montantsTachesCoherents ||
+          (label !== "Dépenses" && label !== "Situations") ? (
+            <Link
+              key={label}
+              href={href}
+              className="flex min-w-0 flex-col items-center gap-1 py-3 text-[11px] font-medium text-stone-500 transition-colors hover:bg-orange-50 hover:text-orange-800 focus-visible:z-10"
+            >
+              <Icon className="size-3.5" />
+              <span className="max-w-full truncate px-1">{label}</span>
+            </Link>
+          ) : (
+            <span
+              key={label}
+              aria-disabled="true"
+              title="Corrigez les montants des tâches pour accéder à cette rubrique."
+              className="flex min-w-0 cursor-not-allowed flex-col items-center gap-1 bg-stone-50 py-3 text-[11px] font-medium text-stone-300"
+            >
+              <Icon className="size-3.5" />
+              <span className="max-w-full truncate px-1">{label}</span>
+            </span>
+          )
         ))}
       </div>
       {canManage && chantier.status === "EN_COURS" && (

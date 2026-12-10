@@ -1,6 +1,7 @@
 import { api } from "@/services/api";
 import {
   FactureSchema,
+  FactureDetailSchema,
   RetourGarantieStatusSchema,
   SituationsSchema,
   SituationSchema,
@@ -9,12 +10,18 @@ import type {
   Situation,
   SituationLigneInput,
   Facture,
+  FactureDetail,
   RetourGarantieStatus,
 } from "@/features/facturation/types";
 
 const SituationActionSchema = SituationSchema.pick({ id: true, statut: true });
 
 export const facturationService = {
+  findOneFacture: async (factureId: string): Promise<FactureDetail> => {
+    const { data } = await api.get(`/facturation/factures/${factureId}`);
+    return FactureDetailSchema.parse(data);
+  },
+
   getRetourGarantie: async (
     chantierId: string,
   ): Promise<RetourGarantieStatus> => {
@@ -27,8 +34,7 @@ export const facturationService = {
   createFactureRetourGarantie: async (
     chantierId: string,
     dto: {
-      dateEmission: string;
-      dateEncaissement?: string;
+      dateEnvoi: string;
     },
   ): Promise<Facture> => {
     const { data } = await api.post(
@@ -113,19 +119,22 @@ export const facturationService = {
       `/facturation/situations/${situationId}/facture`,
       dto,
     );
-    return data as Facture;
+    return FactureSchema.parse(data);
   },
 
   updateFactureStatus: async (
     factureId: string,
-    statut: "ENVOYEE" | "EN_RETARD" | "ANNULEE",
-    motif?: string,
+    dto: {
+      statut: "ENVOYEE" | "EN_RETARD" | "ANNULEE";
+      dateEnvoi?: string;
+      motif?: string;
+    },
   ): Promise<Facture> => {
     const { data } = await api.patch(
       `/facturation/factures/${factureId}/statut`,
-      { statut, motif },
+      dto,
     );
-    return data as Facture;
+    return FactureSchema.parse(data);
   },
 
   addEncaissement: async (
@@ -136,6 +145,6 @@ export const facturationService = {
       `/facturation/factures/${factureId}/encaissements`,
       dto,
     );
-    return data as Facture;
+    return FactureSchema.parse(data);
   },
 };

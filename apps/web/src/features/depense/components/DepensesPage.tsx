@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { canManageBusiness, hasRole } from "@/lib/permissions";
-import { useChantiers } from "@/features/chantier/hooks/useChantiers";
+import {
+  useChantier,
+  useChantiers,
+} from "@/features/chantier/hooks/useChantiers";
 import { useDepensesChantier } from "@/features/depense/hooks/useDepenses";
 import { CreateDepenseForm } from "@/features/depense/components/CreateDepenseForm";
 import { DepenseRow } from "@/features/depense/components/DepenseRow";
@@ -15,18 +19,42 @@ export function DepensesPage({ chantierId }: { chantierId: string }) {
   const { user } = useAuthStore();
   const canManage = canManageBusiness(user?.role);
   const canCreate = canManage || user?.role === "CONDUCTEUR";
-  const canControl = hasRole(user?.role, ["ADMIN", "PATRON", "COMPTABLE"]);
+  const canEditPayment = hasRole(user?.role, [
+    "ADMIN",
+    "PATRON",
+    "COMPTABLE",
+  ]);
+  const {
+    data: chantier,
+    isLoading: isChantierLoading,
+    isError: isChantierError,
+  } = useChantier(chantierId);
   const {
     data: depenses,
     isLoading,
     isError,
-  } = useDepensesChantier(chantierId);
+  } = useDepensesChantier(
+    chantierId,
+    chantier?.montantsTachesCoherents === true,
+  );
   const { data: chantiers } = useChantiers();
   const chantierName =
-    chantiers?.find((chantier) => chantier.id === chantierId)?.name ??
+    chantier?.name ??
+    chantiers?.find((item) => item.id === chantierId)?.name ??
     chantierId;
   const total =
     depenses?.reduce((sum, depense) => sum + depense.montant, 0) ?? 0;
+
+  useEffect(() => {
+    if (!depenses) return;
+    const targetId = window.location.hash.slice(1);
+    if (targetId.startsWith("depense-")) {
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [depenses]);
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -51,7 +79,29 @@ export function DepensesPage({ chantierId }: { chantierId: string }) {
             <p className="text-sm text-stone-500">{chantierName}</p>
           </div>
         </div>
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        {isChantierLoading && (
+          <p className="rounded-lg border border-stone-200 bg-white p-4 text-sm text-stone-500">
+            Chargement du chantier…
+          </p>
+        )}
+        {isChantierError && (
+          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            Impossible de vérifier la cohérence des montants du chantier.
+          </p>
+        )}
+        {chantier && !chantier.montantsTachesCoherents && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          >
+            Les dépenses sont bloquées : le total des tâches (
+            {formatEur(chantier.totalTachesHT)}) ne correspond pas au prix de
+            vente ({formatEur(chantier.prixVenteHT)}). Corrigez les montants des
+            tâches pour rétablir l’accès.
+          </div>
+        )}
+        {chantier?.montantsTachesCoherents && (
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
           <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
               <div>
@@ -59,7 +109,7 @@ export function DepensesPage({ chantierId }: { chantierId: string }) {
                   Dépenses enregistrées
                 </h2>
                 <p className="mt-1 text-xs text-stone-500">
-                  Achats et contrôles du chantier
+                  Achats et règlements du chantier
                 </p>
               </div>
               {depenses && (
@@ -96,7 +146,7 @@ export function DepensesPage({ chantierId }: { chantierId: string }) {
                   key={depense.id}
                   depense={depense}
                   chantierId={chantierId}
-                  canControl={canControl}
+                  canEditPayment={canEditPayment}
                 />
               ))}
             </div>
@@ -114,7 +164,8 @@ export function DepensesPage({ chantierId }: { chantierId: string }) {
               <CreateDepenseForm chantierId={chantierId} />
             </aside>
           )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

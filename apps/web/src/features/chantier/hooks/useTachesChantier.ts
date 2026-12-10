@@ -20,9 +20,7 @@ export function useSaveTachesBatch(chantierId: string) {
     mutationFn: (taches: TacheDevisInput[]) =>
       chantierService.saveTachesBatch(chantierId, taches),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: chantierKeys.taches(chantierId),
-      }),
+      queryClient.invalidateQueries({ queryKey: chantierKeys.all }),
   });
 }
 
@@ -32,9 +30,7 @@ export function useAddTache(chantierId: string) {
     mutationFn: (dto: TacheDevisInput) =>
       chantierService.addTache(chantierId, dto),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: chantierKeys.taches(chantierId),
-      }),
+      queryClient.invalidateQueries({ queryKey: chantierKeys.all }),
   });
 }
 
@@ -44,9 +40,7 @@ export function useUpdateTache(chantierId: string) {
     mutationFn: ({ tacheId, dto }: { tacheId: string; dto: UpdateTacheDto }) =>
       chantierService.updateTache(chantierId, tacheId, dto),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: chantierKeys.taches(chantierId),
-      }),
+      queryClient.invalidateQueries({ queryKey: chantierKeys.all }),
   });
 }
 
@@ -56,8 +50,6 @@ export function useDeleteTache(chantierId: string) {
     mutationFn: (tacheId: string) =>
       chantierService.deleteTache(chantierId, tacheId),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: chantierKeys.taches(chantierId),
-      }),
+      queryClient.invalidateQueries({ queryKey: chantierKeys.all }),
   });
 }

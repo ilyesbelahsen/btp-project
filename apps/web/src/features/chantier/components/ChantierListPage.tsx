@@ -135,7 +135,7 @@ export function ChantierListPage() {
               <ChantierCardSkeleton />
               <ChantierCardSkeleton />
             </>
-          ) : !count ? (
+          ) : isError ? null : !count ? (
             <div className="col-span-full flex flex-col items-center justify-center rounded-lg border border-dashed border-stone-300 bg-white px-4 py-16 text-center">
               <div className="mb-4 rounded-full bg-orange-50 p-3 text-orange-700">
                 <Building2 className="size-7" />

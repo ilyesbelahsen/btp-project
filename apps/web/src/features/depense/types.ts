@@ -5,7 +5,11 @@ export type DepenseCategorie =
   | "TRANSPORT"
   | "AUTRE";
 
+export type DepenseCategorieSaisie = "MATERIEL" | "SOUS_TRAITANCE";
+
 export type DepenseStatutControle = "A_CONTROLER" | "ACCEPTEE" | "REJETEE";
+
+export type DepenseStatutPaiement = "PAYEE" | "NON_PAYEE";
 
 export const DEPENSE_STATUT_CONTROLE_LABELS: Record<
   DepenseStatutControle,
@@ -25,9 +29,8 @@ export const DEPENSE_CATEGORIE_LABELS: Record<DepenseCategorie, string> = {
 };
 
 // BR-C-009 : catégories proposées à la saisie d'une nouvelle dépense manuelle
-export const DEPENSE_CATEGORIE_SAISIE: DepenseCategorie[] = [
+export const DEPENSE_CATEGORIE_SAISIE: DepenseCategorieSaisie[] = [
   "MATERIEL",
-  "MAIN_OEUVRE",
   "SOUS_TRAITANCE",
 ];
 
@@ -37,11 +40,14 @@ export type Depense = {
   companyId: string;
   tacheId: string | null;
   tacheLibelle: string | null;
+  fournisseurId: string | null;
   categorie: DepenseCategorie;
   montant: number;
   description: string;
   fournisseur: string | null;
   statutControle: DepenseStatutControle;
+  statutPaiement: DepenseStatutPaiement;
+  datePaiement: string | null;
   motifRejet: string | null;
   controleeAt: string | null;
   controleeParId: string | null;
@@ -52,16 +58,21 @@ export type Depense = {
 export type CreateDepenseDto = {
   chantierId: string;
   tacheId: string;
-  categorie: DepenseCategorie;
+  categorie: DepenseCategorieSaisie;
+  fournisseurId: string;
   montant: number;
   date: string;
   description?: string;
-  fournisseur?: string;
 };
 
 export type ControleDepenseDto = {
   statut: DepenseStatutControle;
   motifRejet?: string;
+};
+
+export type UpdateDepensePaiementDto = {
+  statut: DepenseStatutPaiement;
+  datePaiement?: string;
 };
 
 export type DepenseControleHistorique = {

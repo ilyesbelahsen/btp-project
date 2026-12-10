@@ -18,9 +18,9 @@ export const DEPENSE_CATEGORIE_RULES: Record<
     disponibleEnSaisie: true,
   },
   MAIN_OEUVRE: {
-    label: "Main d'œuvre",
+    label: "Main d'œuvre (historique)",
     budgetImpact: 'MAIN_OEUVRE',
-    disponibleEnSaisie: true,
+    disponibleEnSaisie: false,
   },
   SOUS_TRAITANCE: {
     label: 'Sous-traitance',

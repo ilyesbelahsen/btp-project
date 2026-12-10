@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 describe('RapportService', () => {
   const chantierFindMany = jest.fn();
   const chantierFindFirst = jest.fn();
+  const depenseFindMany = jest.fn();
   const factureFindMany = jest.fn();
   const encaissementFindMany = jest.fn();
   const prisma = {
@@ -11,6 +12,7 @@ describe('RapportService', () => {
       findMany: chantierFindMany,
       findFirst: chantierFindFirst,
     },
+    depense: { findMany: depenseFindMany },
     facture: { findMany: factureFindMany },
     encaissement: { findMany: encaissementFindMany },
   } as unknown as PrismaService;
@@ -32,6 +34,76 @@ describe('RapportService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    depenseFindMany.mockResolvedValue([]);
+    factureFindMany.mockResolvedValue([]);
+    encaissementFindMany.mockResolvedValue([]);
+  });
+
+  it('uses collected invoice payments as reporting inflows without a capital balance', async () => {
+    chantierFindMany.mockResolvedValue([]);
+    encaissementFindMany.mockResolvedValue([
+      {
+        montant: 125,
+        date: new Date('2026-10-05T12:00:00.000Z'),
+        facture: { type: 'SITUATION' },
+      },
+      {
+        montant: 50,
+        date: new Date('2026-10-05T12:00:00.000Z'),
+        facture: { type: 'RETOUR_GARANTIE' },
+      },
+    ]);
+
+    const report = await service.getReportingGlobal('company-1', {
+      dateFrom: '2026-10-01',
+      dateTo: '2026-10-31',
+      chantierId: 'chantier-1',
+    });
+
+    expect(encaissementFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          companyId: 'company-1',
+          date: { gte: expect.any(Date), lte: expect.any(Date) },
+          facture: {
+            is: {
+              companyId: 'company-1',
+              OR: [
+                { chantierId: 'chantier-1' },
+                {
+                  situation: {
+                    is: {
+                      companyId: 'company-1',
+                      chantier: {
+                        is: {
+                          companyId: 'company-1',
+                          id: 'chantier-1',
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        }),
+        select: {
+          montant: true,
+          date: true,
+          facture: { select: { type: true } },
+        },
+      }),
+    );
+    expect(report.totalEntrees).toBe(175);
+    expect(report.repartitionEntrees).toEqual({
+      situations: 125,
+      retoursGarantie: 50,
+    });
+    expect(report.soldeNet).toBe(175);
+    expect(
+      report.serie.find((point) => point.date === '2026-10-05')?.entrees,
+    ).toBe(175);
+    expect(report).not.toHaveProperty('capitalInitial');
   });
 
   it('uses the same accepted expenses and validated labor cost in global and chantier margins', async () => {
@@ -105,6 +177,7 @@ describe('RapportService', () => {
         montantEncaisse: 0,
         chantier: null,
         situation: {
+          id: 'situation-1',
           chantier: { id: 'chantier-archive', name: 'Ancien chantier' },
         },
       },
@@ -132,88 +205,82 @@ describe('RapportService', () => {
       expect.objectContaining({
         where: {
           companyId: 'company-1',
+          type: 'SITUATION',
           statut: {
-            in: ['ETABLIE', 'ENVOYEE', 'PARTIELLEMENT_ENCAISSEE', 'EN_RETARD'],
+            in: [
+              'ETABLIE',
+              'ENVOYEE',
+              'PARTIELLEMENT_ENCAISSEE',
+              'EN_RETARD',
+            ],
+          },
+          situation: {
+            is: {
+              companyId: 'company-1',
+              chantier: { is: { companyId: 'company-1' } },
+            },
           },
         },
       }),
     );
-    expect(report.facturesImpayees).toEqual([
-      expect.objectContaining({
+    expect(report.facturesNonEncaissees).toEqual([
+      {
         id: 'facture-1',
+        situationId: 'situation-1',
         chantierId: 'chantier-archive',
+        chantier: 'Ancien chantier',
+        numero: 'F-001',
+        statut: 'ETABLIE',
+        dateEmission: '2025-01-15T00:00:00.000Z',
+        dateEcheance: null,
         montantRestant: 120,
-      }),
-      expect.objectContaining({
-        id: 'facture-2',
-        chantierId: 'chantier-2',
-        montantRestant: 150,
-      }),
+      },
     ]);
   });
 
-  it('lists only retained chantiers whose validated tasks reached the billing cap', async () => {
-    chantierFindMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+  it('excludes return-guarantee invoices from the uncollected invoice list', async () => {
+    chantierFindMany.mockResolvedValue([]);
+    factureFindMany.mockResolvedValue([
       {
-        id: 'eligible-chantier',
-        name: 'Chantier éligible',
-        budget: 1000,
-        coefficient: 1.2,
-        marge: 100,
-        retenueGarantieActive: true,
-        tauxRetenueGarantie: 5,
-        taches: [{ id: 'task-1' }, { id: 'task-2' }],
-        situations: [
-          {
-            lignes: [
-              { tacheId: 'task-1', avancementCumule: 95 },
-              { tacheId: 'task-2', avancementCumule: 95 },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'ineligible-chantier',
-        name: 'Chantier non éligible',
-        budget: 1000,
-        coefficient: 1,
-        marge: 0,
-        retenueGarantieActive: true,
-        tauxRetenueGarantie: 5,
-        taches: [{ id: 'task-3' }],
-        situations: [
-          {
-            lignes: [{ tacheId: 'task-3', avancementCumule: 94 }],
-          },
-        ],
+        id: 'guarantee-invoice',
+        type: 'RETOUR_GARANTIE',
+        numero: 'RG-001',
+        statut: 'ENVOYEE',
+        dateEmission: new Date('2026-10-01T00:00:00.000Z'),
+        dateEcheance: new Date('2026-10-31T00:00:00.000Z'),
+        montantNetAPayer: 65,
+        montantEncaisse: 0,
+        situation: null,
       },
     ]);
-    encaissementFindMany.mockResolvedValue([]);
-    factureFindMany.mockResolvedValue([]);
 
     const report = await service.getReportingGlobal('company-1', {
       dateFrom: '2026-10-01',
       dateTo: '2026-10-31',
     });
 
-    expect(chantierFindMany).toHaveBeenNthCalledWith(
-      2,
+    expect(factureFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           companyId: 'company-1',
-          retenueGarantieActive: true,
-          factureRetourGarantie: null,
+          type: 'SITUATION',
+          statut: {
+            in: [
+              'ETABLIE',
+              'ENVOYEE',
+              'PARTIELLEMENT_ENCAISSEE',
+              'EN_RETARD',
+            ],
+          },
+          situation: {
+            is: {
+              companyId: 'company-1',
+              chantier: { is: { companyId: 'company-1' } },
+            },
+          },
         },
       }),
     );
-    expect(report.retoursGarantieAFacturer).toEqual([
-      {
-        id: 'eligible-chantier',
-        name: 'Chantier éligible',
-        tauxRetenueGarantie: 5,
-        avancementMax: 95,
-        montantHT: 65,
-      },
-    ]);
+    expect(report.facturesNonEncaissees).toEqual([]);
   });
 });

@@ -27,10 +27,18 @@ describe('expense category rules', () => {
     );
 
     expect(legacyCategories.map(({ code }) => code)).toEqual(
-      expect.arrayContaining(['TRANSPORT', 'AUTRE']),
+      expect.arrayContaining(['MAIN_OEUVRE', 'TRANSPORT', 'AUTRE']),
     );
     expect(
       legacyCategories.every(({ label }) => label.includes('historique')),
     ).toBe(true);
+  });
+
+  it('only allows materials and subcontracting for new expense entries', () => {
+    const selectableCategories = DEPENSE_CATEGORIES.filter(
+      ({ disponibleEnSaisie }) => disponibleEnSaisie,
+    ).map(({ code }) => code);
+
+    expect(selectableCategories).toEqual(['MATERIEL', 'SOUS_TRAITANCE']);
   });
 });

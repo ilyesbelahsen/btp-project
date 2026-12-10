@@ -285,23 +285,30 @@ export class SeedService implements OnApplicationBootstrap {
   }
 
   private async ensureConducteur(companyId: string) {
-    const password = await bcrypt.hash('Password123!', 10);
-    const conducteur = await this.prisma.user.upsert({
-      where: { email: 'conducteur@btp.fr' },
-      create: {
-        email: 'conducteur@btp.fr',
-        password,
-        firstName: 'Paul',
-        lastName: 'Rousseau',
-        role: 'CONDUCTEUR',
-        companyId,
-      },
-      update: {
-        password,
-        role: 'CONDUCTEUR',
-        companyId,
-      },
-    });
+    const email = 'conducteur@btp.fr';
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (
+      existing &&
+      (existing.companyId !== companyId || existing.role !== 'CONDUCTEUR')
+    ) {
+      this.logger.warn(
+        'Compte conducteur existant hors du périmètre attendu — compte inchangé',
+      );
+      return;
+    }
+
+    const conducteur =
+      existing ??
+      (await this.prisma.user.create({
+        data: {
+          email,
+          password: await bcrypt.hash('Password123!', 10),
+          firstName: 'Paul',
+          lastName: 'Rousseau',
+          role: 'CONDUCTEUR',
+          companyId,
+        },
+      }));
 
     const chantiers = await this.prisma.chantier.findMany({
       where: { companyId, status: 'EN_COURS' },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { useCreateDepense } from "@/features/depense/hooks/useDepenses";
+import { useFournisseurs } from "@/features/fournisseur/hooks/useFournisseurs";
 import {
   CreateDepenseSchema,
   type CreateDepenseFormData,
@@ -17,6 +18,7 @@ import {
   DEPENSE_CATEGORIE_LABELS,
   DEPENSE_CATEGORIE_SAISIE,
 } from "@/features/depense/types";
+import type { FournisseurType } from "@/features/fournisseur/types";
 import { useTachesChantier } from "@/features/chantier/hooks/useChantiers";
 
 export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
@@ -25,30 +27,44 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
   const defaultValues = {
     categorie: "MATERIEL",
     tacheId: "",
+    fournisseurId: "",
     date: new Date().toISOString().split("T")[0],
     description: "",
-    fournisseur: "",
   } as const;
   const {
     register,
     handleSubmit,
     reset,
+    control,
+    setValue,
     formState: { errors },
   } = useForm<CreateDepenseFormInput, unknown, CreateDepenseFormData>({
     resolver: zodResolver(CreateDepenseSchema),
     defaultValues,
   });
+  const categorie = useWatch({ control, name: "categorie" });
+  const fournisseurType: FournisseurType =
+    categorie === "MATERIEL" ? "MATERIAUX" : "SOUS_TRAITANCE";
+  const {
+    data: fournisseurs,
+    isLoading: fournisseursLoading,
+    isError: fournisseursError,
+  } = useFournisseurs(fournisseurType);
   const noTask = !isLoading && (taches?.length ?? 0) === 0;
+  const noFournisseur =
+    !fournisseursLoading &&
+    !fournisseursError &&
+    (fournisseurs?.length ?? 0) === 0;
 
   async function submit(input: CreateDepenseFormData) {
     await mutation.mutateAsync({
       chantierId,
       tacheId: input.tacheId,
       categorie: input.categorie,
+      fournisseurId: input.fournisseurId,
       montant: Number(input.montant),
       date: input.date,
       description: input.description,
-      fournisseur: input.fournisseur,
     });
     reset(defaultValues);
   }
@@ -66,6 +82,11 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
         <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
           Ce chantier n&apos;a aucune tâche. Ajoutez d&apos;abord une tâche pour
           pouvoir y rattacher une dépense.
+        </p>
+      )}
+      {fournisseursError && (
+        <p className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          Impossible de charger les fournisseurs de cette catégorie.
         </p>
       )}
       {mutation.isError && (
@@ -94,7 +115,12 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
           <Label htmlFor="depense-categorie" className="text-xs">
             Catégorie
           </Label>
-          <Select id="depense-categorie" {...register("categorie")}>
+          <Select
+            id="depense-categorie"
+            {...register("categorie", {
+              onChange: () => setValue("fournisseurId", ""),
+            })}
+          >
             {DEPENSE_CATEGORIE_SAISIE.map((value) => (
               <option key={value} value={value}>
                 {DEPENSE_CATEGORIE_LABELS[value]}
@@ -104,9 +130,34 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="depense-fournisseur" className="text-xs">
-            Fournisseur (optionnel)
+            Fournisseur *
           </Label>
-          <Input id="depense-fournisseur" {...register("fournisseur")} />
+          <Select
+            id="depense-fournisseur"
+            disabled={fournisseursLoading || fournisseursError || noFournisseur}
+            {...register("fournisseurId")}
+          >
+            <option value="">
+              {fournisseursLoading
+                ? "Chargement des fournisseurs…"
+                : "Sélectionner un fournisseur"}
+            </option>
+            {fournisseurs?.map((fournisseur) => (
+              <option key={fournisseur.id} value={fournisseur.id}>
+                {fournisseur.name}
+              </option>
+            ))}
+          </Select>
+          {noFournisseur && (
+            <p className="text-xs text-amber-700">
+              Aucun fournisseur enregistré pour cette catégorie.
+            </p>
+          )}
+          {errors.fournisseurId && (
+            <p className="text-xs text-destructive">
+              {errors.fournisseurId.message}
+            </p>
+          )}
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="depense-montant" className="text-xs">
@@ -140,8 +191,18 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
         </div>
       </div>
       <div className="mt-4 flex justify-end">
-        <Button type="submit" size="sm" disabled={mutation.isPending || noTask}>
-          {mutation.isPending ? "Enregistrement…" : "Enregistrer"}
+        <Button
+          type="submit"
+          size="sm"
+          disabled={
+            mutation.isPending ||
+            noTask ||
+            fournisseursLoading ||
+            fournisseursError ||
+            noFournisseur
+          }
+        >
+          {mutation.isPending ? "Ajout en cours…" : "Ajouter la dépense"}
         </Button>
       </div>
     </form>

@@ -12,6 +12,9 @@ export type Chantier = {
   coefficient: number;
   marge: number | null;
   prixVenteHT: number;
+  totalTachesHT: number;
+  ecartTachesHT: number;
+  montantsTachesCoherents: boolean;
   retenueGarantieActive: boolean;
   tauxRetenueGarantie: number;
   zoneCategorie: number | null;

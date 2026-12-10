@@ -7,6 +7,8 @@ export const situationKeys = {
   chantier: (chantierId: string) => [...situationKeys.all, chantierId] as const,
   retourGarantie: (chantierId: string) =>
     ["facturation", "retour-garantie", chantierId] as const,
+  facture: (factureId: string) =>
+    ["facturation", "facture", factureId] as const,
 };
 
 function invalidate(
@@ -32,7 +34,7 @@ export function useRetourGarantie(chantierId: string) {
 export function useCreateFactureRetourGarantie(chantierId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dto: { dateEmission: string; dateEncaissement?: string }) =>
+    mutationFn: (dto: { dateEnvoi: string }) =>
       facturationService.createFactureRetourGarantie(chantierId, dto),
     onSuccess: () => {
       void invalidate(queryClient, chantierId);
@@ -45,6 +47,14 @@ export function useSituations(chantierId: string) {
     queryKey: situationKeys.chantier(chantierId),
     queryFn: () => facturationService.findByChantier(chantierId),
     enabled: !!chantierId,
+  });
+}
+
+export function useFacture(factureId: string) {
+  return useQuery({
+    queryKey: situationKeys.facture(factureId),
+    queryFn: () => facturationService.findOneFacture(factureId),
+    enabled: !!factureId,
   });
 }
 
@@ -121,12 +131,14 @@ export function useFacturationAction(chantierId: string) {
       situationId,
       montant,
       date,
+      dateEnvoi,
     }: {
       action: "create" | "send" | "payment";
       factureId?: string;
       situationId?: string;
       montant?: number;
       date?: string;
+      dateEnvoi?: string;
     }) => {
       if (action === "create")
         return facturationService.createFacture(situationId ?? "", {
@@ -136,7 +148,7 @@ export function useFacturationAction(chantierId: string) {
       if (action === "send")
         return facturationService.updateFactureStatus(
           factureId ?? "",
-          "ENVOYEE",
+          { statut: "ENVOYEE", dateEnvoi },
         );
       return facturationService.addEncaissement(factureId ?? "", {
         montant: montant ?? 0,

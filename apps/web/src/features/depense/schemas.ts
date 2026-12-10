@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 export const CreateDepenseSchema = z.object({
-  categorie: z.enum(["MATERIEL", "MAIN_OEUVRE", "SOUS_TRAITANCE"], {
+  categorie: z.enum(["MATERIEL", "SOUS_TRAITANCE"], {
     required_error: "La catégorie est requise",
   }),
   tacheId: z.string().trim().min(1, "La tâche est requise"),
+  fournisseurId: z.string().uuid("Sélectionnez un fournisseur"),
   montant: z
     .string()
     .min(1, "Le montant est requis")
@@ -21,10 +22,6 @@ export const CreateDepenseSchema = z.object({
   description: z
     .string()
     .max(500, "La description ne peut pas dépasser 500 caractères")
-    .optional(),
-  fournisseur: z
-    .string()
-    .max(200, "Le fournisseur ne peut pas dépasser 200 caractères")
     .optional(),
 });
 

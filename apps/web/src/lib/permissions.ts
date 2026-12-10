@@ -47,6 +47,9 @@ export function canAccessDesktopPath(
   ) {
     return false;
   }
+  if (pathname.startsWith("/dashboard/contacts")) {
+    return hasRole(role, ["ADMIN", "PATRON", "COMPTABLE"]);
+  }
   if (pathname.startsWith("/dashboard/parametres")) {
     return role === "ADMIN" || role === "PATRON";
   }

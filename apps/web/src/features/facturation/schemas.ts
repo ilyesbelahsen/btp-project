@@ -24,6 +24,7 @@ export const FactureSchema = z.object({
     "ANNULEE",
   ]),
   dateEmission: z.string().nullable(),
+  dateEnvoi: z.string().nullable(),
   dateEcheance: z.string().nullable(),
   montantHT: z.number(),
   tauxTva: z.number(),
@@ -35,6 +36,18 @@ export const FactureSchema = z.object({
   dateDernierEncaissement: z.string().nullable(),
   motif: z.string().nullable(),
   encaissements: z.array(EncaissementSchema),
+});
+
+export const FactureDetailSchema = FactureSchema.extend({
+  situation: z
+    .object({
+      id: z.string(),
+      chantierId: z.string(),
+      periode: z.string(),
+      chantier: z.object({ id: z.string(), name: z.string() }),
+    })
+    .nullable(),
+  chantier: z.object({ id: z.string(), name: z.string() }).nullable(),
 });
 
 export const RetourGarantieStatusSchema = z.object({

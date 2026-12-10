@@ -5,6 +5,7 @@ import type {
   CreateDepenseDto,
   Depense,
   DepenseControleHistorique,
+  UpdateDepensePaiementDto,
 } from "@/features/depense/types";
 
 const DepenseSchema = z.object({
@@ -13,6 +14,7 @@ const DepenseSchema = z.object({
   companyId: z.string(),
   tacheId: z.string().nullable(),
   tacheLibelle: z.string().nullable(),
+  fournisseurId: z.string().nullable(),
   categorie: z.enum([
     "MATERIEL",
     "MAIN_OEUVRE",
@@ -24,6 +26,8 @@ const DepenseSchema = z.object({
   description: z.string(),
   fournisseur: z.string().nullable(),
   statutControle: z.enum(["A_CONTROLER", "ACCEPTEE", "REJETEE"]),
+  statutPaiement: z.enum(["PAYEE", "NON_PAYEE"]),
+  datePaiement: z.string().nullable(),
   motifRejet: z.string().nullable(),
   controleeAt: z.string().nullable(),
   controleeParId: z.string().nullable(),
@@ -63,6 +67,14 @@ export const depenseService = {
 
   controler: async (id: string, dto: ControleDepenseDto): Promise<Depense> => {
     const { data } = await api.patch(`/depenses/${id}/controle`, dto);
+    return DepenseSchema.parse(data);
+  },
+
+  updatePaiement: async (
+    id: string,
+    dto: UpdateDepensePaiementDto,
+  ): Promise<Depense> => {
+    const { data } = await api.patch(`/depenses/${id}/paiement`, dto);
     return DepenseSchema.parse(data);
   },
 

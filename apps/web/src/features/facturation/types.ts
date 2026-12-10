@@ -41,6 +41,7 @@ export type Facture = {
   numero: string | null;
   statut: FactureStatut;
   dateEmission: string | null;
+  dateEnvoi: string | null;
   dateEcheance: string | null;
   montantHT: number;
   tauxTva: number;
@@ -52,6 +53,16 @@ export type Facture = {
   dateDernierEncaissement: string | null;
   motif: string | null;
   encaissements: Encaissement[];
+};
+
+export type FactureDetail = Facture & {
+  situation: {
+    id: string;
+    chantierId: string;
+    periode: string;
+    chantier: { id: string; name: string };
+  } | null;
+  chantier: { id: string; name: string } | null;
 };
 
 export type RetourGarantieStatus = {

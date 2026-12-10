@@ -2,6 +2,7 @@ export type ReportingSeriePoint = {
   date: string;
   entrees: number;
   sorties: number;
+  soldeCumule: number;
 };
 
 export type ReportingChantier = {
@@ -23,11 +24,28 @@ export type ReportingChantier = {
   alerte: "ok" | "attention" | "critique";
 };
 
-export type FactureImpayeeReporting = {
+export type DepenseSousTraitanceAPayer = {
   id: string;
   chantierId: string;
-  chantierName: string;
-  type: "SITUATION" | "RETOUR_GARANTIE";
+  chantier: string;
+  fournisseur: string;
+  description: string;
+  date: string;
+  montant: number;
+};
+
+export type DepenseMateriauxAPayer = {
+  fournisseurId: string | null;
+  fournisseur: string;
+  montant: number;
+  nombreDepenses: number;
+};
+
+export type FactureNonEncaissee = {
+  id: string;
+  situationId: string;
+  chantierId: string;
+  chantier: string;
   numero: string | null;
   statut:
     | "ETABLIE"
@@ -36,18 +54,7 @@ export type FactureImpayeeReporting = {
     | "EN_RETARD";
   dateEmission: string | null;
   dateEcheance: string | null;
-  montantTTC: number;
-  montantNetAPayer: number;
-  montantEncaisse: number;
   montantRestant: number;
-};
-
-export type RetourGarantieAFacturer = {
-  id: string;
-  name: string;
-  tauxRetenueGarantie: number;
-  avancementMax: number;
-  montantHT: number;
 };
 
 export type ReportingGlobal = {
@@ -55,14 +62,12 @@ export type ReportingGlobal = {
   dateTo: string;
   chantierId: string | null;
   totalEntrees: number;
-  facturesImpayees: FactureImpayeeReporting[];
-  retoursGarantieAFacturer: RetourGarantieAFacturer[];
-  entreesParChantier: Array<{
-    chantierId: string;
-    chantierName: string;
-    montant: number;
-  }>;
+  repartitionEntrees?: {
+    situations: number;
+    retoursGarantie: number;
+  };
   totalSorties: number;
+  soldeNet: number;
   coutMainOeuvre: number;
   coutSousTraitance: number;
   coutMateriaux: number;
@@ -72,6 +77,11 @@ export type ReportingGlobal = {
   prixVenteHT: number;
   margeEstimee: number;
   tauxMarge: number | null;
+  depensesAPayer: {
+    sousTraitance: DepenseSousTraitanceAPayer[];
+    materiaux: DepenseMateriauxAPayer[];
+  };
+  facturesNonEncaissees: FactureNonEncaissee[];
   serie: ReportingSeriePoint[];
   chantiers: ReportingChantier[];
 };

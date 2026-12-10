@@ -59,7 +59,9 @@ export class FacturationController {
 
   @Post('chantiers/:chantierId/retour-garantie')
   @Roles('ADMIN', 'PATRON', 'COMPTABLE')
-  @ApiOperation({ summary: 'Établit la facture de retour de garantie' })
+  @ApiOperation({
+    summary: 'Crée et marque envoyée la facture de retour de garantie',
+  })
   createFactureRetourGarantie(
     @Param('chantierId') chantierId: string,
     @Body() dto: CreateFactureRetourGarantieDto,
@@ -107,7 +109,10 @@ export class FacturationController {
 
   @Patch('situations/:id')
   @Roles('ADMIN', 'PATRON', 'CONDUCTEUR')
-  @ApiOperation({ summary: 'Modifie une situation non validée' })
+  @ApiOperation({
+    summary:
+      'Modifie une situation non validée ou rouvre une situation en attente d encaissement',
+  })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateSituationDto,
@@ -178,6 +183,16 @@ export class FacturationController {
     @CurrentUser() user: { companyId: string },
   ) {
     return this.facturationService.updateFactureStatus(id, user.companyId, dto);
+  }
+
+  @Get('factures/:id')
+  @Roles('ADMIN', 'PATRON', 'COMPTABLE')
+  @ApiOperation({ summary: 'Consulte le détail d une facture' })
+  findOneFacture(
+    @Param('id') id: string,
+    @CurrentUser() user: { companyId: string },
+  ) {
+    return this.facturationService.findOneFacture(id, user.companyId);
   }
 
   @Post('factures/:id/encaissements')

@@ -24,11 +24,8 @@ export function TachesManagementPage({
   const { user } = useAuthStore();
   const canManage = canManageBusiness(user?.role);
   const canAdd = canManage || user?.role === "CONDUCTEUR";
-  const chantierName =
-    chantiers?.find((chantier) => chantier.id === chantierId)?.name ??
-    chantierId;
-  const totalHT =
-    taches?.reduce((total, tache) => total + (tache.prixVenduHT ?? 0), 0) ?? 0;
+  const chantier = chantiers?.find((item) => item.id === chantierId);
+  const chantierName = chantier?.name ?? chantierId;
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -53,6 +50,22 @@ export function TachesManagementPage({
             <p className="text-sm text-stone-500">{chantierName}</p>
           </div>
         </header>
+
+        {chantier && !chantier.montantsTachesCoherents && (
+          <div
+            role="alert"
+            className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          >
+            <p className="font-semibold">
+              Les montants des tâches ne correspondent pas au prix de vente du
+              chantier.
+            </p>
+            <p className="mt-1">
+              Les rubriques Situations et
+              Dépenses resteront bloquées jusqu’à correction.
+            </p>
+          </div>
+        )}
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
           <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
@@ -93,7 +106,11 @@ export function TachesManagementPage({
             </div>
             {taches && taches.length > 0 && (
               <div className="mt-4">
-                <TaskSummary count={taches.length} total={totalHT} />
+                <TaskSummary
+                  count={taches.length}
+                  total={chantier?.totalTachesHT ?? 0}
+                  prixVente={chantier?.prixVenteHT ?? 0}
+                />
               </div>
             )}
           </section>
@@ -122,7 +139,15 @@ function TaskListSkeleton() {
   );
 }
 
-function TaskSummary({ count, total }: { count: number; total: number }) {
+function TaskSummary({
+  count,
+  total,
+  prixVente,
+}: {
+  count: number;
+  total: number;
+  prixVente: number;
+}) {
   return (
     <div className="mb-6 flex items-center justify-between rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm shadow-sm">
       <span className="font-medium text-stone-500">
@@ -134,7 +159,23 @@ function TaskSummary({ count, total }: { count: number; total: number }) {
           style: "currency",
           currency: "EUR",
         })}
+        <span className="ml-2 font-normal text-stone-500">
+          / Prix de vente HT :{" "}
+          {prixVente.toLocaleString("fr-FR", {
+            style: "currency",
+            currency: "EUR",
+          })}
+        </span>
       </span>
     </div>
   );
+}
+
+function formatEur(value: number): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 }

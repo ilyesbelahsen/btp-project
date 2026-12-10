@@ -6,6 +6,29 @@ datasource db {
   provider = "postgresql"
 }
 
+enum SituationStatut {
+  BROUILLON
+  SOUMISE
+  VALIDEE
+  A_CORRIGER
+  REFUSEE
+}
+
+enum FactureStatut {
+  BROUILLON
+  ETABLIE
+  ENVOYEE
+  PARTIELLEMENT_ENCAISSEE
+  ENCAISSEE
+  EN_RETARD
+  ANNULEE
+}
+
+enum FactureType {
+  SITUATION
+  RETOUR_GARANTIE
+}
+
 // ─── Company (tenant) ─────────────────────────────────────────────────────────
 
 model Company {
@@ -24,21 +47,11 @@ model Company {
   majorationsZones       ZoneMajoration[]
   indemnites             Indemnite[]
   affectationsIndemnites IndemniteAffectation[]
-  tresorerie             TresorerieConfiguration?
+  fournisseurs           Fournisseur[]
   situations             Situation[]
+  lignesSituation        SituationLigne[]
   factures               Facture[]
   encaissements          Encaissement[]
-  situationLignes        SituationLigne[]
-}
-
-model TresorerieConfiguration {
-  id             String   @id @default(uuid())
-  companyId      String   @unique
-  capitalInitial Float    @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
@@ -79,11 +92,11 @@ model User {
   correctionsPaieCreees      PaieCorrection[]            @relation("CorrectionsPaieCreees")
   correctionsPaieValidees    PaieCorrection[]            @relation("CorrectionsPaieValidees")
   historiqueCorrectionsPaie  PaieCorrectionHistorique[]  @relation("HistoriqueCorrectionsPaie")
+  indemnitesAffectees        IndemniteAffectation[]      @relation("IndemnitesAffectees")
+  indemnitesAffecteesPar     IndemniteAffectation[]      @relation("IndemnitesAffecteesPar")
   situationsCreees           Situation[]                 @relation("SituationsCreees")
   situationsValidees         Situation[]                 @relation("SituationsValidees")
   facturesCreees             Facture[]                   @relation("FacturesCreees")
-  indemnitesAffectees        IndemniteAffectation[]      @relation("IndemnitesAffectees")
-  indemnitesAffecteesPar     IndemniteAffectation[]      @relation("IndemnitesAffecteesPar")
 }
 
 // ─── Chantier ─────────────────────────────────────────────────────────────────
@@ -96,155 +109,33 @@ enum ChantierStatus {
 }
 
 model Chantier {
-  id                    String         @id @default(uuid())
-  name                  String
-  address               String
-  client                String?
-  status                ChantierStatus @default(EN_COURS)
-  budget                Float? // Budget total prévisionnel = budgetMainOeuvre + budgetMateriaux, calculé côté API
-  budgetMainOeuvre      Float? // BR-C-001 : budget prévisionnel main d'œuvre (interne + sous-traitance)
-  budgetMateriaux       Float? // BR-C-001 : budget prévisionnel matériaux
-  coefficient           Float          @default(1) // Coefficient appliqué au budget pour calculer le prix de vente
-  marge                 Float? // Marge visée, saisie ou importée du devis (BR-C-003)
-  retenueGarantieActive Boolean        @default(false)
-  tauxRetenueGarantie   Float          @default(0)
-  zoneCategorie         Int?
-  startDate             DateTime
-  endDate               DateTime?
-  companyId             String
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
+  id               String         @id @default(uuid())
+  name             String
+  address          String
+  client           String?
+  status           ChantierStatus @default(EN_COURS)
+  budget           Float? // Budget total prévisionnel = budgetMainOeuvre + budgetMateriaux, calculé côté API
+  budgetMainOeuvre Float? // BR-C-001 : budget prévisionnel main d'œuvre (interne + sous-traitance)
+  budgetMateriaux  Float? // BR-C-001 : budget prévisionnel matériaux
+  coefficient      Float          @default(1) // Coefficient appliqué au budget pour calculer le prix de vente
+  marge            Float? // Marge visée, saisie ou importée du devis (BR-C-003)
+  retenueGarantieActive Boolean   @default(false)
+  tauxRetenueGarantie   Float     @default(0)
+  zoneCategorie    Int?
+  startDate        DateTime
+  endDate          DateTime?
+  companyId        String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
-  company               Company         @relation(fields: [companyId], references: [id])
-  pointages             Pointage[]
-  depenses              Depense[]
-  ouvriers              User[]          @relation("UserAssignedChantiers")
-  conducteurs           User[]          @relation("UserAssignedConducteurs")
-  taches                TacheChantier[]
-  situations            Situation[]
+  company     Company         @relation(fields: [companyId], references: [id])
+  pointages   Pointage[]
+  depenses    Depense[]
+  ouvriers    User[]          @relation("UserAssignedChantiers")
+  conducteurs User[]          @relation("UserAssignedConducteurs")
+  taches      TacheChantier[]
+  situations  Situation[]
   factureRetourGarantie Facture?
-}
-
-enum SituationStatut {
-  BROUILLON
-  SOUMISE
-  VALIDEE
-  A_CORRIGER
-  REFUSEE
-}
-
-enum FactureStatut {
-  BROUILLON
-  ETABLIE
-  ENVOYEE
-  PARTIELLEMENT_ENCAISSEE
-  ENCAISSEE
-  EN_RETARD
-  ANNULEE
-}
-
-enum FactureType {
-  SITUATION
-  RETOUR_GARANTIE
-}
-
-model Situation {
-  id              String          @id @default(uuid())
-  chantierId      String
-  companyId       String
-  periode         DateTime
-  statut          SituationStatut @default(BROUILLON)
-  commentaire     String?
-  motifCorrection String?
-  createdById     String
-  submittedAt     DateTime?
-  validatedById   String?
-  validatedAt     DateTime?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-
-  chantier    Chantier         @relation(fields: [chantierId], references: [id])
-  company     Company          @relation(fields: [companyId], references: [id])
-  createdBy   User             @relation("SituationsCreees", fields: [createdById], references: [id])
-  validatedBy User?            @relation("SituationsValidees", fields: [validatedById], references: [id])
-  lignes      SituationLigne[]
-  facture     Facture?
-
-  @@unique([chantierId, periode])
-  @@index([companyId, chantierId, periode])
-}
-
-model SituationLigne {
-  id                     String   @id @default(uuid())
-  situationId            String
-  tacheId                String
-  companyId              String
-  avancementMois         Float
-  avancementCumule       Float
-  montantVenduHT         Float
-  montantCumuleRealiseHT Float
-  montantDejaFactureHT   Float
-  montantFacturableHT    Float
-  commentaire            String?
-  createdAt              DateTime @default(now())
-
-  situation Situation     @relation(fields: [situationId], references: [id], onDelete: Cascade)
-  tache     TacheChantier @relation(fields: [tacheId], references: [id])
-  company   Company       @relation(fields: [companyId], references: [id])
-
-  @@unique([situationId, tacheId])
-  @@index([companyId, tacheId])
-}
-
-model Facture {
-  id                      String        @id @default(uuid())
-  situationId             String?       @unique
-  chantierId              String?       @unique
-  companyId               String
-  createdById             String?
-  type                    FactureType   @default(SITUATION)
-  numero                  String?
-  statut                  FactureStatut @default(BROUILLON)
-  dateEmission            DateTime?
-  dateEcheance            DateTime?
-  dateEnvoi               DateTime?
-  montantHT               Float
-  tauxTva                 Float         @default(20)
-  montantTva              Float
-  montantTTC              Float
-  retenueGarantie         Float         @default(0)
-  montantNetAPayer        Float
-  montantEncaisse         Float         @default(0)
-  dateDernierEncaissement DateTime?
-  motif                   String?
-  createdAt               DateTime      @default(now())
-  updatedAt               DateTime      @updatedAt
-
-  situation     Situation?     @relation(fields: [situationId], references: [id])
-  chantier      Chantier?      @relation(fields: [chantierId], references: [id])
-  company       Company        @relation(fields: [companyId], references: [id])
-  createdBy     User?          @relation("FacturesCreees", fields: [createdById], references: [id])
-  encaissements Encaissement[]
-
-  @@unique([companyId, numero])
-  @@index([companyId, statut, dateEcheance])
-  @@index([companyId, type, chantierId])
-}
-
-model Encaissement {
-  id          String   @id @default(uuid())
-  factureId   String
-  companyId   String
-  montant     Float
-  date        DateTime
-  reference   String?
-  commentaire String?
-  createdAt   DateTime @default(now())
-
-  facture Facture @relation(fields: [factureId], references: [id], onDelete: Cascade)
-  company Company @relation(fields: [companyId], references: [id])
-
-  @@index([companyId, factureId, date])
 }
 
 model ZoneMajoration {
@@ -305,10 +196,20 @@ enum DepenseCategorie {
   AUTRE
 }
 
+enum FournisseurType {
+  MATERIAUX
+  SOUS_TRAITANCE
+}
+
 enum DepenseStatutControle {
   A_CONTROLER
   ACCEPTEE
   REJETEE
+}
+
+enum DepenseStatutPaiement {
+  PAYEE
+  NON_PAYEE
 }
 
 model Depense {
@@ -321,7 +222,10 @@ model Depense {
   description    String
   date           DateTime
   fournisseur    String?
+  fournisseurId  String?
   statutControle DepenseStatutControle @default(A_CONTROLER)
+  statutPaiement DepenseStatutPaiement @default(NON_PAYEE)
+  datePaiement   DateTime?
   motifRejet     String?
   controleeAt    DateTime?
   controleeParId String?
@@ -336,8 +240,24 @@ model Depense {
   createdBy          User?                       @relation("DepensesCreees", fields: [createdById], references: [id])
   controleePar       User?                       @relation("DepensesControlees", fields: [controleeParId], references: [id])
   historiqueControle DepenseControleHistorique[]
+  contactFournisseur  Fournisseur?                @relation(fields: [fournisseurId, companyId], references: [id, companyId], onDelete: Restrict)
 
   @@unique([companyId, idempotencyKey])
+}
+
+model Fournisseur {
+  id        String          @id @default(uuid())
+  companyId String
+  name      String
+  type      FournisseurType
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  depenses Depense[]
+
+  @@unique([id, companyId])
+  @@index([companyId, type, name])
 }
 
 model DepenseControleHistorique {
@@ -463,10 +383,10 @@ model TacheChantier {
   budgetMateriaux  Float? // BR-C-005 : budget prévisionnel matériaux de la tâche
   createdAt        DateTime @default(now())
 
-  chantier        Chantier         @relation(fields: [chantierId], references: [id], onDelete: Cascade)
-  company         Company          @relation(fields: [companyId], references: [id])
-  depenses        Depense[]
-  repartitions    PointageTache[]
+  chantier     Chantier        @relation(fields: [chantierId], references: [id], onDelete: Cascade)
+  company      Company         @relation(fields: [companyId], references: [id])
+  depenses     Depense[]
+  repartitions PointageTache[]
   lignesSituation SituationLigne[]
 }
 
@@ -484,4 +404,103 @@ model PointageTache {
 
   @@unique([pointageId, tacheId])
   @@index([companyId, tacheId])
+}
+
+model Situation {
+  id              String           @id @default(uuid())
+  chantierId      String
+  companyId       String
+  periode         DateTime
+  statut          SituationStatut  @default(BROUILLON)
+  commentaire     String?
+  motifCorrection String?
+  createdById     String
+  submittedAt     DateTime?
+  validatedById   String?
+  validatedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  chantier   Chantier         @relation(fields: [chantierId], references: [id], onDelete: Restrict)
+  company    Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdBy  User             @relation("SituationsCreees", fields: [createdById], references: [id], onDelete: Restrict)
+  validatedBy User?           @relation("SituationsValidees", fields: [validatedById], references: [id], onDelete: SetNull)
+  lignes     SituationLigne[]
+  facture    Facture?
+
+  @@unique([chantierId, periode])
+  @@index([companyId, chantierId, periode])
+}
+
+model SituationLigne {
+  id                     String   @id @default(uuid())
+  situationId            String
+  tacheId                String
+  companyId              String
+  avancementMois         Float
+  avancementCumule       Float
+  montantVenduHT         Float
+  montantCumuleRealiseHT Float
+  montantDejaFactureHT   Float
+  montantFacturableHT    Float
+  commentaire            String?
+  createdAt              DateTime @default(now())
+
+  situation Situation     @relation(fields: [situationId], references: [id], onDelete: Cascade)
+  tache     TacheChantier @relation(fields: [tacheId], references: [id], onDelete: Restrict)
+  company   Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@unique([situationId, tacheId])
+  @@index([companyId, tacheId])
+}
+
+model Facture {
+  id                    String       @id @default(uuid())
+  situationId           String?      @unique
+  chantierId            String?      @unique
+  companyId             String
+  createdById           String?
+  type                  FactureType  @default(SITUATION)
+  numero                String?
+  statut                FactureStatut @default(BROUILLON)
+  dateEmission          DateTime?
+  dateEcheance          DateTime?
+  dateEnvoi             DateTime?
+  montantHT             Float
+  tauxTva               Float        @default(20)
+  montantTva            Float
+  montantTTC            Float
+  retenueGarantie       Float        @default(0)
+  montantNetAPayer      Float
+  montantEncaisse       Float        @default(0)
+  dateDernierEncaissement DateTime?
+  motif                 String?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  situation    Situation?     @relation(fields: [situationId], references: [id], onDelete: Restrict)
+  chantier     Chantier?      @relation(fields: [chantierId], references: [id], onDelete: Restrict)
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdBy    User?          @relation("FacturesCreees", fields: [createdById], references: [id], onDelete: SetNull)
+  encaissements Encaissement[]
+
+  @@unique([companyId, numero])
+  @@index([companyId, statut, dateEcheance])
+  @@index([companyId, type, chantierId])
+}
+
+model Encaissement {
+  id        String   @id @default(uuid())
+  factureId String
+  companyId String
+  montant   Float
+  date      DateTime
+  reference String?
+  commentaire String?
+  createdAt DateTime @default(now())
+
+  facture Facture @relation(fields: [factureId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, factureId, date])
 }

@@ -19,6 +19,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { DepenseService } from './depense.service';
 import { CreateDepenseDto } from './dto/create-depense.dto';
 import { ControleDepenseDto } from './dto/controle-depense.dto';
+import { UpdateDepensePaiementDto } from './dto/update-depense-paiement.dto';
 
 @ApiTags('depenses')
 @ApiBearerAuth()
@@ -58,6 +59,18 @@ export class DepenseController {
       user.id,
       user.role,
     );
+  }
+
+  @Patch(':id/paiement')
+  @Roles('ADMIN', 'PATRON', 'COMPTABLE')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Met à jour le statut et la date de paiement' })
+  updatePaiement(
+    @Param('id') id: string,
+    @CurrentUser() user: { companyId: string },
+    @Body() dto: UpdateDepensePaiementDto,
+  ) {
+    return this.depenseService.updatePaiement(id, user.companyId, dto);
   }
 
   @Patch(':id/controle')

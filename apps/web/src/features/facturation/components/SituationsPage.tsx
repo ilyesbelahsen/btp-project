@@ -3,13 +3,22 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useChantiers } from "@/features/chantier/hooks/useChantiers";
+import {
+  useChantier,
+  useChantiers,
+} from "@/features/chantier/hooks/useChantiers";
 import { SituationsSection } from "@/features/facturation/components/SituationsSection";
 
 export function SituationsPage({ chantierId }: { chantierId: string }) {
   const { data: chantiers } = useChantiers();
+  const {
+    data: chantier,
+    isLoading: isChantierLoading,
+    isError: isChantierError,
+  } = useChantier(chantierId);
   const chantierName =
-    chantiers?.find((chantier) => chantier.id === chantierId)?.name ??
+    chantier?.name ??
+    chantiers?.find((item) => item.id === chantierId)?.name ??
     chantierId;
 
   return (
@@ -35,8 +44,40 @@ export function SituationsPage({ chantierId }: { chantierId: string }) {
             <p className="text-sm text-stone-500">{chantierName}</p>
           </div>
         </div>
-        <SituationsSection chantierId={chantierId} />
+        {isChantierLoading && (
+          <p className="rounded-lg border border-stone-200 bg-white p-4 text-sm text-stone-500">
+            Chargement du chantier…
+          </p>
+        )}
+        {isChantierError && (
+          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            Impossible de vérifier la cohérence des montants du chantier.
+          </p>
+        )}
+        {chantier && !chantier.montantsTachesCoherents && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          >
+            Les situations sont bloquées : le total des tâches (
+            {formatEur(chantier.totalTachesHT)}) ne correspond pas au prix de
+            vente ({formatEur(chantier.prixVenteHT)}). Corrigez les montants des
+            tâches pour rétablir l’accès.
+          </div>
+        )}
+        {chantier?.montantsTachesCoherents && (
+          <SituationsSection chantierId={chantierId} />
+        )}
       </div>
     </div>
   );
+}
+
+function formatEur(value: number): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 }

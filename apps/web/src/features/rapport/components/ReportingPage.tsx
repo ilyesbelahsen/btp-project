@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Bar,
   BarChart,
@@ -11,33 +12,46 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  Document,
-  Page,
-  StyleSheet,
-  Text,
-  View,
-  pdf,
-} from "@react-pdf/renderer";
-import { Download, WalletCards } from "lucide-react";
+import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
+import { ArrowUpRight, Download, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import Link from "next/link";
 import { useReporting } from "@/features/rapport/reporting.hooks";
 import type {
-  FactureImpayeeReporting,
   ReportingChantier,
+  FactureNonEncaissee,
   ReportingGlobal,
-  RetourGarantieAFacturer,
 } from "@/features/rapport/reporting.types";
 import { cn } from "@/lib/utils";
 
-type ReportingPreset =
-  | "mois"
-  | "trimestre"
-  | "semestre"
-  | "annee"
-  | "personnalisee";
+type ReportingPreset = "semaine" | "mois" | "annee" | "personnalisee";
+
+const reportingPresets: {
+  value: ReportingPreset;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "semaine",
+    label: "Cette semaine",
+    description: "Depuis lundi",
+  },
+  {
+    value: "mois",
+    label: "Ce mois",
+    description: "Depuis le 1er du mois",
+  },
+  {
+    value: "annee",
+    label: "Cette année",
+    description: "Depuis le 1er janvier",
+  },
+  {
+    value: "personnalisee",
+    label: "Dates au choix",
+    description: "Définir une période",
+  },
+];
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat("fr-FR", {
@@ -65,42 +79,33 @@ function dateValue(date: Date): string {
 
 function getPresetDates(preset: ReportingPreset) {
   const today = new Date();
-  let start: Date;
-  let end: Date;
-  if (preset === "trimestre") {
-    const currentQuarterStart = Math.floor(today.getMonth() / 3) * 3;
-    start = new Date(today.getFullYear(), currentQuarterStart - 3, 1);
-    end = new Date(today.getFullYear(), currentQuarterStart, 0);
-  } else if (preset === "semestre") {
-    const currentSemesterStart = today.getMonth() < 6 ? 0 : 6;
-    start = new Date(today.getFullYear(), currentSemesterStart - 6, 1);
-    end = new Date(today.getFullYear(), currentSemesterStart, 0);
+  const end = new Date(today);
+  const start = new Date(today);
+  if (preset === "semaine") {
+    const day = start.getDay() || 7;
+    start.setDate(start.getDate() - day + 1);
+  } else if (preset === "mois") {
+    start.setDate(1);
   } else if (preset === "annee") {
-    start = new Date(today.getFullYear(), 0, 1);
-    end = new Date(today);
-  } else {
-    start = new Date(today.getFullYear(), today.getMonth(), 1);
-    end = new Date(today);
+    start.setMonth(0, 1);
   }
   return { dateFrom: dateValue(start), dateTo: dateValue(end) };
 }
 
 function statusLabel(status: string): string {
-  return (
-    {
-      EN_COURS: "En cours",
-      TERMINE: "Terminé",
-      EN_PAUSE: "En pause",
-      ANNULE: "Annulé",
-    }[status] ?? status
-  );
+  return {
+    EN_COURS: "En cours",
+    TERMINE: "Terminé",
+    EN_PAUSE: "En pause",
+    ANNULE: "Annulé",
+  }[status] ?? status;
 }
 
 function alertLabel(alert: ReportingChantier["alerte"]): string {
   return {
     ok: "Dans les objectifs",
     attention: "À surveiller",
-    critique: "Critique",
+    critique: "Action requise",
   }[alert];
 }
 
@@ -112,17 +117,7 @@ function alertClass(alert: ReportingChantier["alerte"]): string {
   }[alert];
 }
 
-function factureStatusLabel(status: FactureImpayeeReporting["statut"]) {
-  return {
-    ETABLIE: "Établie",
-    ENVOYEE: "Envoyée",
-    PARTIELLEMENT_ENCAISSEE: "Partiellement encaissée",
-    EN_RETARD: "En retard",
-  }[status];
-}
-
 function ReportPdfDocument({ report }: { report: ReportingGlobal }) {
-  const entreesParChantier = report.entreesParChantier ?? [];
   return (
     <Document>
       <Page size="A4" style={pdfStyles.page}>
@@ -131,62 +126,32 @@ function ReportPdfDocument({ report }: { report: ReportingGlobal }) {
           Du {formatDate(report.dateFrom)} au {formatDate(report.dateTo)}
         </Text>
         <View style={pdfStyles.kpis}>
-          <Text style={pdfStyles.kpi}>
-            Entrées: {formatMoney(report.totalEntrees)}
-          </Text>
-          <Text style={pdfStyles.kpi}>
-            Sorties: {formatMoney(report.totalSorties)}
-          </Text>
+          <Text style={pdfStyles.kpi}>Entrées: {formatMoney(report.totalEntrees)}</Text>
+          <Text style={pdfStyles.kpi}>Sorties: {formatMoney(report.totalSorties)}</Text>
+          <Text style={pdfStyles.kpi}>Solde net de la période: {formatMoney(report.soldeNet)}</Text>
         </View>
         <Text style={pdfStyles.section}>Répartition des entrées</Text>
-        {entreesParChantier.map((entry) => (
-          <Text key={entry.chantierId} style={pdfStyles.line}>
-            {entry.chantierName}: {formatMoney(entry.montant)}
-          </Text>
-        ))}
-        <Text style={pdfStyles.section}>
-          Factures établies non encaissées
-        </Text>
-        {report.facturesImpayees.length ? (
-          report.facturesImpayees.map((facture) => (
-            <Text key={facture.id} style={pdfStyles.line}>
-              {facture.chantierName} - {facture.numero ?? "Sans numéro"} :{" "}
-              {formatMoney(facture.montantRestant)} restant dû
+        {report.repartitionEntrees ? (
+          <>
+            <Text style={pdfStyles.line}>
+              Factures de situation: {formatMoney(report.repartitionEntrees.situations)}
             </Text>
-          ))
-        ) : (
-          <Text style={pdfStyles.line}>Aucune facture impayée.</Text>
-        )}
-        <Text style={pdfStyles.section}>Retours de garantie à facturer</Text>
-        {report.retoursGarantieAFacturer.length ? (
-          report.retoursGarantieAFacturer.map((retour) => (
-            <Text key={retour.id} style={pdfStyles.line}>
-              {retour.name} - retenue {retour.tauxRetenueGarantie} %, plafond{" "}
-              {retour.avancementMax} % : {formatMoney(retour.montantHT)} HT
+            <Text style={pdfStyles.line}>
+              Retours de garantie: {formatMoney(report.repartitionEntrees.retoursGarantie)}
             </Text>
-          ))
+          </>
         ) : (
           <Text style={pdfStyles.line}>
-            Aucun chantier éligible à la facturation du retour de garantie.
+            Détail indisponible. Actualisez le reporting.
           </Text>
         )}
         <Text style={pdfStyles.section}>Répartition des sorties</Text>
-        <Text style={pdfStyles.line}>
-          Main-d&apos;œuvre interne: {formatMoney(report.coutMainOeuvre)}
-        </Text>
-        <Text style={pdfStyles.line}>
-          Sous-traitance: {formatMoney(report.coutSousTraitance)}
-        </Text>
-        <Text style={pdfStyles.line}>
-          Matériaux: {formatMoney(report.coutMateriaux)}
-        </Text>
-        <Text style={pdfStyles.line}>
-          Autres dépenses: {formatMoney(report.coutAutres)}
-        </Text>
+        <Text style={pdfStyles.line}>Main-d&apos;œuvre interne: {formatMoney(report.coutMainOeuvre)}</Text>
+        <Text style={pdfStyles.line}>Sous-traitance: {formatMoney(report.coutSousTraitance)}</Text>
+        <Text style={pdfStyles.line}>Matériaux: {formatMoney(report.coutMateriaux)}</Text>
+        <Text style={pdfStyles.line}>Autres dépenses: {formatMoney(report.coutAutres)}</Text>
         <Text style={pdfStyles.section}>Rentabilité</Text>
-        <Text style={pdfStyles.line}>
-          Prix de vente HT: {formatMoney(report.prixVenteHT)}
-        </Text>
+        <Text style={pdfStyles.line}>Prix de vente HT: {formatMoney(report.prixVenteHT)}</Text>
         <Text style={pdfStyles.line}>
           Marge estimée: {formatMoney(report.margeEstimee)} (
           {report.tauxMarge == null ? "-" : `${report.tauxMarge.toFixed(1)} %`})
@@ -198,21 +163,13 @@ function ReportPdfDocument({ report }: { report: ReportingGlobal }) {
               {chantier.name} - {statusLabel(chantier.status)}
             </Text>
             <Text style={pdfStyles.line}>
-              Période: {formatDate(chantier.startDate)} au{" "}
-              {chantier.endDate ? formatDate(chantier.endDate) : "en cours"}
+              Période: {formatDate(chantier.startDate)} au {chantier.endDate ? formatDate(chantier.endDate) : "en cours"}
             </Text>
             <Text style={pdfStyles.line}>
-              Main-d&apos;œuvre {formatMoney(chantier.coutMainOeuvre)} |
-              Sous-traitance {formatMoney(chantier.coutSousTraitance)} |
-              Matériaux {formatMoney(chantier.coutMateriaux)} | Total{" "}
-              {formatMoney(chantier.coutTotal)}
+              Main-d&apos;œuvre {formatMoney(chantier.coutMainOeuvre)} | Sous-traitance {formatMoney(chantier.coutSousTraitance)} | Matériaux {formatMoney(chantier.coutMateriaux)} | Total {formatMoney(chantier.coutTotal)}
             </Text>
             <Text style={pdfStyles.line}>
-              Vente HT {formatMoney(chantier.prixVenteHT)} | Marge{" "}
-              {formatMoney(chantier.margeEstimee)} | Budget consommé{" "}
-              {chantier.budgetConsomme === null
-                ? "-"
-                : `${chantier.budgetConsomme.toFixed(1)} %`}
+              Vente HT {formatMoney(chantier.prixVenteHT)} | Marge {formatMoney(chantier.margeEstimee)} | Budget consommé {chantier.budgetConsomme === null ? "-" : `${chantier.budgetConsomme.toFixed(1)} %`}
             </Text>
           </View>
         ))}
@@ -229,37 +186,15 @@ const pdfStyles = StyleSheet.create({
   kpi: { backgroundColor: "#f5f5f4", padding: 10, flexGrow: 1 },
   section: { fontSize: 14, fontWeight: 700, marginTop: 14, marginBottom: 8 },
   line: { marginBottom: 4 },
-  chantier: {
-    borderBottom: "1 solid #d6d3d1",
-    paddingBottom: 8,
-    marginBottom: 8,
-  },
+  chantier: { borderBottom: "1 solid #d6d3d1", paddingBottom: 8, marginBottom: 8 },
   chantierTitle: { fontWeight: 700, marginBottom: 4 },
 });
 
-function Kpi({
-  label,
-  value,
-  tone = "neutral",
-}: {
-  label: string;
-  value: string;
-  tone?: "neutral" | "positive" | "negative";
-}) {
+function Kpi({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "positive" | "negative" }) {
   return (
     <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
-        {label}
-      </p>
-      <p
-        className={cn(
-          "mt-2 text-xl font-semibold tabular-nums",
-          tone === "positive" && "text-emerald-700",
-          tone === "negative" && "text-red-700",
-        )}
-      >
-        {value}
-      </p>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">{label}</p>
+      <p className={cn("mt-2 text-xl font-semibold tabular-nums", tone === "positive" && "text-emerald-700", tone === "negative" && "text-red-700")}>{value}</p>
     </div>
   );
 }
@@ -268,9 +203,7 @@ function CostLine({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center justify-between border-b border-stone-100 py-2 text-sm last:border-0">
       <span className="text-stone-600">{label}</span>
-      <span className="font-semibold tabular-nums text-stone-900">
-        {formatMoney(value)}
-      </span>
+      <span className="font-semibold tabular-nums text-stone-900">{formatMoney(value)}</span>
     </div>
   );
 }
@@ -295,50 +228,19 @@ function ReportTable({ chantiers }: { chantiers: ReportingChantier[] }) {
         <tbody>
           {chantiers.map((chantier) => (
             <tr key={chantier.id} className="border-t border-stone-100">
-              <td className="px-4 py-3 font-medium text-stone-900">
-                {chantier.name}
-              </td>
-              <td className="px-4 py-3 text-stone-600">
-                {statusLabel(chantier.status)}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {formatMoney(chantier.prixVenteHT)}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {chantier.budgetConsomme === null
-                  ? "-"
-                  : `${chantier.budgetConsomme.toFixed(1)} %`}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {formatMoney(chantier.coutMainOeuvre)}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {formatMoney(chantier.coutSousTraitance)}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {formatMoney(chantier.coutMateriaux)}
-              </td>
-              <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                {formatMoney(chantier.coutTotal)}
-              </td>
-              <td className="px-4 py-3">
-                <span
-                  className={cn(
-                    "inline-flex rounded-full px-2 py-1 text-xs font-semibold",
-                    alertClass(chantier.alerte),
-                  )}
-                >
-                  {alertLabel(chantier.alerte)}
-                </span>
-              </td>
+              <td className="px-4 py-3 font-medium text-stone-900">{chantier.name}</td>
+              <td className="px-4 py-3 text-stone-600">{statusLabel(chantier.status)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatMoney(chantier.prixVenteHT)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{chantier.budgetConsomme === null ? "-" : `${chantier.budgetConsomme.toFixed(1)} %`}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatMoney(chantier.coutMainOeuvre)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatMoney(chantier.coutSousTraitance)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatMoney(chantier.coutMateriaux)}</td>
+              <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatMoney(chantier.coutTotal)}</td>
+              <td className="px-4 py-3"><span className={cn("inline-flex rounded-full px-2 py-1 text-xs font-semibold", alertClass(chantier.alerte))}>{alertLabel(chantier.alerte)}</span></td>
             </tr>
           ))}
           {!chantiers.length && (
-            <tr>
-              <td colSpan={9} className="px-4 py-8 text-center text-stone-500">
-                Aucun chantier sur cette période.
-              </td>
-            </tr>
+            <tr><td colSpan={9} className="px-4 py-8 text-center text-stone-500">Aucun chantier sur cette période.</td></tr>
           )}
         </tbody>
       </table>
@@ -346,118 +248,180 @@ function ReportTable({ chantiers }: { chantiers: ReportingChantier[] }) {
   );
 }
 
-function OutstandingInvoices({
-  invoices,
-}: {
-  invoices: FactureImpayeeReporting[];
-}) {
-  const totalRestant = invoices.reduce(
-    (total, facture) => total + facture.montantRestant,
-    0,
-  );
+function PayablesSection({ report }: { report: ReportingGlobal }) {
+  const { sousTraitance, materiaux } = report.depensesAPayer;
 
   return (
-    <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="font-semibold text-stone-900">
-            Factures établies non encaissées
-          </h2>
-          <p className="text-xs text-stone-500">
-            Toutes périodes et dates d’échéance confondues.
-          </p>
-        </div>
-        <p className="text-sm font-semibold tabular-nums text-stone-900">
-          Restant dû : {formatMoney(totalRestant)}
+    <section aria-label="Factures à payer">
+      <div className="mb-3">
+        <h2 className="font-semibold text-stone-900">Factures à payer</h2>
+        <p className="text-xs text-stone-500">
+          Sous-traitance par chantier et matériaux regroupés par fournisseur.
         </p>
       </div>
-      {invoices.length ? (
-        <div className="divide-y divide-stone-100">
-          {invoices.map((facture) => (
-            <article
-              key={facture.id}
-              className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="font-medium text-stone-900">
-                  {facture.chantierName} ·{" "}
-                  {facture.type === "RETOUR_GARANTIE"
-                    ? "Retour de garantie"
-                    : "Situation"}{" "}
-                  · {facture.numero ?? "Sans numéro"}
-                </p>
-                <p className="mt-1 text-xs text-stone-500">
-                  {factureStatusLabel(facture.statut)}
-                  {facture.dateEmission
-                    ? ` · Émise le ${formatDate(facture.dateEmission)}`
-                    : ""}
-                  {facture.dateEcheance
-                    ? ` · Échéance le ${formatDate(facture.dateEcheance)}`
-                    : ""}
-                </p>
-              </div>
-              <p className="shrink-0 text-sm font-semibold tabular-nums text-orange-800">
-                {formatMoney(facture.montantRestant)}
-              </p>
-            </article>
-          ))}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+          <h3 className="mb-3 font-medium text-stone-800">
+            Sous-traitance par chantier
+          </h3>
+          {sousTraitance.length ? (
+            <ul className="divide-y divide-stone-100">
+              {sousTraitance.map((depense) => (
+                <li
+                  key={depense.id}
+                  className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-stone-900">
+                      {depense.chantier}
+                    </p>
+                    <p className="truncate text-xs text-stone-500">
+                      {depense.fournisseur}
+                      {depense.description ? ` · ${depense.description}` : ""}
+                    </p>
+                    <p className="text-xs text-stone-400">
+                      {formatDate(depense.date)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <span className="text-sm font-semibold tabular-nums text-stone-900">
+                      {formatMoney(depense.montant)}
+                    </span>
+                    <Link
+                      href={`/dashboard/chantiers/${depense.chantierId}/depenses#depense-${depense.id}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-stone-200 px-2 py-1 text-xs font-medium text-orange-800 hover:bg-orange-50"
+                      aria-label={`Voir plus : ${depense.description || depense.fournisseur}`}
+                    >
+                      Voir plus <ArrowUpRight aria-hidden="true" className="size-3" />
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-stone-500">
+              Aucune dépense de sous-traitance à payer.
+            </p>
+          )}
         </div>
-      ) : (
-        <p className="py-3 text-sm text-stone-500">
-          Aucune facture avec un solde restant dû.
-        </p>
-      )}
+        <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+          <h3 className="mb-3 font-medium text-stone-800">
+            Matériaux par fournisseur
+          </h3>
+          {materiaux.length ? (
+            <ul className="divide-y divide-stone-100">
+              {materiaux.map((groupe) => (
+                <li
+                  key={groupe.fournisseurId ?? groupe.fournisseur}
+                  className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-stone-900">
+                      {groupe.fournisseur}
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      {groupe.nombreDepenses} dépense
+                      {groupe.nombreDepenses === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <span className="text-sm font-semibold tabular-nums text-stone-900">
+                      {formatMoney(groupe.montant)}
+                    </span>
+                    <Link
+                      href={
+                        groupe.fournisseurId
+                          ? `/dashboard/contacts/${groupe.fournisseurId}`
+                          : "/dashboard/contacts"
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-stone-200 px-2 py-1 text-xs font-medium text-orange-800 hover:bg-orange-50"
+                      aria-label={`Voir plus : ${groupe.fournisseur}`}
+                    >
+                      Voir plus <ArrowUpRight aria-hidden="true" className="size-3" />
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-stone-500">
+              Aucune dépense de matériaux à payer.
+            </p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
 
-function RetoursGarantieAFacturer({
-  retours,
-}: {
-  retours: RetourGarantieAFacturer[];
-}) {
+function unpaidInvoiceStatusLabel(status: FactureNonEncaissee["statut"]) {
+  return {
+    ETABLIE: "Établie · en attente d’envoi",
+    ENVOYEE: "En attente d’encaissement",
+    PARTIELLEMENT_ENCAISSEE: "Règlement partiel",
+    EN_RETARD: "En retard",
+  }[status];
+}
+
+function UnpaidInvoicesSection({ report }: { report: ReportingGlobal }) {
+  const { facturesNonEncaissees } = report;
+
   return (
-    <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-      <div className="mb-4">
+    <section aria-label="Factures non encaissées">
+      <div className="mb-3">
         <h2 className="font-semibold text-stone-900">
-          Retours de garantie à facturer
+          Factures non encaissées
         </h2>
         <p className="text-xs text-stone-500">
-          Tous les chantiers dont les tâches ont atteint leur plafond, sans
-          filtre de période.
+          Factures de situations envoyées ou en attente de règlement.
         </p>
       </div>
-      {retours.length ? (
-        <div className="divide-y divide-stone-100">
-          {retours.map((retour) => (
-            <article
-              key={retour.id}
-              className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="font-medium text-stone-900">{retour.name}</p>
-                <p className="mt-1 text-xs text-stone-500">
-                  Plafond atteint : {retour.avancementMax} % · Retenue :{" "}
-                  {retour.tauxRetenueGarantie} %
-                </p>
-                <p className="mt-1 text-sm font-semibold text-orange-800">
-                  À facturer : {formatMoney(retour.montantHT)} HT
-                </p>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/dashboard/chantiers/${retour.id}/situations`}>
-                  Voir plus
-                </Link>
-              </Button>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p className="py-3 text-sm text-stone-500">
-          Aucun chantier n’est actuellement éligible à la facture de retour de
-          garantie.
-        </p>
-      )}
+      <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+        {facturesNonEncaissees.length ? (
+          <ul className="divide-y divide-stone-100">
+            {facturesNonEncaissees.map((facture) => (
+              <li
+                key={facture.id}
+                className="flex flex-wrap items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-stone-900">
+                    {facture.numero
+                      ? `Facture ${facture.numero}`
+                      : `Facture · ${facture.chantier}`}
+                  </p>
+                  <p className="text-xs text-stone-500">
+                    {facture.chantier} ·{" "}
+                    {unpaidInvoiceStatusLabel(facture.statut)}
+                  </p>
+                  <p className="text-xs text-stone-400">
+                    Échéance :{" "}
+                    {facture.dateEcheance
+                      ? formatDate(facture.dateEcheance)
+                      : "Non définie"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="text-sm font-semibold tabular-nums text-stone-900">
+                    {formatMoney(facture.montantRestant)}
+                  </span>
+                  <Link
+                    href={`/dashboard/factures/${facture.id}`}
+                    className="inline-flex items-center gap-1 rounded-md border border-stone-200 px-2 py-1 text-xs font-medium text-orange-800 hover:bg-orange-50"
+                    aria-label={`Voir plus : facture ${facture.numero ?? facture.id}`}
+                  >
+                    Voir plus <ArrowUpRight aria-hidden="true" className="size-3" />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-stone-500">
+            Aucune facture non encaissée.
+          </p>
+        )}
+      </div>
     </section>
   );
 }
@@ -469,16 +433,8 @@ export function ReportingPage() {
   const [dateTo, setDateTo] = useState(initialDates.dateTo);
   const [chantierId, setChantierId] = useState("all");
   const [exporting, setExporting] = useState(false);
-  const periode = useMemo(
-    () => ({
-      dateFrom,
-      dateTo,
-      ...(chantierId !== "all" ? { chantierId } : {}),
-    }),
-    [chantierId, dateFrom, dateTo],
-  );
+  const periode = useMemo(() => ({ dateFrom, dateTo, ...(chantierId !== "all" ? { chantierId } : {}) }), [chantierId, dateFrom, dateTo]);
   const { data: report, isLoading, isError } = useReporting(periode);
-  const entreesParChantier = report?.entreesParChantier ?? [];
 
   const changePreset = (value: ReportingPreset) => {
     setPreset(value);
@@ -510,22 +466,11 @@ export function ReportingPage() {
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
-              Pilotage financier
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-stone-950">
-              Reporting entreprise
-            </h1>
-            <p className="mt-1.5 text-sm text-stone-500">
-              Encaissements, dépenses et activité des chantiers sur la période
-              sélectionnée.
-            </p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">Pilotage financier</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-stone-950">Reporting entreprise</h1>
+            <p className="mt-1.5 text-sm text-stone-500">Encaissements, dépenses et activité des chantiers sur la période sélectionnée.</p>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => void exportPdf()}
-            disabled={!report || exporting}
-          >
+          <Button variant="outline" onClick={() => void exportPdf()} disabled={!report || exporting}>
             <Download /> {exporting ? "Génération..." : "Exporter le PDF"}
           </Button>
         </div>
@@ -534,51 +479,77 @@ export function ReportingPage() {
           className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm"
           aria-label="Filtres du reporting"
         >
-          <div className="grid gap-4 md:grid-cols-4 md:items-end">
-            <label className="text-xs font-medium text-stone-600">
-              Période
-              <select
-                className="mt-1 block h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm font-normal text-stone-800"
-                value={preset}
-                onChange={(event) =>
-                  changePreset(event.target.value as ReportingPreset)
-                }
+          <div className="flex flex-col gap-1">
+            <h2 className="text-sm font-semibold text-stone-900">
+              Période du rapport
+            </h2>
+            <p className="text-xs text-stone-500">
+              Choisissez une période rapide ou définissez vos propres dates.
+            </p>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {reportingPresets.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={preset === option.value}
+                onClick={() => changePreset(option.value)}
+                className={cn(
+                  "flex min-h-16 flex-col items-start justify-center rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2",
+                  preset === option.value
+                    ? "border-orange-600 bg-orange-50 text-orange-900"
+                    : "border-stone-200 bg-white text-stone-800 hover:border-stone-300 hover:bg-stone-50",
+                )}
               >
-                <option value="mois">Mois</option>
-                <option value="trimestre">Dernier trimestre</option>
-                <option value="semestre">Dernier semestre</option>
-                <option value="annee">Année</option>
-                <option value="personnalisee">Personnalisé</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Du
-              <Input
-                type="date"
-                className="mt-1"
-                value={dateFrom}
-                onChange={(event) => {
-                  setPreset("personnalisee");
-                  setDateFrom(event.target.value);
-                }}
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Au
-              <Input
-                type="date"
-                className="mt-1"
-                value={dateTo}
-                onChange={(event) => {
-                  setPreset("personnalisee");
-                  setDateTo(event.target.value);
-                }}
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600">
+                <span className="text-sm font-medium">{option.label}</span>
+                <span
+                  className={cn(
+                    "mt-0.5 text-xs",
+                    preset === option.value
+                      ? "text-orange-800"
+                      : "text-stone-500",
+                  )}
+                >
+                  {option.description}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {preset === "personnalisee" && (
+            <div className="mt-4 grid gap-3 rounded-md bg-stone-50 p-3 sm:grid-cols-2">
+              <label className="text-xs font-medium text-stone-600">
+                Date de début
+                <Input
+                  type="date"
+                  className="mt-1 bg-white"
+                  value={dateFrom}
+                  max={dateTo}
+                  onChange={(event) => setDateFrom(event.target.value)}
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Date de fin
+                <Input
+                  type="date"
+                  className="mt-1 bg-white"
+                  value={dateTo}
+                  min={dateFrom}
+                  onChange={(event) => setDateTo(event.target.value)}
+                />
+              </label>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-col gap-2 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-stone-500" aria-live="polite">
+              Données du {formatDate(dateFrom)} au {formatDate(dateTo)}
+            </p>
+            <label className="flex items-center gap-3 text-xs font-medium text-stone-600">
               Chantier
               <select
-                className="mt-1 block h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm font-normal text-stone-800"
+                className="h-9 min-w-48 rounded-md border border-stone-200 bg-white px-2 text-sm font-normal text-stone-800"
                 value={chantierId}
                 onChange={(event) => setChantierId(event.target.value)}
               >
@@ -593,172 +564,83 @@ export function ReportingPage() {
           </div>
         </section>
 
-        {isError && (
-          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            Impossible de charger le reporting.
-          </p>
-        )}
-        {isLoading && (
-          <p className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-            Chargement du reporting...
-          </p>
-        )}
+        {isError && <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Impossible de charger le reporting.</p>}
+        {isLoading && <p className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">Chargement du reporting...</p>}
         {report && !isLoading && (
           <>
             <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-              <Kpi
-                label="Prix de vente HT"
-                value={formatMoney(report.prixVenteHT)}
-                tone="positive"
-              />
-              <Kpi
-                label="Coût réel"
-                value={formatMoney(report.coutTotal)}
-                tone="negative"
-              />
-              <Kpi
-                label="Marge estimée"
-                value={formatMoney(report.margeEstimee)}
-                tone={report.margeEstimee >= 0 ? "positive" : "negative"}
-              />
-              <Kpi
-                label="Taux de marge"
-                value={
-                  report.tauxMarge == null
-                    ? "-"
-                    : `${report.tauxMarge.toFixed(1)} %`
-                }
-                tone={report.margeEstimee >= 0 ? "positive" : "negative"}
-              />
-              <Kpi
-                label="Entrées période"
-                value={formatMoney(report.totalEntrees)}
-                tone="positive"
-              />
-              <Kpi
-                label="Sorties période"
-                value={formatMoney(report.totalSorties)}
-                tone="negative"
-              />
+              <Kpi label="Prix de vente HT" value={formatMoney(report.prixVenteHT)} tone="positive" />
+              <Kpi label="Coût réel" value={formatMoney(report.coutTotal)} tone="negative" />
+              <Kpi label="Marge estimée" value={formatMoney(report.margeEstimee)} tone={report.margeEstimee >= 0 ? "positive" : "negative"} />
+              <Kpi label="Taux de marge" value={report.tauxMarge == null ? "-" : `${report.tauxMarge.toFixed(1)} %`} tone={report.margeEstimee >= 0 ? "positive" : "negative"} />
+              <Kpi label="Sorties période" value={formatMoney(report.totalSorties)} tone="negative" />
+              <Kpi label="Solde net période" value={formatMoney(report.soldeNet)} tone={report.soldeNet >= 0 ? "positive" : "negative"} />
             </section>
 
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,0.8fr)]">
               <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <h2 className="font-semibold text-stone-900">
-                      Entrées et sorties
-                    </h2>
-                    <p className="text-xs text-stone-500">
-                      Évolution quotidienne de la période
-                    </p>
-                  </div>
-                  <WalletCards className="size-5 text-orange-600" />
-                </div>
+                <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-stone-900">Entrées et sorties</h2><p className="text-xs text-stone-500">Évolution quotidienne de la période</p></div><WalletCards className="size-5 text-orange-600" /></div>
                 <div className="h-[300px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={report.serie}
-                      margin={{ top: 8, right: 8, left: 0, bottom: 8 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={(value: string) => value.slice(5)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <YAxis
-                        tickFormatter={(value: number) => `${value} €`}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(value) =>
-                          formatMoney(
-                            typeof value === "number"
-                              ? value
-                              : Number(value) || 0,
-                          )
-                        }
-                        labelFormatter={(value) => formatDate(String(value))}
-                      />
-                      <Legend />
-                      <Bar
-                        dataKey="entrees"
-                        name="Entrées"
-                        fill="#059669"
-                        radius={[3, 3, 0, 0]}
-                      />
-                      <Bar
-                        dataKey="sorties"
-                        name="Sorties"
-                        fill="#ea580c"
-                        radius={[3, 3, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%"><BarChart data={report.serie} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}><CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" /><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} tick={{ fontSize: 11 }} /><YAxis tickFormatter={(value: number) => `${value} €`} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => formatMoney(typeof value === "number" ? value : Number(value) || 0)} labelFormatter={(value) => formatDate(String(value))} /><Legend /><Bar dataKey="entrees" name="Entrées" fill="#059669" radius={[3, 3, 0, 0]} /><Bar dataKey="sorties" name="Sorties" fill="#ea580c" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer>
                 </div>
               </div>
-              <div className="space-y-6">
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1">
                 <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-                  <h2 className="mb-3 font-semibold text-stone-900">
-                    Répartition des entrées
-                  </h2>
-                  {entreesParChantier.length ? (
-                    entreesParChantier.map((entry) => (
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <h2 className="font-semibold text-stone-900">
+                      Répartition des entrées
+                    </h2>
+                    <span className="text-sm font-semibold tabular-nums text-emerald-700">
+                      {formatMoney(report.totalEntrees)}
+                    </span>
+                  </div>
+                  <p className="mb-2 text-xs text-stone-500">
+                    Encaissements par type de facture
+                  </p>
+                  {report.repartitionEntrees ? (
+                    <>
                       <CostLine
-                        key={entry.chantierId}
-                        label={entry.chantierName}
-                        value={entry.montant}
+                        label="Factures de situation"
+                        value={report.repartitionEntrees.situations}
                       />
-                    ))
+                      <CostLine
+                        label="Retours de garantie"
+                        value={report.repartitionEntrees.retoursGarantie}
+                      />
+                    </>
                   ) : (
-                    <p className="text-sm text-stone-500">
-                      Aucun encaissement sur la période.
+                    <p className="text-sm text-amber-700">
+                      Détail indisponible. Actualisez le reporting après le
+                      redémarrage de l&apos;API.
                     </p>
                   )}
-                  <CostLine
-                    label="Total encaissé"
-                    value={entreesParChantier.reduce(
-                      (total, entry) => total + entry.montant,
-                      0,
-                    )}
-                  />
                 </div>
                 <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
                   <h2 className="mb-3 font-semibold text-stone-900">
                     Répartition des sorties
                   </h2>
                   <CostLine
-                    label="Main-d'œuvre interne"
+                    label="Main-d&apos;œuvre interne"
                     value={report.coutMainOeuvre}
                   />
                   <CostLine
                     label="Sous-traitance"
                     value={report.coutSousTraitance}
                   />
-                  <CostLine label="Matériaux" value={report.coutMateriaux} />
+                  <CostLine
+                    label="Matériaux"
+                    value={report.coutMateriaux}
+                  />
                   <CostLine label="Autres" value={report.coutAutres} />
                   <CostLine label="Total" value={report.coutTotal} />
                 </div>
               </div>
             </section>
 
-            <section>
-              <div className="mb-3">
-                <h2 className="font-semibold text-stone-900">
-                  Chantiers concernés
-                </h2>
-                <p className="text-xs text-stone-500">
-                  Chantiers commencés, terminés ou actifs pendant la période.
-                </p>
-              </div>
-              <ReportTable chantiers={report.chantiers} />
-            </section>
+            <PayablesSection report={report} />
+            <UnpaidInvoicesSection report={report} />
 
-            <OutstandingInvoices invoices={report.facturesImpayees} />
-            <RetoursGarantieAFacturer
-              retours={report.retoursGarantieAFacturer}
-            />
+            <section><div className="mb-3"><h2 className="font-semibold text-stone-900">Chantiers concernés</h2><p className="text-xs text-stone-500">Chantiers commencés, terminés ou actifs pendant la période.</p></div><ReportTable chantiers={report.chantiers} /></section>
           </>
         )}
       </div>

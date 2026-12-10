@@ -1,13 +1,14 @@
 import {
   IsString,
-  IsEnum,
   IsNumber,
   IsPositive,
   IsDateString,
   IsOptional,
+  IsIn,
   MinLength,
   MaxLength,
   Matches,
+  IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -27,8 +28,8 @@ export class CreateDepenseDto {
   @Matches(/\S/, { message: 'La tâche est requise' })
   tacheId: string;
 
-  @ApiProperty({ enum: DepenseCategorie })
-  @IsEnum(DepenseCategorie)
+  @ApiProperty({ enum: ['MATERIEL', 'SOUS_TRAITANCE'] })
+  @IsIn(['MATERIEL', 'SOUS_TRAITANCE'])
   categorie: DepenseCategorie;
 
   @ApiProperty()
@@ -41,17 +42,13 @@ export class CreateDepenseDto {
   @IsDateString()
   date: string;
 
+  @ApiProperty({ description: 'Fournisseur enregistré dans l entreprise' })
+  @IsUUID()
+  fournisseurId: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   @MaxLength(500)
   description?: string;
-
-  @ApiPropertyOptional({
-    description: 'Fournisseur ou émetteur du justificatif',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  fournisseur?: string;
 }

@@ -5,9 +5,8 @@ import {
 } from "@/features/rapport/reporting.service";
 
 export const reportingKeys = {
-  all: ["rapport", "global", "encaissements-v2"] as const,
-  detail: (periode: ReportingPeriode) =>
-    [...reportingKeys.all, periode] as const,
+  all: ["rapport", "global"] as const,
+  detail: (periode: ReportingPeriode) => [...reportingKeys.all, periode] as const,
 };
 
 export function useReporting(periode: ReportingPeriode) {

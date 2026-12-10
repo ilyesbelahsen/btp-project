@@ -16,6 +16,7 @@ import { TacheChantierModule } from './modules/tache-chantier/tache-chantier.mod
 import { PaieModule } from './modules/paie/paie.module';
 import { ZoneModule } from './modules/zone/zone.module';
 import { FacturationModule } from './modules/facturation/facturation.module';
+import { FournisseurModule } from './modules/fournisseur/fournisseur.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { FacturationModule } from './modules/facturation/facturation.module';
     PaieModule,
     ZoneModule,
     FacturationModule,
+    FournisseurModule,
   ],
   controllers: [AppController],
   providers: [AppService],

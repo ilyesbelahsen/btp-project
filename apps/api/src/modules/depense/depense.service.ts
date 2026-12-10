@@ -5,9 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Depense, Prisma, TacheChantier } from '@prisma/client';
+import { assertChantierTaskPriceCoherence } from '../../common/task-price-control';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDepenseDto } from './dto/create-depense.dto';
 import { ControleDepenseDto } from './dto/controle-depense.dto';
+import { UpdateDepensePaiementDto } from './dto/update-depense-paiement.dto';
 import { DEPENSE_CATEGORIE_RULES } from './depense-categories.constants';
 
 export type DepenseWithTache = Depense & { tacheLibelle: string | null };
@@ -32,7 +34,7 @@ export class DepenseService {
   ): Promise<DepenseWithTache> {
     if (!DEPENSE_CATEGORIE_RULES[dto.categorie].disponibleEnSaisie) {
       throw new BadRequestException(
-        'Cette catégorie historique ne peut plus être utilisée pour une nouvelle dépense',
+        'Seules les dépenses de matériaux et de sous-traitance peuvent être saisies',
       );
     }
 
@@ -51,6 +53,26 @@ export class DepenseService {
         select: { id: true },
       });
       if (!accessible) throw new NotFoundException('Chantier introuvable');
+    }
+
+    await assertChantierTaskPriceCoherence(
+      this.prisma,
+      dto.chantierId,
+      companyId,
+    );
+
+    const fournisseur = await this.prisma.fournisseur.findFirst({
+      where: {
+        id: dto.fournisseurId,
+        companyId,
+        type: dto.categorie === 'MATERIEL' ? 'MATERIAUX' : 'SOUS_TRAITANCE',
+      },
+      select: { id: true, name: true },
+    });
+    if (!fournisseur) {
+      throw new NotFoundException(
+        'Fournisseur introuvable pour cette catégorie',
+      );
     }
 
     // BR-C-011 : la tâche doit appartenir au même chantier et à la même entreprise
@@ -73,11 +95,12 @@ export class DepenseService {
           chantierId: dto.chantierId,
           companyId,
           tacheId: dto.tacheId,
+          fournisseurId: fournisseur.id,
+          fournisseur: fournisseur.name,
           categorie: dto.categorie,
           montant: dto.montant,
           date: new Date(dto.date),
           description: dto.description?.trim() ?? '',
-          fournisseur: dto.fournisseur?.trim() || null,
           createdById,
           idempotencyKey,
         },
@@ -117,6 +140,7 @@ export class DepenseService {
       });
       if (!accessible) throw new NotFoundException('Chantier introuvable');
     }
+    await assertChantierTaskPriceCoherence(this.prisma, chantierId, companyId);
     const depenses = await this.prisma.depense.findMany({
       where: { chantierId, companyId },
       include: { tache: { select: { libelle: true } } },
@@ -140,6 +164,11 @@ export class DepenseService {
       where: { id, companyId },
     });
     if (!depense) throw new NotFoundException('Dépense introuvable');
+    await assertChantierTaskPriceCoherence(
+      this.prisma,
+      depense.chantierId,
+      companyId,
+    );
     if (depense.statutControle === 'ACCEPTEE') {
       throw new ConflictException(
         'Une dépense acceptée ne peut plus être contrôlée',
@@ -180,12 +209,55 @@ export class DepenseService {
     return this.findOneWithTache(id, companyId);
   }
 
+  async updatePaiement(
+    id: string,
+    companyId: string,
+    dto: UpdateDepensePaiementDto,
+  ): Promise<DepenseWithTache> {
+    const depense = await this.prisma.depense.findFirst({
+      where: { id, companyId },
+      select: { id: true, chantierId: true },
+    });
+    if (!depense) throw new NotFoundException('Dépense introuvable');
+
+    const datePaiement = dto.statut === 'PAYEE' ? dto.datePaiement : undefined;
+    if (dto.statut === 'PAYEE' && !datePaiement) {
+      throw new BadRequestException(
+        'La date de paiement est obligatoire pour une dépense payée',
+      );
+    }
+
+    await assertChantierTaskPriceCoherence(
+      this.prisma,
+      depense.chantierId,
+      companyId,
+    );
+
+    const updated = await this.prisma.depense.updateMany({
+      where: { id, companyId },
+      data: {
+        statutPaiement: dto.statut,
+        datePaiement: datePaiement ? new Date(datePaiement) : null,
+      },
+    });
+    if (updated.count !== 1) {
+      throw new NotFoundException('Dépense introuvable');
+    }
+
+    return this.findOneWithTache(id, companyId);
+  }
+
   async historique(id: string, companyId: string) {
     const depense = await this.prisma.depense.findFirst({
       where: { id, companyId },
-      select: { id: true },
+      select: { id: true, chantierId: true },
     });
     if (!depense) throw new NotFoundException('Dépense introuvable');
+    await assertChantierTaskPriceCoherence(
+      this.prisma,
+      depense.chantierId,
+      companyId,
+    );
 
     return this.prisma.depenseControleHistorique.findMany({
       where: { depenseId: id, companyId },

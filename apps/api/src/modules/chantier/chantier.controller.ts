@@ -66,6 +66,16 @@ export class ChantierController {
     );
   }
 
+  @Get(':id')
+  @Roles('ADMIN', 'PATRON', 'COMPTABLE', 'CONDUCTEUR')
+  @ApiOperation({ summary: 'Consulte un chantier et sa cohérence de montants' })
+  findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; companyId: string; role: string },
+  ) {
+    return this.chantierService.findOne(id, user.companyId, user.id, user.role);
+  }
+
   @Patch(':id/terminer')
   @Roles('ADMIN', 'PATRON')
   @ApiOperation({ summary: 'Clôture un chantier (statut → TERMINÉ)' })

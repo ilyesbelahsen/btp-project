@@ -4,6 +4,7 @@ import { chantierKeys } from "@/features/chantier/hooks/useChantiers";
 import type {
   ControleDepenseDto,
   CreateDepenseDto,
+  UpdateDepensePaiementDto,
 } from "@/features/depense/types";
 
 export const depenseKeys = {
@@ -11,12 +12,11 @@ export const depenseKeys = {
   byChantier: (chantierId: string) =>
     [...depenseKeys.all, "chantier", chantierId] as const,
 };
-
-export function useDepensesChantier(chantierId: string) {
+export function useDepensesChantier(chantierId: string, enabled = true) {
   return useQuery({
     queryKey: depenseKeys.byChantier(chantierId),
     queryFn: () => depenseService.findByChantier(chantierId),
-    enabled: !!chantierId,
+    enabled: !!chantierId && enabled,
   });
 }
 
@@ -43,6 +43,25 @@ export function useControleDepense(chantierId: string) {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ControleDepenseDto }) =>
       depenseService.controler(id, dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: depenseKeys.byChantier(chantierId),
+      });
+      queryClient.invalidateQueries({ queryKey: ["rapport"] });
+    },
+  });
+}
+
+export function useUpdateDepensePaiement(chantierId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      dto,
+    }: {
+      id: string;
+      dto: UpdateDepensePaiementDto;
+    }) => depenseService.updatePaiement(id, dto),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: depenseKeys.byChantier(chantierId),

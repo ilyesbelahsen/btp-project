@@ -13,6 +13,7 @@ import {
   Euro,
   TrendingUp,
   Settings2,
+  ContactRound,
   Menu,
   X,
 } from "lucide-react";
@@ -47,6 +48,12 @@ const NAV_ITEMS = [
     label: "Ouvriers",
     icon: Users,
     roles: ["ADMIN", "PATRON"],
+  },
+  {
+    href: "/dashboard/contacts",
+    label: "Contacts",
+    icon: ContactRound,
+    roles: ["ADMIN", "PATRON", "COMPTABLE"],
   },
   {
     href: "/dashboard/pointages",

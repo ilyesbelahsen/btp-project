@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fournisseurService } from "@/features/fournisseur/services/fournisseur.service";
 import type {
+  CreateFournisseurDocumentDto,
   CreateFournisseurDto,
   FournisseurType,
 } from "@/features/fournisseur/types";
@@ -33,6 +34,18 @@ export function useCreateFournisseur() {
     onSuccess: (_fournisseur, { type }) =>
       queryClient.invalidateQueries({
         queryKey: fournisseurKeys.byType(type),
+      }),
+  });
+}
+
+export function useUploadFournisseurDocument(fournisseurId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: CreateFournisseurDocumentDto) =>
+      fournisseurService.uploadDocument(fournisseurId, dto),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: fournisseurKeys.detail(fournisseurId),
       }),
   });
 }

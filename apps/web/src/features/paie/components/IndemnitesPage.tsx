@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
@@ -169,217 +169,234 @@ export function IndemnitesPage() {
           </p>
         </header>
 
-        <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-          <h2 className="mb-4 text-sm font-semibold text-stone-800">
+        <details className="group rounded-lg border border-stone-200 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-stone-800">
             Catalogue des indemnités
-          </h2>
-          <div className="grid gap-3 md:grid-cols-[1.2fr_0.7fr_1.5fr_auto] md:items-end">
-            <label className="text-xs font-medium text-stone-600">
-              Libellé
-              <Input
-                value={libelle}
-                onChange={(event) => setLibelle(event.target.value)}
-                placeholder="Panier repas"
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Montant
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={montant}
-                onChange={(event) => setMontant(event.target.value)}
-                placeholder="12,50"
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Règle de calcul
-              <Input
-                value={regle}
-                onChange={(event) => setRegle(event.target.value)}
-                placeholder="Selon convention collective"
-              />
-            </label>
-            <Button onClick={addIndemnite} disabled={createIndemnite.isPending}>
-              Ajouter
-            </Button>
-          </div>
-          <div className="mt-5 divide-y divide-stone-100 rounded-md border border-stone-200">
-            {loadingIndemnites && (
-              <p className="p-4 text-sm text-stone-500">Chargement…</p>
-            )}
-            {indemnites?.map((indemnite) => (
-              <div
-                key={indemnite.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-3"
-              >
-                {editingId === indemnite.id ? (
-                  <div className="grid w-full gap-2 md:grid-cols-[1.2fr_0.7fr_1.5fr_auto] md:items-end">
-                    <Input
-                      value={editingLibelle}
-                      onChange={(event) =>
-                        setEditingLibelle(event.target.value)
-                      }
-                      aria-label="Libellé de l'indemnité"
-                    />
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={editingMontant}
-                      onChange={(event) =>
-                        setEditingMontant(event.target.value)
-                      }
-                      aria-label="Montant de l'indemnité"
-                    />
-                    <Input
-                      value={editingRegle}
-                      onChange={(event) => setEditingRegle(event.target.value)}
-                      aria-label="Règle de calcul"
-                    />
-                    <div className="flex gap-1">
-                      <Button
-                        size="icon"
-                        title="Enregistrer la modification"
-                        onClick={saveEditing}
-                        disabled={updateIndemnite.isPending}
-                      >
-                        <Check className="size-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        title="Annuler la modification"
-                        onClick={cancelEditing}
-                      >
-                        <X className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div>
-                      <p className="font-medium text-stone-900">
-                        {indemnite.libelle}
-                      </p>
-                      <p className="text-xs text-stone-500">
-                        {indemnite.montant !== null
-                          ? `${indemnite.montant.toFixed(2)} €`
-                          : indemnite.regle}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        title="Modifier l'indemnité"
-                        onClick={() => startEditing(indemnite.id)}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={updateIndemnite.isPending}
-                        onClick={() =>
-                          updateIndemnite.mutate({
-                            id: indemnite.id,
-                            dto: { actif: !indemnite.actif },
-                          })
-                        }
-                      >
-                        {indemnite.actif ? "Désactiver" : "Réactiver"}
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-          <h2 className="mb-4 text-sm font-semibold text-stone-800">
-            Affecter une indemnité
-          </h2>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            <label className="text-xs font-medium text-stone-600">
-              Ouvrier
-              <select
-                className="mt-1 h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm"
-                value={userId}
-                onChange={(event) => setUserId(event.target.value)}
-              >
-                <option value="">Sélectionner</option>
-                {ouvriers?.map((ouvrier) => (
-                  <option key={ouvrier.id} value={ouvrier.id}>
-                    {ouvrier.lastName} {ouvrier.firstName}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Indemnité
-              <select
-                className="mt-1 h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm"
-                value={indemniteId}
-                onChange={(event) => setIndemniteId(event.target.value)}
-              >
-                <option value="">Sélectionner</option>
-                {indemnites
-                  ?.filter((indemnite) => indemnite.actif)
-                  .map((indemnite) => (
-                    <option key={indemnite.id} value={indemnite.id}>
-                      {indemnite.libelle}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Du
-              <Input
-                type="date"
-                value={dateFrom}
-                onChange={(event) => setDateFrom(event.target.value)}
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Au
-              <Input
-                type="date"
-                value={dateTo}
-                onChange={(event) => setDateTo(event.target.value)}
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600">
-              Quantité
-              <Input
-                type="number"
-                min="1"
-                step="1"
-                value={quantite}
-                onChange={(event) => setQuantite(event.target.value)}
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-600 lg:col-span-2">
-              Note
-              <Input
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Motif ou précision"
-              />
-            </label>
-            <div className="flex items-end">
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="space-y-5 px-4 pb-4">
+            <div className="grid gap-3 md:grid-cols-[1.2fr_0.7fr_1.5fr_auto] md:items-end">
+              <label className="text-xs font-medium text-stone-600">
+                Libellé
+                <Input
+                  value={libelle}
+                  onChange={(event) => setLibelle(event.target.value)}
+                  placeholder="Panier repas"
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Montant
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={montant}
+                  onChange={(event) => setMontant(event.target.value)}
+                  placeholder="12,50"
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Règle de calcul
+                <Input
+                  value={regle}
+                  onChange={(event) => setRegle(event.target.value)}
+                  placeholder="Selon convention collective"
+                />
+              </label>
               <Button
-                onClick={addAffectation}
-                disabled={createAffectation.isPending}
+                onClick={addIndemnite}
+                disabled={createIndemnite.isPending}
               >
-                Affecter
+                Ajouter
               </Button>
             </div>
+            <div className="divide-y divide-stone-100 rounded-md border border-stone-200">
+              {loadingIndemnites && (
+                <p className="p-4 text-sm text-stone-500">Chargement…</p>
+              )}
+              {indemnites?.map((indemnite) => (
+                <div
+                  key={indemnite.id}
+                  className="flex flex-wrap items-center justify-between gap-3 p-3"
+                >
+                  {editingId === indemnite.id ? (
+                    <div className="grid w-full gap-2 md:grid-cols-[1.2fr_0.7fr_1.5fr_auto] md:items-end">
+                      <Input
+                        value={editingLibelle}
+                        onChange={(event) =>
+                          setEditingLibelle(event.target.value)
+                        }
+                        aria-label="Libellé de l'indemnité"
+                      />
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={editingMontant}
+                        onChange={(event) =>
+                          setEditingMontant(event.target.value)
+                        }
+                        aria-label="Montant de l'indemnité"
+                      />
+                      <Input
+                        value={editingRegle}
+                        onChange={(event) =>
+                          setEditingRegle(event.target.value)
+                        }
+                        aria-label="Règle de calcul"
+                      />
+                      <div className="flex gap-1">
+                        <Button
+                          size="icon"
+                          title="Enregistrer la modification"
+                          onClick={saveEditing}
+                          disabled={updateIndemnite.isPending}
+                        >
+                          <Check className="size-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          title="Annuler la modification"
+                          onClick={cancelEditing}
+                        >
+                          <X className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <p className="font-medium text-stone-900">
+                          {indemnite.libelle}
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          {indemnite.montant !== null
+                            ? `${indemnite.montant.toFixed(2)} €`
+                            : indemnite.regle}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          title="Modifier l'indemnité"
+                          onClick={() => startEditing(indemnite.id)}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={updateIndemnite.isPending}
+                          onClick={() =>
+                            updateIndemnite.mutate({
+                              id: indemnite.id,
+                              dto: { actif: !indemnite.actif },
+                            })
+                          }
+                        >
+                          {indemnite.actif ? "Désactiver" : "Réactiver"}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </section>
+        </details>
+
+        <details className="group rounded-lg border border-stone-200 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-stone-800">
+            Affecter une indemnité
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="px-4 pb-4">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+              <label className="text-xs font-medium text-stone-600">
+                Ouvrier
+                <select
+                  className="mt-1 h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm"
+                  value={userId}
+                  onChange={(event) => setUserId(event.target.value)}
+                >
+                  <option value="">Sélectionner</option>
+                  {ouvriers?.map((ouvrier) => (
+                    <option key={ouvrier.id} value={ouvrier.id}>
+                      {ouvrier.lastName} {ouvrier.firstName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Indemnité
+                <select
+                  className="mt-1 h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm"
+                  value={indemniteId}
+                  onChange={(event) => setIndemniteId(event.target.value)}
+                >
+                  <option value="">Sélectionner</option>
+                  {indemnites
+                    ?.filter((indemnite) => indemnite.actif)
+                    .map((indemnite) => (
+                      <option key={indemnite.id} value={indemnite.id}>
+                        {indemnite.libelle}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Du
+                <Input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(event) => setDateFrom(event.target.value)}
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Au
+                <Input
+                  type="date"
+                  value={dateTo}
+                  onChange={(event) => setDateTo(event.target.value)}
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600">
+                Quantité
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={quantite}
+                  onChange={(event) => setQuantite(event.target.value)}
+                />
+              </label>
+              <label className="text-xs font-medium text-stone-600 lg:col-span-2">
+                Note
+                <Input
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Motif ou précision"
+                />
+              </label>
+              <div className="flex items-end">
+                <Button
+                  onClick={addAffectation}
+                  disabled={createAffectation.isPending}
+                >
+                  Affecter
+                </Button>
+              </div>
+            </div>
+          </div>
+        </details>
 
         <section className="overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-sm">
           <table className="w-full min-w-[760px] text-sm">

@@ -17,7 +17,8 @@ export function PaiePeriodSelector({
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <Select
-        className="h-10 w-full border-stone-200 bg-stone-50 text-sm sm:w-48"
+        aria-label="Période de paie"
+        className="h-10 w-full border-stone-200 bg-white text-sm shadow-sm sm:w-48"
         value={preset}
         onChange={(event) =>
           onPresetChange(event.target.value as PresetPeriode)
@@ -31,8 +32,9 @@ export function PaiePeriodSelector({
       {preset === "perso" ? (
         <>
           <Input
+            aria-label="Date de début de période"
             type="date"
-            className="h-10 w-full border-stone-200 bg-stone-50 text-sm sm:w-40"
+            className="h-10 w-full border-stone-200 bg-white text-sm shadow-sm sm:w-40"
             value={periode.dateFrom}
             onChange={(event) =>
               onCustomChange({ ...periode, dateFrom: event.target.value })
@@ -40,19 +42,16 @@ export function PaiePeriodSelector({
           />
           <span className="hidden text-xs text-stone-400 sm:inline">→</span>
           <Input
+            aria-label="Date de fin de période"
             type="date"
-            className="h-10 w-full border-stone-200 bg-stone-50 text-sm sm:w-40"
+            className="h-10 w-full border-stone-200 bg-white text-sm shadow-sm sm:w-40"
             value={periode.dateTo}
             onChange={(event) =>
               onCustomChange({ ...periode, dateTo: event.target.value })
             }
           />
         </>
-      ) : (
-        <span className="text-xs text-stone-500">
-          {periode.dateFrom} → {periode.dateTo}
-        </span>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -1,9 +1,14 @@
 import { z } from "zod";
 import { api } from "@/services/api";
-import { FournisseurSchema } from "@/features/fournisseur/schemas";
+import {
+  FournisseurDocumentUploadSchema,
+  FournisseurSchema,
+} from "@/features/fournisseur/schemas";
 import type {
+  CreateFournisseurDocumentDto,
   CreateFournisseurDto,
   Fournisseur,
+  FournisseurDocumentUpload,
   FournisseurType,
 } from "@/features/fournisseur/types";
 
@@ -21,5 +26,19 @@ export const fournisseurService = {
   create: async (dto: CreateFournisseurDto): Promise<Fournisseur> => {
     const { data } = await api.post("/fournisseurs", dto);
     return FournisseurSchema.parse(data);
+  },
+
+  uploadDocument: async (
+    fournisseurId: string,
+    dto: CreateFournisseurDocumentDto,
+  ): Promise<FournisseurDocumentUpload> => {
+    const formData = new FormData();
+    formData.append("type", dto.type);
+    formData.append("file", dto.file);
+    const { data } = await api.post(
+      `/fournisseurs/${fournisseurId}/documents`,
+      formData,
+    );
+    return FournisseurDocumentUploadSchema.parse(data);
   },
 };

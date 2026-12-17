@@ -22,7 +22,13 @@ type ApiError = {
   response?: { data?: { message?: string } };
 };
 
-export function CreateOuvrierPage() {
+export function CreateOuvrierPage({
+  inDialog = false,
+  onClose,
+}: {
+  inDialog?: boolean;
+  onClose?: () => void;
+}) {
   const router = useRouter();
   const mutation = useCreateOuvrier();
   const [createdOuvrier, setCreatedOuvrier] = useState<CreatedOuvrier | null>(
@@ -36,6 +42,14 @@ export function CreateOuvrierPage() {
   } = useForm<CreateOuvrierFormInput, unknown, CreateOuvrierFormData>({
     resolver: zodResolver(CreateOuvrierSchema),
   });
+
+  function closeForm() {
+    if (onClose) {
+      onClose();
+      return;
+    }
+    router.push("/dashboard/ouvriers");
+  }
 
   function onSubmit(formData: CreateOuvrierFormData) {
     mutation.mutate(
@@ -61,49 +75,62 @@ export function CreateOuvrierPage() {
   }
 
   if (createdOuvrier) {
+    if (inDialog) {
+      return (
+        <TempPasswordBanner ouvrier={createdOuvrier} onContinue={closeForm} />
+      );
+    }
     return (
       <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
         <div className="mx-auto max-w-lg">
-          <TempPasswordBanner
-            ouvrier={createdOuvrier}
-            onContinue={() => router.push("/dashboard/ouvriers")}
-          />
+          <TempPasswordBanner ouvrier={createdOuvrier} onContinue={closeForm} />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        {/* Header */}
-        <div className="mb-7 flex items-center gap-3 border-b border-stone-200 pb-5">
-          <Link href="/dashboard/ouvriers">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-              Gestion de l&apos;équipe
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-stone-950">
-              Nouvel ouvrier
-            </h1>
-            <p className="text-sm text-stone-500">
-              Informations administratives et contrat
-            </p>
+    <div
+      className={
+        inDialog
+          ? "w-full"
+          : "min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8"
+      }
+    >
+      <div className={inDialog ? "w-full" : "mx-auto max-w-4xl"}>
+        {!inDialog && (
+          <div className="mb-7 flex items-center gap-3 border-b border-stone-200 pb-5">
+            <Link href="/dashboard/ouvriers">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </Link>
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+                Gestion de l&apos;équipe
+              </p>
+              <h1 className="text-2xl font-semibold tracking-tight text-stone-950">
+                Nouvel ouvrier
+              </h1>
+              <p className="text-sm text-stone-500">
+                Informations administratives et contrat
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="space-y-7 rounded-lg border border-stone-200 bg-white p-5 shadow-sm sm:p-7"
+          className={
+            inDialog
+              ? "space-y-7"
+              : "space-y-7 rounded-lg border border-stone-200 bg-white p-5 shadow-sm sm:p-7"
+          }
         >
           {mutation.isError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700">
@@ -246,11 +273,7 @@ export function CreateOuvrierPage() {
           </fieldset>
 
           <div className="flex flex-col-reverse justify-end gap-3 border-t border-stone-200 pt-5 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/dashboard/ouvriers")}
-            >
+            <Button type="button" variant="outline" onClick={closeForm}>
               Annuler
             </Button>
             <Button type="submit" disabled={mutation.isPending}>

@@ -1,7 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import { useState } from "react";
 import { Users } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { usePaieExport, usePaiePreview } from "@/features/paie/hooks/usePaie";
 import { exportCsv, exportExcel } from "@/features/paie/utils/export";
 import type { PeriodePaie } from "@/features/paie/types";
@@ -12,7 +14,6 @@ import {
   type PresetPeriode,
 } from "@/features/paie/components/paie-period";
 import { PaieRow } from "@/features/paie/components/PaieRow";
-import { formatDurationMinutes, formatMoney } from "@/lib/precision";
 
 export function PaiePreviewPage() {
   const [preset, setPreset] = useState<PresetPeriode>("mois");
@@ -45,31 +46,28 @@ export function PaiePreviewPage() {
           0,
         ),
         heuresMajorees: details.reduce(
-          (sum, detail) => sum + detail.heuresValidees * detail.tauxMajoration,
+          (sum, detail) => sum + detail.heuresMajorees,
           0,
         ),
-        coutHeuresNormales: details.reduce(
-          (sum, detail) => sum + detail.coutHeuresNormales,
-          0,
-        ),
-        coutMajoration: details.reduce(
-          (sum, detail) => sum + detail.coutMajoration,
-          0,
-        ),
-        coutMainOeuvreMajore: details.reduce(
-          (sum, detail) => sum + detail.coutMainOeuvreMajore,
-          0,
-        ),
-        coutTotal:
-          details.reduce(
-            (sum, detail) => sum + detail.coutMainOeuvreMajore,
-            0,
-          ) + row.montantIndemnites,
         details,
         chantiers: [...new Set(details.map((detail) => detail.chantier))],
       };
     })
     .filter((row) => row.details.length > 0);
+  const zones = [
+    ...new Set(
+      filteredList.flatMap((row) =>
+        row.details.map((detail) => detail.zoneCategorie),
+      ),
+    ),
+  ].sort((left, right) => left - right);
+  const indemnites = [
+    ...new Map(
+      filteredList
+        .flatMap((row) => row.indemnites)
+        .map((indemnite) => [indemnite.id, indemnite]),
+    ).values(),
+  ].sort((left, right) => left.libelle.localeCompare(right.libelle, "fr"));
   const runExport = (kind: "csv" | "excel") =>
     exportMutation.mutate(undefined, {
       onSuccess: (exportRows) =>
@@ -80,8 +78,8 @@ export function PaiePreviewPage() {
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-col justify-between gap-3 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
+      <div className="mx-auto max-w-7xl space-y-7">
+        <header className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
               Préparation comptable
@@ -90,153 +88,147 @@ export function PaiePreviewPage() {
               Prévisualisation paie
             </h1>
             <p className="mt-1.5 text-sm text-stone-500">
-              Récapitulatif en lecture seule des heures validées par ouvrier
+              Heures validées, majorations par zone et indemnités par ouvrier
             </p>
           </div>
-        </div>
+        </header>
         <section
-          className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm"
-          aria-label="Période de paie"
+          className="grid max-w-5xl gap-3 md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)]"
+          aria-label="Période et filtres de paie"
         >
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-stone-800">
-              Période analysée
-            </h2>
-            <span className="text-xs text-stone-500">Heures validées</span>
+          <div className="min-w-0">
+            <PaiePeriodSelector
+              preset={preset}
+              periode={periode}
+              onPresetChange={setPreset}
+              onCustomChange={setCustomPeriode}
+            />
           </div>
-          <PaiePeriodSelector
-            preset={preset}
-            periode={periode}
-            onPresetChange={setPreset}
-            onCustomChange={setCustomPeriode}
-          />
-          <div className="mt-4 grid gap-3 border-t border-stone-100 pt-4 sm:grid-cols-2">
-            <label className="text-xs font-medium text-stone-600">
-              Ouvrier
-              <select
-                className="mt-1 block h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm font-normal text-stone-800"
-                value={userFilter}
-                onChange={(event) => setUserFilter(event.target.value)}
-              >
-                <option value="all">Tous les ouvriers</option>
-                {list.map((row) => (
-                  <option key={row.userId} value={row.userId}>
-                    {row.lastName.toUpperCase()} {row.firstName}
-                  </option>
-                ))}
-              </select>
+          <div className="min-w-0">
+            <label htmlFor="paie-worker-filter" className="sr-only">
+              Filtrer par ouvrier
             </label>
-            <label className="text-xs font-medium text-stone-600">
-              Chantier
-              <select
-                className="mt-1 block h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm font-normal text-stone-800"
-                value={chantierFilter}
-                onChange={(event) => setChantierFilter(event.target.value)}
-              >
-                <option value="all">Tous les chantiers</option>
-                {chantiers.map((chantier) => (
-                  <option key={chantier} value={chantier}>
-                    {chantier}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </section>
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-sm">
-          <table className="w-full min-w-[900px]">
-            <thead className="bg-stone-100 text-xs font-semibold uppercase tracking-wider text-stone-500">
-              <tr>
-                <th className="px-4 py-3 text-left">Ouvrier</th>
-                <th className="px-4 py-3 text-right">Heures total travaillées</th>
-                <th className="px-4 py-3 text-right">Heures majorées</th>
-                <th className="px-4 py-3 text-right">Coût majoré</th>
-                <th className="px-4 py-3 text-right">Indemnités</th>
-                <th className="px-4 py-3 text-right">Coût total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-8 text-center text-sm text-stone-500"
-                  >
-                    Chargement…
-                  </td>
-                </tr>
-              )}
-              {isError && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-6 text-center text-sm text-red-700"
-                  >
-                    Impossible de charger les données de paie.
-                  </td>
-                </tr>
-              )}
-              {!isLoading && !isError && filteredList.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center">
-                    <Users className="mx-auto h-8 w-8 text-orange-300" />
-                    <p className="text-sm text-stone-500">
-                      Aucun pointage validé sur cette période.
-                    </p>
-                  </td>
-                </tr>
-              )}
-              {filteredList.map((row) => (
-                <PaieRow key={row.userId} row={row} />
+            <Select
+              id="paie-worker-filter"
+              className="h-10 border-stone-200 bg-white text-sm text-stone-800 shadow-sm"
+              value={userFilter}
+              onChange={(event) => setUserFilter(event.target.value)}
+            >
+              <option value="all">Tous les ouvriers</option>
+              {list.map((row) => (
+                <option key={row.userId} value={row.userId}>
+                  {row.lastName.toUpperCase()} {row.firstName}
+                </option>
               ))}
-            </tbody>
-            {filteredList.length > 0 && (
-              <tfoot className="border-t border-stone-200 bg-stone-100 text-xs font-semibold text-stone-800">
-                <tr>
-                  <td className="px-4 py-2">
-                    {filteredList.length} ouvrier
-                    {filteredList.length > 1 ? "s" : ""}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {formatDurationMinutes(
-                      Math.round(
-                        filteredList.reduce(
-                          (sum, row) => sum + row.totalHeuresTravaillees,
-                          0,
-                        ) * 60,
-                      ),
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {formatDurationMinutes(
-                      Math.round(
-                        filteredList.reduce(
-                          (sum, row) => sum + row.heuresMajorees,
-                          0,
-                        ) * 60,
-                      ),
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {formatMoney(
-                      filteredList.reduce((sum, row) => sum + row.coutMajoration, 0),
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {formatMoney(
-                      filteredList.reduce((sum, row) => sum + row.montantIndemnites, 0),
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {formatMoney(
-                      filteredList.reduce((sum, row) => sum + row.coutTotal, 0),
-                    )}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
+            </Select>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="paie-chantier-filter" className="sr-only">
+              Filtrer par chantier
+            </label>
+            <Select
+              id="paie-chantier-filter"
+              className="h-10 border-stone-200 bg-white text-sm text-stone-800 shadow-sm"
+              value={chantierFilter}
+              onChange={(event) => setChantierFilter(event.target.value)}
+            >
+              <option value="all">Tous les chantiers</option>
+              {chantiers.map((chantier) => (
+                <option key={chantier} value={chantier}>
+                  {chantier}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <p className="text-xs text-stone-500 md:col-span-3">
+            {formatDateFr(periode.dateFrom)} → {formatDateFr(periode.dateTo)}
+          </p>
+        </section>
+        {isLoading && (
+          <p className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+            Chargement…
+          </p>
+        )}
+        {isError && (
+          <p className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+            Impossible de charger les données de paie.
+          </p>
+        )}
+        {!isLoading && !isError && filteredList.length === 0 && (
+          <div className="rounded-lg border border-dashed border-stone-300 bg-white px-4 py-10 text-center">
+            <Users className="mx-auto h-8 w-8 text-orange-300" />
+            <p className="mt-2 text-sm text-stone-500">
+              Aucun pointage validé sur cette période.
+            </p>
+          </div>
+        )}
+        {!isLoading && !isError && filteredList.length > 0 && (
+          <>
+            <section
+              aria-label="Détail de la paie par ouvrier"
+              className="overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-sm"
+            >
+              <table className="w-full min-w-max text-sm">
+                <thead className="bg-stone-100 text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  <tr>
+                    <th rowSpan={2} className="px-4 py-3 text-left">
+                      Ouvrier
+                    </th>
+                    <th rowSpan={2} className="px-4 py-3 text-right">
+                      Heures validées
+                    </th>
+                    {zones.map((zone) => (
+                      <th
+                        key={zone}
+                        rowSpan={2}
+                        className="px-4 py-3 text-right"
+                      >
+                        Zone {zone}
+                        <span className="mt-1 block font-normal normal-case text-stone-500">
+                          Heures majorées
+                        </span>
+                      </th>
+                    ))}
+                    {indemnites.map((indemnite) => (
+                      <Fragment key={indemnite.id}>
+                        <th
+                          colSpan={2}
+                          className="min-w-52 border-l border-stone-200 px-4 py-3 text-center"
+                        >
+                          {indemnite.libelle}
+                        </th>
+                      </Fragment>
+                    ))}
+                  </tr>
+                  {indemnites.length > 0 && (
+                    <tr className="border-t border-stone-200 bg-stone-50 text-[11px]">
+                      {indemnites.map((indemnite) => (
+                        <Fragment key={indemnite.id}>
+                          <th className="border-l border-stone-200 px-3 py-2 text-right font-medium">
+                            Quantité
+                          </th>
+                          <th className="px-3 py-2 text-right font-medium">
+                            Prix unitaire
+                          </th>
+                        </Fragment>
+                      ))}
+                    </tr>
+                  )}
+                </thead>
+                <tbody>
+                  {filteredList.map((row) => (
+                    <PaieRow
+                      key={row.userId}
+                      row={row}
+                      zones={zones}
+                      indemnites={indemnites}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </>
+        )}
         {filteredList.length > 0 && (
           <PaieExportActions
             rows={list}
@@ -249,4 +241,10 @@ export function PaiePreviewPage() {
       </div>
     </div>
   );
+}
+
+function formatDateFr(date: string) {
+  if (!date) return "—";
+  const [year, month, day] = date.split("-");
+  return `${day}/${month}/${year}`;
 }

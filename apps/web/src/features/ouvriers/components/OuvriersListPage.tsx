@@ -1,20 +1,54 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Search, Users, Plus } from "lucide-react";
-import Link from "next/link";
+import { EntityDialog } from "@/components/shared/EntityDialog";
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { OuvrierRow } from "@/features/ouvriers/components/OuvrierRow";
 import { OuvrierRowSkeleton } from "@/features/ouvriers/components/OuvrierRowSkeleton";
 
+const CreateOuvrierPage = dynamic(
+  () =>
+    import("@/features/ouvriers/components/CreateOuvrierPage").then(
+      (module) => module.CreateOuvrierPage,
+    ),
+  {
+    loading: () => (
+      <p role="status" className="text-sm text-stone-500">
+        Chargement du formulaire…
+      </p>
+    ),
+  },
+);
+
+const OuvrierDetailPage = dynamic(
+  () =>
+    import("@/features/ouvriers/components/OuvrierDetailPage").then(
+      (module) => module.OuvrierDetailPage,
+    ),
+  {
+    loading: () => (
+      <p role="status" className="text-sm text-stone-500">
+        Chargement de la fiche…
+      </p>
+    ),
+  },
+);
+
 // ── Main page ──────────────────────────────────────────────────────────────
 
 export function OuvriersListPage() {
   const { data: ouvriers, isLoading, isError } = useOuvriers();
   const [recherche, setRecherche] = useState("");
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
   const nombreOuvriers = ouvriers?.length ?? 0;
+  const selectedWorker = ouvriers?.find(
+    (ouvrier) => ouvrier.id === selectedWorkerId,
+  );
 
   // CA2 : filtrage local par nom/prénom — données déjà en cache TanStack Query
   const ouvriersFiltres = ouvriers?.filter((o) => {
@@ -28,9 +62,9 @@ export function OuvriersListPage() {
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-5xl space-y-7">
+      <div className="mx-auto max-w-7xl space-y-7">
         {/* Header */}
-        <div className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
+        <header className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
               Équipe terrain
@@ -44,13 +78,11 @@ export function OuvriersListPage() {
                 : "Équipe de l'entreprise"}
             </p>
           </div>
-          <Button asChild size="sm">
-            <Link href="/dashboard/ouvriers/nouveau">
-              <Plus className="size-4" />
-              Nouvel ouvrier
-            </Link>
+          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+            <Plus className="size-4" />
+            Nouvel ouvrier
           </Button>
-        </div>
+        </header>
 
         {/* CA2 : recherche */}
         <div className="relative max-w-md">
@@ -100,10 +132,34 @@ export function OuvriersListPage() {
             )}
 
           {ouvriersFiltres?.map((ouvrier) => (
-            <OuvrierRow key={ouvrier.id} ouvrier={ouvrier} />
+            <OuvrierRow
+              key={ouvrier.id}
+              ouvrier={ouvrier}
+              onClick={() => setSelectedWorkerId(ouvrier.id)}
+            />
           ))}
         </div>
       </div>
+      {isCreateOpen && (
+        <EntityDialog
+          title="Nouvel ouvrier"
+          description="Informations administratives et contrat"
+          size="lg"
+          onClose={() => setIsCreateOpen(false)}
+        >
+          <CreateOuvrierPage inDialog onClose={() => setIsCreateOpen(false)} />
+        </EntityDialog>
+      )}
+      {selectedWorker && (
+        <EntityDialog
+          title="Fiche ouvrier"
+          description={`${selectedWorker.lastName.toLocaleUpperCase("fr")} ${selectedWorker.firstName}`}
+          size="xl"
+          onClose={() => setSelectedWorkerId(null)}
+        >
+          <OuvrierDetailPage ouvrierID={selectedWorker.id} inDialog />
+        </EntityDialog>
+      )}
     </div>
   );
 }

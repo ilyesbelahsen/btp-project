@@ -1,9 +1,5 @@
 export type PointageStatus =
-  | "EN_COURS"
-  | "TERMINE"
-  | "SOUMIS"
-  | "REJETE"
-  | "VALIDE";
+  "EN_COURS" | "TERMINE" | "SOUMIS" | "REJETE" | "VALIDE";
 
 export const POINTAGE_STATUS_LABELS: Record<PointageStatus, string> = {
   EN_COURS: "En cours",
@@ -21,6 +17,7 @@ export type PointageDesktop = {
   totalHours: number | null;
   status: PointageStatus;
   taches: string[];
+  tachesLibelles?: string[];
   comment: string | null;
   rejectionReason: string | null;
   correctedAt: string | null;

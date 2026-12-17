@@ -514,13 +514,35 @@ export class PointageService {
       };
     }
 
-    return this.prisma.pointage.findMany({
+    const pointages = await this.prisma.pointage.findMany({
       where,
       include: {
         user: { select: { id: true, firstName: true, lastName: true } },
-        chantier: { select: { id: true, name: true } },
+        chantier: {
+          select: {
+            id: true,
+            name: true,
+            taches: {
+              where: { companyId },
+              select: { id: true, libelle: true },
+            },
+          },
+        },
       },
       orderBy: { startTime: 'desc' },
+    });
+
+    return pointages.map(({ chantier, ...pointage }) => {
+      const taskLabels = new Map(
+        chantier.taches.map((tache) => [tache.id, tache.libelle]),
+      );
+      return {
+        ...pointage,
+        tachesLibelles: pointage.taches.map(
+          (tacheId) => taskLabels.get(tacheId) ?? tacheId,
+        ),
+        chantier: { id: chantier.id, name: chantier.name },
+      };
     });
   }
 

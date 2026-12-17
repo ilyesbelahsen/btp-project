@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { useWatch } from "react-hook-form";
 import { useCreateFournisseur } from "@/features/fournisseur/hooks/useFournisseurs";
 import {
   CreateFournisseurSchema,
@@ -14,56 +15,191 @@ import {
   type CreateFournisseurFormInput,
 } from "@/features/fournisseur/schemas";
 
-export function CreateFournisseurForm() {
+export function CreateFournisseurForm({
+  onCreated,
+  embedded = false,
+}: {
+  onCreated?: () => void;
+  embedded?: boolean;
+}) {
   const mutation = useCreateFournisseur();
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<CreateFournisseurFormInput, unknown, CreateFournisseurFormData>({
     resolver: zodResolver(CreateFournisseurSchema),
-    defaultValues: { name: "", type: "MATERIAUX" },
+    defaultValues: {
+      companyName: "",
+      commercialFirstName: "",
+      commercialLastName: "",
+      commercialPhone: "",
+      commercialEmail: "",
+      fonction: "",
+      firstName: "",
+      lastName: "",
+      phone: "",
+      email: "",
+      type: "MATERIAUX",
+    },
   });
+  const type = useWatch({ control, name: "type" });
 
   async function submit(values: CreateFournisseurFormData) {
-    await mutation.mutateAsync(values);
-    reset({ name: "", type: values.type });
+    const contact =
+      values.type === "MATERIAUX"
+        ? {
+            type: values.type,
+            companyName: values.companyName,
+            commercialFirstName: values.commercialFirstName,
+            commercialLastName: values.commercialLastName,
+            commercialPhone: values.commercialPhone || undefined,
+            commercialEmail: values.commercialEmail || undefined,
+            fonction: values.fonction || undefined,
+          }
+        : {
+            type: values.type,
+            firstName: values.firstName,
+            lastName: values.lastName,
+            fonction: values.fonction || undefined,
+            phone: values.phone || undefined,
+            email: values.email || undefined,
+          };
+    await mutation.mutateAsync(contact);
+    reset();
+    onCreated?.();
   }
 
   return (
     <form
       onSubmit={handleSubmit(submit)}
-      className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm"
+      className={
+        embedded
+          ? "space-y-4"
+          : "rounded-lg border border-stone-200 bg-white p-5 shadow-sm"
+      }
     >
-      <h2 className="text-sm font-semibold text-stone-900">
-        Ajouter un fournisseur
-      </h2>
-      <p className="mt-1 text-xs text-stone-500">
-        Il sera disponible dans la saisie des dépenses de son type.
-      </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="fournisseur-name">Nom du contact *</Label>
-          <Input
-            id="fournisseur-name"
-            autoComplete="organization"
-            {...register("name")}
-          />
-          {errors.name && (
-            <p className="text-xs text-destructive">{errors.name.message}</p>
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="fournisseur-type">Type *</Label>
+      {!embedded && (
+        <>
+          <h2 className="text-sm font-semibold text-stone-900">
+            Ajouter un contact
+          </h2>
+          <p className="mt-1 text-xs text-stone-500">
+            Renseignez les coordonnées du fournisseur ou du sous-traitant.
+          </p>
+        </>
+      )}
+      <div
+        className={
+          embedded
+            ? "grid gap-4 sm:grid-cols-2"
+            : "mt-4 grid gap-4 sm:grid-cols-2"
+        }
+      >
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <Label htmlFor="fournisseur-type">Type de contact *</Label>
           <Select id="fournisseur-type" {...register("type")}>
-            <option value="MATERIAUX">Fournisseur de matériaux</option>
+            <option value="MATERIAUX">Fournisseur</option>
             <option value="SOUS_TRAITANCE">Sous-traitant</option>
           </Select>
         </div>
-        <Button type="submit" disabled={mutation.isPending}>
+        {type === "MATERIAUX" ? (
+          <>
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <Label htmlFor="fournisseur-company">Nom de la société *</Label>
+              <Input
+                id="fournisseur-company"
+                autoComplete="organization"
+                {...register("companyName")}
+              />
+              {errors.companyName && (
+                <p className="text-xs text-destructive">
+                  {errors.companyName.message}
+                </p>
+              )}
+            </div>
+            <ContactField
+              label="Prénom du commercial *"
+              name="commercialFirstName"
+              register={register}
+              error={errors.commercialFirstName?.message}
+            />
+            <ContactField
+              label="Nom du commercial *"
+              name="commercialLastName"
+              register={register}
+              error={errors.commercialLastName?.message}
+            />
+            <ContactField
+              label="Téléphone du commercial"
+              name="commercialPhone"
+              register={register}
+              error={errors.commercialPhone?.message}
+              type="tel"
+            />
+            <ContactField
+              label="Adresse mail du commercial"
+              name="commercialEmail"
+              register={register}
+              error={errors.commercialEmail?.message}
+              type="email"
+            />
+            <ContactField
+              label="Fonction"
+              name="fonction"
+              register={register}
+              error={errors.fonction?.message}
+              autoComplete="organization-title"
+            />
+          </>
+        ) : (
+          <>
+            <ContactField
+              label="Nom *"
+              name="lastName"
+              register={register}
+              error={errors.lastName?.message}
+              autoComplete="family-name"
+            />
+            <ContactField
+              label="Prénom *"
+              name="firstName"
+              register={register}
+              error={errors.firstName?.message}
+              autoComplete="given-name"
+            />
+            <ContactField
+              label="Fonction"
+              name="fonction"
+              register={register}
+              error={errors.fonction?.message}
+              autoComplete="organization-title"
+            />
+            <ContactField
+              label="Téléphone"
+              name="phone"
+              register={register}
+              error={errors.phone?.message}
+              type="tel"
+            />
+            <ContactField
+              label="Adresse mail"
+              name="email"
+              register={register}
+              error={errors.email?.message}
+              type="email"
+            />
+          </>
+        )}
+        <Button
+          type="submit"
+          disabled={mutation.isPending}
+          className="sm:col-span-2 sm:justify-self-start"
+        >
           <Plus className="size-4" />
-          {mutation.isPending ? "Ajout…" : "Ajouter"}
+          {mutation.isPending ? "Ajout…" : "Ajouter le contact"}
         </Button>
       </div>
       {mutation.isError && (
@@ -72,5 +208,35 @@ export function CreateFournisseurForm() {
         </p>
       )}
     </form>
+  );
+}
+
+function ContactField({
+  label,
+  name,
+  register,
+  error,
+  type = "text",
+  autoComplete,
+}: {
+  label: string;
+  name: keyof CreateFournisseurFormInput;
+  register: ReturnType<typeof useForm<CreateFournisseurFormInput>>["register"];
+  error?: string;
+  type?: string;
+  autoComplete?: string;
+}) {
+  const id = `fournisseur-${name}`;
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type={type}
+        autoComplete={autoComplete}
+        {...register(name)}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
   );
 }

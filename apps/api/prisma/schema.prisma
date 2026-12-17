@@ -48,6 +48,7 @@ model Company {
   indemnites             Indemnite[]
   affectationsIndemnites IndemniteAffectation[]
   fournisseurs           Fournisseur[]
+  documentsFournisseur   FournisseurDocument[]
   situations             Situation[]
   lignesSituation        SituationLigne[]
   factures               Facture[]
@@ -246,18 +247,50 @@ model Depense {
 }
 
 model Fournisseur {
-  id        String          @id @default(uuid())
-  companyId String
-  name      String
-  type      FournisseurType
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  id                  String          @id @default(uuid())
+  companyId           String
+  name                String
+  type                FournisseurType
+  companyName         String?
+  commercialFirstName String?
+  commercialLastName  String?
+  commercialPhone     String?
+  commercialEmail     String?
+  fonction            String?
+  firstName           String?
+  lastName            String?
+  phone               String?
+  email               String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  depenses Depense[]
+  company   Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  depenses  Depense[]
+  documents FournisseurDocument[]
 
   @@unique([id, companyId])
   @@index([companyId, type, name])
+}
+
+enum FournisseurDocumentType {
+  URSSAF
+  ASSURANCE_CIVILE
+}
+
+model FournisseurDocument {
+  id            String                  @id @default(uuid())
+  fournisseurId String
+  companyId     String
+  type          FournisseurDocumentType
+  fileName      String
+  contentType   String
+  objectKey     String                  @unique
+  uploadedAt    DateTime                @default(now())
+
+  fournisseur Fournisseur @relation(fields: [fournisseurId, companyId], references: [id, companyId], onDelete: Cascade)
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, fournisseurId, type, uploadedAt])
 }
 
 model DepenseControleHistorique {

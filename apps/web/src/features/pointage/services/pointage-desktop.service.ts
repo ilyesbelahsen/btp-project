@@ -15,6 +15,7 @@ const PointageDesktopSchema = z.object({
   totalHours: z.number().nullable(),
   status: z.enum(["EN_COURS", "TERMINE", "SOUMIS", "REJETE", "VALIDE"]),
   taches: z.array(z.string()),
+  tachesLibelles: z.array(z.string()).optional(),
   comment: z.string().nullable(),
   rejectionReason: z.string().nullable(),
   correctedAt: z.string().nullable(),

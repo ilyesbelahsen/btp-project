@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { Building2, Plus, RotateCcw, Search } from "lucide-react";
 import { useState } from "react";
+import dynamic from "next/dynamic";
+import { EntityDialog } from "@/components/shared/EntityDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,6 +12,20 @@ import { ChantierCard } from "@/features/chantier/components/ChantierCard";
 import type { ChantierStatus } from "@/features/chantier/types";
 import { useAuthStore } from "@/stores/auth.store";
 import { canManageBusiness } from "@/lib/permissions";
+
+const CreateChantierForm = dynamic(
+  () =>
+    import("@/features/chantier/components/CreateChantierForm").then(
+      (module) => module.CreateChantierForm,
+    ),
+  {
+    loading: () => (
+      <p role="status" className="text-sm text-stone-500">
+        Chargement du formulaire…
+      </p>
+    ),
+  },
+);
 
 const CHANTIER_STATUS_LABELS: Record<ChantierStatus, string> = {
   EN_COURS: "En cours",
@@ -41,6 +56,7 @@ export function ChantierListPage() {
   const { user } = useAuthStore();
   const [recherche, setRecherche] = useState("");
   const [statut, setStatut] = useState<ChantierStatus | "">("");
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const canManage = canManageBusiness(user?.role);
   const count = chantiers?.length ?? 0;
   const chantiersFiltres = chantiers?.filter((chantier) => {
@@ -58,7 +74,7 @@ export function ChantierListPage() {
   return (
     <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-7">
-        <div className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
+        <header className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
               Activité terrain
@@ -71,14 +87,12 @@ export function ChantierListPage() {
             </p>
           </div>
           {canManage && (
-            <Button asChild size="sm">
-              <Link href="/dashboard/chantiers/nouveau">
-                <Plus className="size-4" />
-                Nouveau chantier
-              </Link>
+            <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+              <Plus className="size-4" />
+              Nouveau chantier
             </Button>
           )}
-        </div>
+        </header>
         {isError && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             Impossible de charger les chantiers.
@@ -144,11 +158,13 @@ export function ChantierListPage() {
                 Aucun chantier pour le moment
               </p>
               {canManage && (
-                <Button asChild size="sm" className="mt-4">
-                  <Link href="/dashboard/chantiers/nouveau">
-                    <Plus className="size-4" />
-                    Créer le premier chantier
-                  </Link>
+                <Button
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => setIsCreateOpen(true)}
+                >
+                  <Plus className="size-4" />
+                  Créer le premier chantier
                 </Button>
               )}
             </div>
@@ -177,6 +193,16 @@ export function ChantierListPage() {
           )}
         </div>
       </div>
+      {isCreateOpen && (
+        <EntityDialog
+          title="Nouveau chantier"
+          description="Renseignez les informations du chantier."
+          size="xl"
+          onClose={() => setIsCreateOpen(false)}
+        >
+          <CreateChantierForm onCreated={() => setIsCreateOpen(false)} />
+        </EntityDialog>
+      )}
     </div>
   );
 }

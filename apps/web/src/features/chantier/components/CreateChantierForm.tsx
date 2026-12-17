@@ -18,7 +18,7 @@ type ApiError = {
   response?: { data?: { message?: string } };
 };
 
-export function CreateChantierForm() {
+export function CreateChantierForm({ onCreated }: { onCreated?: () => void }) {
   const router = useRouter();
   const mutation = useCreateChantier();
 
@@ -65,7 +65,10 @@ export function CreateChantierForm() {
         endDate: data.endDate || undefined,
       },
       {
-        onSuccess: () => router.push("/dashboard/chantiers"),
+        onSuccess: () => {
+          if (onCreated) onCreated();
+          else router.push("/dashboard/chantiers");
+        },
         onError: (err: unknown) => {
           const apiError = err as ApiError;
           console.error(apiError.response?.data?.message);

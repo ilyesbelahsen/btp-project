@@ -166,7 +166,7 @@ export function IndicateursChantierPage({ chantierId }: Props) {
                   label="Coût main d'œuvre interne"
                   value={formatEur(indicateurs.coutMainOeuvreMajore)}
                   sublabel="Heures × taux × coefficient de zone"
-                />
+                />  
                 <div className="flex items-center justify-between rounded-lg border border-stone-200 bg-stone-50 px-4 py-3">
                   <p className="text-sm font-semibold text-stone-800">
                     Coût total

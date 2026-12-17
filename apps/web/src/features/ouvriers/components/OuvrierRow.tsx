@@ -1,12 +1,18 @@
 import { ChevronRight, Phone, UserRound } from "lucide-react";
-import Link from "next/link";
 import type { Ouvrier } from "@/features/ouvriers/types";
 
-export function OuvrierRow({ ouvrier }: { ouvrier: Ouvrier }) {
+export function OuvrierRow({
+  ouvrier,
+  onClick,
+}: {
+  ouvrier: Ouvrier;
+  onClick: () => void;
+}) {
   return (
-    <Link
-      href={`/dashboard/ouvriers/${ouvrier.id}`}
-      className="flex items-center justify-between gap-4 rounded-lg border border-stone-200 bg-white px-4 py-3.5 shadow-sm transition-colors hover:border-orange-200 hover:bg-orange-50/30"
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center justify-between gap-4 rounded-lg border border-stone-200 bg-white px-4 py-3.5 text-left shadow-sm transition-colors hover:border-orange-200 hover:bg-orange-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
     >
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700">
@@ -27,6 +33,6 @@ export function OuvrierRow({ ouvrier }: { ouvrier: Ouvrier }) {
         </div>
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
-    </Link>
+    </button>
   );
 }

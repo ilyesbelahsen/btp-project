@@ -39,6 +39,7 @@ export type PaiePreviewDetail = {
   tauxHoraire: number | null;
   tauxMajoration: number;
   heuresValidees: number;
+  heuresMajorees: number;
   coutHeuresNormales: number;
   coutMajoration: number;
   coutMainOeuvreMajore: number;
@@ -48,6 +49,7 @@ export type PaiePreviewIndemnite = {
   id: string;
   libelle: string;
   montant: number | null;
+  regle: string | null;
   quantite: number;
 };
 

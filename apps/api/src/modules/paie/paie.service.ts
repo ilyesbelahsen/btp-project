@@ -51,6 +51,7 @@ export type PaiePreviewDetail = {
   tauxHoraire: number | null;
   tauxMajoration: number;
   heuresValidees: number;
+  heuresMajorees: number;
   coutHeuresNormales: number;
   coutMajoration: number;
   coutMainOeuvreMajore: number;
@@ -60,6 +61,7 @@ export type PaiePreviewIndemnite = {
   id: string;
   libelle: string;
   montant: number | null;
+  regle: string | null;
   quantite: number;
 };
 
@@ -91,7 +93,7 @@ export class PaieService {
     companyId: string,
     dto: PaiePreviewQueryDto,
   ): Promise<ComputedPaieRow[]> {
-    const { dateFrom, dateTo } = this.periodeDates(dto);
+    const { dateFrom } = this.periodeDates(dto);
     const pointages = await this.prisma.pointage.findMany({
       where: {
         companyId,
@@ -126,7 +128,7 @@ export class PaieService {
       },
       include: {
         indemnite: {
-          select: { id: true, libelle: true, montant: true },
+          select: { id: true, libelle: true, montant: true, regle: true },
         },
       },
     });
@@ -137,6 +139,7 @@ export class PaieService {
         id: affectation.indemnite.id,
         libelle: affectation.indemnite.libelle,
         montant: affectation.indemnite.montant,
+        regle: affectation.indemnite.regle,
         quantite: affectation.quantite,
       });
       affectationsParOuvrier.set(affectation.userId, indemnites);
@@ -195,6 +198,7 @@ export class PaieService {
         tauxHoraire: pointage.user.tauxHoraire,
         tauxMajoration: taux,
         heuresValidees: 0,
+        heuresMajorees: 0,
         coutHeuresNormales: 0,
         coutMajoration: 0,
         coutMainOeuvreMajore: 0,
@@ -206,6 +210,7 @@ export class PaieService {
       entry.coutMajoration += coutMajoration;
       entry.coutMainOeuvreMajore += coutMainOeuvreMajore;
       detail.heuresValidees += heures;
+      detail.heuresMajorees += heures * taux;
       detail.coutHeuresNormales += coutHeuresNormales;
       detail.coutMajoration += coutMajoration;
       detail.coutMainOeuvreMajore += coutMainOeuvreMajore;
@@ -238,6 +243,7 @@ export class PaieService {
       details: [...entry.details.values()].map((detail) => ({
         ...detail,
         heuresValidees: roundMoney(detail.heuresValidees),
+        heuresMajorees: roundMoney(detail.heuresMajorees),
         coutHeuresNormales: roundMoney(detail.coutHeuresNormales),
         coutMajoration: roundMoney(detail.coutMajoration),
         coutMainOeuvreMajore: roundMoney(detail.coutMainOeuvreMajore),

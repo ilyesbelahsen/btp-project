@@ -11,6 +11,7 @@ type PrismaPointageMock = {
   };
   findUnique: jest.Mock;
   findFirst: jest.Mock;
+  findMany: jest.Mock;
   create: jest.Mock;
   updateMany: jest.Mock;
   findUniqueOrThrow: jest.Mock;
@@ -24,6 +25,7 @@ describe('PointageService', () => {
       },
       findUnique: jest.fn(),
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       create: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
@@ -55,6 +57,7 @@ describe('PointageService', () => {
       companyId: 'company-a',
       status: 'EN_COURS',
     });
+
     pointage.findFirst.mockResolvedValue(null);
     pointage.create.mockResolvedValue({ id: 'pointage-1' });
 
@@ -71,6 +74,49 @@ describe('PointageService', () => {
       },
     });
     expect(pointage.create).toHaveBeenCalled();
+  });
+
+  it('returns selected task labels alongside their stored ids for desktop pointages', async () => {
+    const { service, pointage } = createService();
+    pointage.findMany.mockResolvedValue([
+      {
+        id: 'pointage-1',
+        taches: ['task-1', 'task-2'],
+        user: { id: 'worker-1', firstName: 'Jean', lastName: 'Dupont' },
+        chantier: {
+          id: 'chantier-1',
+          name: 'Chantier A',
+          taches: [
+            { id: 'task-1', libelle: 'Maçonnerie' },
+            { id: 'task-2', libelle: 'Pose de briques' },
+          ],
+        },
+      },
+    ]);
+
+    const result = await service.findAllForPatron('company-a', {});
+
+    expect(result[0]).toEqual(
+      expect.objectContaining({
+        taches: ['task-1', 'task-2'],
+        tachesLibelles: ['Maçonnerie', 'Pose de briques'],
+        chantier: { id: 'chantier-1', name: 'Chantier A' },
+      }),
+    );
+    expect(pointage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          chantier: {
+            select: expect.objectContaining({
+              taches: {
+                where: { companyId: 'company-a' },
+                select: { id: true, libelle: true },
+              },
+            }),
+          },
+        }),
+      }),
+    );
   });
 
   it('rejects a chantier from the same company when the worker is not assigned', async () => {

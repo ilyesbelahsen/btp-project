@@ -61,6 +61,10 @@ function formatMoney(value: number): string {
   }).format(value);
 }
 
+function formatPdfText(value: string): string {
+  return value.replace(/[\u00a0\u202f]/g, " ");
+}
+
 function formatDate(value: string): string {
   const parsedDate = new Date(
     value.includes("T") ? value : `${value}T12:00:00`,
@@ -118,76 +122,588 @@ function alertClass(alert: ReportingChantier["alerte"]): string {
 }
 
 function ReportPdfDocument({ report }: { report: ReportingGlobal }) {
+  const chantierScope = report.chantierId
+    ? (report.chantiers.find((chantier) => chantier.id === report.chantierId)
+        ?.name ?? "Chantier sélectionné")
+    : "Tous les chantiers";
+
   return (
-    <Document>
+    <Document
+      title={`Rapport d’activité du ${formatDate(report.dateFrom)} au ${formatDate(report.dateTo)}`}
+      subject="Reporting financier et activité des chantiers"
+      author="BTP Manager"
+    >
       <Page size="A4" style={pdfStyles.page}>
-        <Text style={pdfStyles.title}>Rapport d&apos;activité BTP</Text>
-        <Text style={pdfStyles.subtitle}>
-          Du {formatDate(report.dateFrom)} au {formatDate(report.dateTo)}
-        </Text>
+        <PdfHeader
+          report={report}
+          scope={chantierScope}
+          section="Synthèse financière"
+        />
         <View style={pdfStyles.kpis}>
-          <Text style={pdfStyles.kpi}>Entrées: {formatMoney(report.totalEntrees)}</Text>
-          <Text style={pdfStyles.kpi}>Sorties: {formatMoney(report.totalSorties)}</Text>
-          <Text style={pdfStyles.kpi}>Solde net de la période: {formatMoney(report.soldeNet)}</Text>
+          <PdfKpi
+            label="Entrées encaissées"
+            value={formatMoney(report.totalEntrees)}
+            tone="positive"
+          />
+          <PdfKpi
+            label="Sorties"
+            value={formatMoney(report.totalSorties)}
+            tone="negative"
+          />
+          <PdfKpi
+            label="Solde net"
+            value={formatMoney(report.soldeNet)}
+            tone={report.soldeNet >= 0 ? "positive" : "negative"}
+          />
         </View>
-        <Text style={pdfStyles.section}>Répartition des entrées</Text>
-        {report.repartitionEntrees ? (
-          <>
-            <Text style={pdfStyles.line}>
-              Factures de situation: {formatMoney(report.repartitionEntrees.situations)}
-            </Text>
-            <Text style={pdfStyles.line}>
-              Retours de garantie: {formatMoney(report.repartitionEntrees.retoursGarantie)}
-            </Text>
-          </>
+
+        <PdfSection title="Répartition des entrées">
+          <PdfTable
+            columns={[
+              { label: "Origine", width: "68%" },
+              { label: "Montant", width: "32%", align: "right" },
+            ]}
+            rows={
+              report.repartitionEntrees
+                ? [
+                    [
+                      "Factures de situation encaissées",
+                      formatMoney(report.repartitionEntrees.situations),
+                    ],
+                    [
+                      "Retours de garantie",
+                      formatMoney(report.repartitionEntrees.retoursGarantie),
+                    ],
+                    ["Total des entrées", formatMoney(report.totalEntrees)],
+                  ]
+                : [["Détail indisponible", formatMoney(report.totalEntrees)]]
+            }
+            emphasizedLastRow={Boolean(report.repartitionEntrees)}
+          />
+        </PdfSection>
+
+        <PdfSection title="Répartition des sorties">
+          <PdfTable
+            columns={[
+              { label: "Poste de dépense", width: "68%" },
+              { label: "Montant", width: "32%", align: "right" },
+            ]}
+            rows={[
+              ["Main-d’œuvre interne", formatMoney(report.coutMainOeuvre)],
+              ["Sous-traitance", formatMoney(report.coutSousTraitance)],
+              ["Matériaux", formatMoney(report.coutMateriaux)],
+              ["Autres dépenses", formatMoney(report.coutAutres)],
+              ["Total des dépenses", formatMoney(report.totalSorties)],
+            ]}
+            emphasizedLastRow
+          />
+          <Text style={pdfStyles.note}>
+            Coût total comptabilisé des chantiers :{" "}
+            {formatPdfText(formatMoney(report.coutTotal))}
+          </Text>
+        </PdfSection>
+
+        <PdfSection title="Budget et rentabilité">
+          <View style={pdfStyles.metricGrid}>
+            <PdfMetric label="Budget total" value={formatMoney(report.budgetTotal)} />
+            <PdfMetric label="Prix de vente HT" value={formatMoney(report.prixVenteHT)} />
+            <PdfMetric label="Marge estimée" value={formatMoney(report.margeEstimee)} />
+            <PdfMetric
+              label="Taux de marge"
+              value={
+                report.tauxMarge === null
+                  ? "Non calculable"
+                  : `${report.tauxMarge.toFixed(1)} %`
+              }
+            />
+          </View>
+        </PdfSection>
+
+        <PdfSection title="Évolution des flux de trésorerie">
+          <PdfTable
+            columns={[
+              { label: "Date", width: "22%" },
+              { label: "Entrées", width: "26%", align: "right" },
+              { label: "Sorties", width: "26%", align: "right" },
+              { label: "Solde cumulé", width: "26%", align: "right" },
+            ]}
+            rows={report.serie.map((point) => [
+              formatDate(point.date),
+              formatMoney(point.entrees),
+              formatMoney(point.sorties),
+              formatMoney(point.soldeCumule),
+            ])}
+            emptyMessage="Aucun mouvement sur cette période."
+          />
+        </PdfSection>
+        <PdfFooter />
+      </Page>
+
+      <Page size="A4" style={pdfStyles.page}>
+        <PdfHeader
+          report={report}
+          scope={chantierScope}
+          section="Détail des chantiers"
+        />
+        {report.chantiers.length ? (
+          report.chantiers.map((chantier) => (
+            <PdfChantierCard key={chantier.id} chantier={chantier} />
+          ))
         ) : (
-          <Text style={pdfStyles.line}>
-            Détail indisponible. Actualisez le reporting.
+          <Text style={pdfStyles.empty}>
+            Aucun chantier concerné par cette période.
           </Text>
         )}
-        <Text style={pdfStyles.section}>Répartition des sorties</Text>
-        <Text style={pdfStyles.line}>Main-d&apos;œuvre interne: {formatMoney(report.coutMainOeuvre)}</Text>
-        <Text style={pdfStyles.line}>Sous-traitance: {formatMoney(report.coutSousTraitance)}</Text>
-        <Text style={pdfStyles.line}>Matériaux: {formatMoney(report.coutMateriaux)}</Text>
-        <Text style={pdfStyles.line}>Autres dépenses: {formatMoney(report.coutAutres)}</Text>
-        <Text style={pdfStyles.section}>Rentabilité</Text>
-        <Text style={pdfStyles.line}>Prix de vente HT: {formatMoney(report.prixVenteHT)}</Text>
-        <Text style={pdfStyles.line}>
-          Marge estimée: {formatMoney(report.margeEstimee)} (
-          {report.tauxMarge == null ? "-" : `${report.tauxMarge.toFixed(1)} %`})
-        </Text>
-        <Text style={pdfStyles.section}>Chantiers concernés</Text>
-        {report.chantiers.map((chantier) => (
-          <View key={chantier.id} style={pdfStyles.chantier}>
-            <Text style={pdfStyles.chantierTitle}>
-              {chantier.name} - {statusLabel(chantier.status)}
-            </Text>
-            <Text style={pdfStyles.line}>
-              Période: {formatDate(chantier.startDate)} au {chantier.endDate ? formatDate(chantier.endDate) : "en cours"}
-            </Text>
-            <Text style={pdfStyles.line}>
-              Main-d&apos;œuvre {formatMoney(chantier.coutMainOeuvre)} | Sous-traitance {formatMoney(chantier.coutSousTraitance)} | Matériaux {formatMoney(chantier.coutMateriaux)} | Total {formatMoney(chantier.coutTotal)}
-            </Text>
-            <Text style={pdfStyles.line}>
-              Vente HT {formatMoney(chantier.prixVenteHT)} | Marge {formatMoney(chantier.margeEstimee)} | Budget consommé {chantier.budgetConsomme === null ? "-" : `${chantier.budgetConsomme.toFixed(1)} %`}
-            </Text>
-          </View>
-        ))}
+        <PdfFooter />
+      </Page>
+
+      <Page size="A4" style={pdfStyles.page}>
+        <PdfHeader
+          report={report}
+          scope={chantierScope}
+          section="Factures et dépenses à suivre"
+        />
+        <PdfSection title="Factures non encaissées">
+          <PdfTable
+            columns={[
+              { label: "Facture / chantier", width: "31%" },
+              { label: "Statut", width: "25%" },
+              { label: "Émission", width: "14%" },
+              { label: "Échéance", width: "14%" },
+              { label: "Reste dû", width: "16%", align: "right" },
+            ]}
+            rows={report.facturesNonEncaissees.map((facture) => [
+              [
+                facture.numero ? `N° ${facture.numero}` : "Facture",
+                facture.chantier,
+              ].join(" · "),
+              unpaidInvoiceStatusLabel(facture.statut),
+              facture.dateEmission ? formatDate(facture.dateEmission) : "—",
+              facture.dateEcheance ? formatDate(facture.dateEcheance) : "Non définie",
+              formatMoney(facture.montantRestant),
+            ])}
+            emptyMessage="Aucune facture non encaissée."
+          />
+        </PdfSection>
+
+        <PdfSection title="Dépenses restant à payer">
+          <Text style={pdfStyles.subsection}>Sous-traitance par chantier</Text>
+          <PdfTable
+            columns={[
+              { label: "Chantier / fournisseur", width: "34%" },
+              { label: "Description", width: "28%" },
+              { label: "Date", width: "18%" },
+              { label: "Montant", width: "20%", align: "right" },
+            ]}
+            rows={report.depensesAPayer.sousTraitance.map((depense) => [
+              [depense.chantier, depense.fournisseur].join(" · "),
+              depense.description || "—",
+              formatDate(depense.date),
+              formatMoney(depense.montant),
+            ])}
+            emptyMessage="Aucune dépense de sous-traitance à payer."
+          />
+
+          <Text style={pdfStyles.subsection}>Matériaux par fournisseur</Text>
+          <PdfTable
+            columns={[
+              { label: "Fournisseur", width: "55%" },
+              { label: "Nombre de dépenses", width: "25%", align: "right" },
+              { label: "Montant", width: "20%", align: "right" },
+            ]}
+            rows={report.depensesAPayer.materiaux.map((groupe) => [
+              groupe.fournisseur,
+              String(groupe.nombreDepenses),
+              formatMoney(groupe.montant),
+            ])}
+            emptyMessage="Aucune dépense de matériaux à payer."
+          />
+        </PdfSection>
+        <PdfFooter />
       </Page>
     </Document>
   );
 }
 
+function PdfHeader({
+  report,
+  scope,
+  section,
+}: {
+  report: ReportingGlobal;
+  scope: string;
+  section: string;
+}) {
+  return (
+    <View style={pdfStyles.header}>
+      <View style={pdfStyles.brandMark}>
+        <Text style={pdfStyles.brandText}>BTP</Text>
+      </View>
+      <View style={pdfStyles.headerContent}>
+        <Text style={pdfStyles.eyebrow}>BTP MANAGER · REPORTING</Text>
+        <Text style={pdfStyles.title}>{section}</Text>
+        <Text style={pdfStyles.subtitle}>
+          Du {formatDate(report.dateFrom)} au {formatDate(report.dateTo)}
+        </Text>
+        <Text style={pdfStyles.scope}>Périmètre : {scope}</Text>
+      </View>
+    </View>
+  );
+}
+
+function PdfKpi({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: "positive" | "negative";
+}) {
+  return (
+    <View
+      style={[
+        pdfStyles.kpi,
+        tone === "positive" ? pdfStyles.kpiPositive : pdfStyles.kpiNegative,
+      ]}
+    >
+      <Text style={pdfStyles.kpiLabel}>{label}</Text>
+      <Text style={pdfStyles.kpiValue}>{formatPdfText(value)}</Text>
+    </View>
+  );
+}
+
+function PdfMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={pdfStyles.metric}>
+      <Text style={pdfStyles.metricLabel}>{label}</Text>
+      <Text style={pdfStyles.metricValue}>{formatPdfText(value)}</Text>
+    </View>
+  );
+}
+
+function PdfSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={pdfStyles.sectionBlock}>
+      <Text style={pdfStyles.sectionTitle} wrap={false}>
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+type PdfColumn = {
+  label: string;
+  width: string;
+  align?: "left" | "right";
+};
+
+function PdfTable({
+  columns,
+  rows,
+  emptyMessage = "Aucune donnée.",
+  emphasizedLastRow = false,
+}: {
+  columns: PdfColumn[];
+  rows: string[][];
+  emptyMessage?: string;
+  emphasizedLastRow?: boolean;
+}) {
+  return (
+    <View style={pdfStyles.table}>
+      <View style={pdfStyles.tableHeader} wrap={false}>
+        {columns.map((column) => (
+          <Text
+            key={column.label}
+            style={[
+              pdfStyles.tableHeaderCell,
+              { width: column.width, textAlign: column.align ?? "left" },
+            ]}
+          >
+            {column.label}
+          </Text>
+        ))}
+      </View>
+      {rows.length ? (
+        rows.map((row, rowIndex) => (
+          <View
+            key={`${rowIndex}-${row[0]}`}
+            style={[
+              pdfStyles.tableRow,
+              ...(emphasizedLastRow && rowIndex === rows.length - 1
+                ? [pdfStyles.tableTotalRow]
+                : []),
+            ]}
+            wrap={false}
+          >
+            {columns.map((column, columnIndex) => (
+              <Text
+                key={`${column.label}-${columnIndex}`}
+                style={[
+                  pdfStyles.tableCell,
+                  { width: column.width, textAlign: column.align ?? "left" },
+                  ...(emphasizedLastRow && rowIndex === rows.length - 1
+                    ? [pdfStyles.tableTotalCell]
+                    : []),
+                ]}
+              >
+                {formatPdfText(row[columnIndex] ?? "—")}
+              </Text>
+            ))}
+          </View>
+        ))
+      ) : (
+        <Text style={pdfStyles.empty}>{emptyMessage}</Text>
+      )}
+    </View>
+  );
+}
+
+function PdfChantierCard({ chantier }: { chantier: ReportingChantier }) {
+  return (
+    <View style={pdfStyles.chantier} wrap={false}>
+      <View style={pdfStyles.chantierHeader}>
+        <View style={pdfStyles.chantierHeading}>
+          <Text style={pdfStyles.chantierTitle}>{chantier.name}</Text>
+          <Text style={pdfStyles.chantierMeta}>
+            {formatDate(chantier.startDate)} –{" "}
+            {chantier.endDate ? formatDate(chantier.endDate) : "En cours"}
+          </Text>
+        </View>
+        <View
+          style={[
+            pdfStyles.badge,
+            chantier.alerte === "ok"
+              ? pdfStyles.badgeOk
+              : chantier.alerte === "attention"
+                ? pdfStyles.badgeAttention
+                : pdfStyles.badgeCritical,
+          ]}
+        >
+          <Text>
+            {statusLabel(chantier.status)} · {alertLabel(chantier.alerte)}
+          </Text>
+        </View>
+      </View>
+      <View style={pdfStyles.chantierMetrics}>
+        <PdfMetric label="Budget total" value={formatMoney(chantier.budgetTotal)} />
+        <PdfMetric label="Prix de vente HT" value={formatMoney(chantier.prixVenteHT)} />
+        <PdfMetric
+          label="Budget consommé"
+          value={
+            chantier.budgetConsomme === null
+              ? "Non calculable"
+              : `${chantier.budgetConsomme.toFixed(1)} %`
+          }
+        />
+      </View>
+      <View style={pdfStyles.costBreakdown}>
+        <PdfMetric label="Main-d’œuvre" value={formatMoney(chantier.coutMainOeuvre)} />
+        <PdfMetric label="Sous-traitance" value={formatMoney(chantier.coutSousTraitance)} />
+        <PdfMetric label="Matériaux" value={formatMoney(chantier.coutMateriaux)} />
+        <PdfMetric label="Autres" value={formatMoney(chantier.coutAutres)} />
+        <PdfMetric label="Total dépensé" value={formatMoney(chantier.coutTotal)} />
+      </View>
+      <View style={pdfStyles.chantierFooter}>
+        <Text style={pdfStyles.chantierFooterLabel}>Marge estimée</Text>
+        <Text style={pdfStyles.chantierFooterValue}>
+          {formatPdfText(formatMoney(chantier.margeEstimee))}
+          {chantier.tauxMarge === null
+            ? ""
+            : ` · ${chantier.tauxMarge.toFixed(1)} %`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function PdfFooter() {
+  return (
+    <View style={pdfStyles.footer} fixed>
+      <Text>BTP Manager · Rapport financier</Text>
+      <Text
+        render={({ pageNumber, totalPages }) =>
+          `Page ${pageNumber} sur ${totalPages}`
+        }
+      />
+    </View>
+  );
+}
+
 const pdfStyles = StyleSheet.create({
-  page: { padding: 36, color: "#292524", fontSize: 10 },
-  title: { fontSize: 22, marginBottom: 6, fontWeight: 700 },
-  subtitle: { color: "#78716c", marginBottom: 20 },
-  kpis: { flexDirection: "row", gap: 10, marginBottom: 18 },
-  kpi: { backgroundColor: "#f5f5f4", padding: 10, flexGrow: 1 },
-  section: { fontSize: 14, fontWeight: 700, marginTop: 14, marginBottom: 8 },
-  line: { marginBottom: 4 },
-  chantier: { borderBottom: "1 solid #d6d3d1", paddingBottom: 8, marginBottom: 8 },
-  chantierTitle: { fontWeight: 700, marginBottom: 4 },
+  page: {
+    paddingTop: 34,
+    paddingBottom: 52,
+    paddingHorizontal: 36,
+    color: "#292524",
+    fontSize: 9,
+    fontFamily: "Helvetica",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e7e5e4",
+    paddingBottom: 14,
+    marginBottom: 16,
+  },
+  brandMark: {
+    width: 38,
+    height: 38,
+    borderRadius: 8,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 11,
+  },
+  brandText: { color: "#ffffff", fontWeight: 700, fontSize: 11 },
+  headerContent: { flexGrow: 1 },
+  eyebrow: {
+    color: "#c2410c",
+    fontSize: 7,
+    fontWeight: 700,
+    letterSpacing: 1.1,
+    marginBottom: 4,
+  },
+  title: { fontSize: 20, fontWeight: 700, color: "#1c1917" },
+  subtitle: { color: "#57534e", marginTop: 4, fontSize: 9 },
+  scope: { color: "#78716c", fontSize: 8, marginTop: 3 },
+  kpis: { flexDirection: "row", gap: 8, marginBottom: 14 },
+  kpi: {
+    flexGrow: 1,
+    flexBasis: 0,
+    padding: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  kpiPositive: { backgroundColor: "#ecfdf5", borderColor: "#a7f3d0" },
+  kpiNegative: { backgroundColor: "#fff7ed", borderColor: "#fed7aa" },
+  kpiLabel: { color: "#57534e", fontSize: 8, marginBottom: 5 },
+  kpiValue: { color: "#1c1917", fontSize: 13, fontWeight: 700 },
+  sectionBlock: { marginBottom: 12 },
+  sectionTitle: {
+    color: "#1c1917",
+    fontSize: 11,
+    fontWeight: 700,
+    borderLeftWidth: 3,
+    borderLeftColor: "#ea580c",
+    paddingLeft: 7,
+    marginBottom: 6,
+  },
+  subsection: {
+    color: "#44403c",
+    fontSize: 9,
+    fontWeight: 700,
+    marginTop: 8,
+    marginBottom: 5,
+  },
+  table: { width: "100%", marginBottom: 4 },
+  tableHeader: {
+    flexDirection: "row",
+    backgroundColor: "#f5f5f4",
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#d6d3d1",
+  },
+  tableHeaderCell: {
+    paddingVertical: 6,
+    paddingHorizontal: 5,
+    color: "#57534e",
+    fontWeight: 700,
+    fontSize: 7,
+  },
+  tableRow: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e7e5e4",
+  },
+  tableCell: {
+    paddingVertical: 6,
+    paddingHorizontal: 5,
+    color: "#44403c",
+    fontSize: 8,
+  },
+  tableTotalRow: { backgroundColor: "#fff7ed", borderBottomColor: "#fed7aa" },
+  tableTotalCell: { color: "#9a3412", fontWeight: 700 },
+  note: { color: "#78716c", fontSize: 7, marginTop: 2 },
+  metricGrid: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  metric: {
+    width: "48%",
+    backgroundColor: "#fafaf9",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 5,
+    padding: 7,
+    marginBottom: 1,
+  },
+  metricLabel: { color: "#78716c", fontSize: 7, marginBottom: 3 },
+  metricValue: { color: "#292524", fontSize: 9, fontWeight: 700 },
+  empty: {
+    color: "#78716c",
+    fontSize: 8,
+    padding: 8,
+    backgroundColor: "#fafaf9",
+  },
+  chantier: {
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 7,
+    padding: 10,
+    marginBottom: 10,
+    backgroundColor: "#ffffff",
+  },
+  chantierHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 8,
+  },
+  chantierHeading: { flexGrow: 1, paddingRight: 8 },
+  chantierTitle: { fontWeight: 700, fontSize: 11, color: "#1c1917" },
+  chantierMeta: { color: "#78716c", fontSize: 7, marginTop: 3 },
+  badge: { borderRadius: 8, paddingVertical: 4, paddingHorizontal: 6, fontSize: 7 },
+  badgeOk: { backgroundColor: "#dcfce7", color: "#166534" },
+  badgeAttention: { backgroundColor: "#fef3c7", color: "#92400e" },
+  badgeCritical: { backgroundColor: "#fee2e2", color: "#991b1b" },
+  chantierMetrics: { flexDirection: "row", gap: 6, marginBottom: 6 },
+  costBreakdown: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 5,
+    paddingTop: 5,
+    borderTopWidth: 1,
+    borderTopColor: "#f5f5f4",
+  },
+  chantierFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: "#e7e5e4",
+    marginTop: 6,
+    paddingTop: 6,
+  },
+  chantierFooterLabel: { color: "#57534e", fontSize: 8, fontWeight: 700 },
+  chantierFooterValue: { color: "#9a3412", fontSize: 9, fontWeight: 700 },
+  footer: {
+    position: "absolute",
+    bottom: 24,
+    left: 36,
+    right: 36,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: "#e7e5e4",
+    paddingTop: 6,
+    color: "#78716c",
+    fontSize: 7,
+  },
 });
 
 function Kpi({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "positive" | "negative" }) {

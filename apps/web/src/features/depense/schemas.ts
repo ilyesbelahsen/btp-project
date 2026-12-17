@@ -5,7 +5,7 @@ export const CreateDepenseSchema = z.object({
     required_error: "La catégorie est requise",
   }),
   tacheId: z.string().trim().min(1, "La tâche est requise"),
-  fournisseurId: z.string().uuid("Sélectionnez un fournisseur"),
+  fournisseurId: z.string().uuid("Sélectionnez un fournisseur ou un sous-traitant"),
   montant: z
     .string()
     .min(1, "Le montant est requis")

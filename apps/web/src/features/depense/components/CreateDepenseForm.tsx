@@ -45,6 +45,10 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
   const categorie = useWatch({ control, name: "categorie" });
   const fournisseurType: FournisseurType =
     categorie === "MATERIEL" ? "MATERIAUX" : "SOUS_TRAITANCE";
+  const contactLabel =
+    fournisseurType === "MATERIAUX" ? "fournisseur" : "sous-traitant";
+  const contactPluralLabel =
+    fournisseurType === "MATERIAUX" ? "fournisseurs" : "sous-traitants";
   const {
     data: fournisseurs,
     isLoading: fournisseursLoading,
@@ -86,7 +90,7 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
       )}
       {fournisseursError && (
         <p className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-          Impossible de charger les fournisseurs de cette catégorie.
+          Impossible de charger les {contactPluralLabel}.
         </p>
       )}
       {mutation.isError && (
@@ -130,7 +134,7 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="depense-fournisseur" className="text-xs">
-            Fournisseur *
+            {contactLabel === "fournisseur" ? "Fournisseur" : "Sous-traitant"} *
           </Label>
           <Select
             id="depense-fournisseur"
@@ -139,8 +143,8 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
           >
             <option value="">
               {fournisseursLoading
-                ? "Chargement des fournisseurs…"
-                : "Sélectionner un fournisseur"}
+                ? `Chargement des ${contactPluralLabel}…`
+                : `Sélectionner un ${contactLabel}`}
             </option>
             {fournisseurs?.map((fournisseur) => (
               <option key={fournisseur.id} value={fournisseur.id}>
@@ -150,7 +154,7 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
           </Select>
           {noFournisseur && (
             <p className="text-xs text-amber-700">
-              Aucun fournisseur enregistré pour cette catégorie.
+              Aucun {contactLabel} enregistré pour cette catégorie.
             </p>
           )}
           {errors.fournisseurId && (

@@ -23,10 +23,10 @@ function StatutBadge({ suivi }: { suivi: SuiviBudgetaire }) {
     <div className="flex flex-col items-end gap-0.5">
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+          "inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-xs font-medium",
           enDepassement
-            ? "bg-destructive/10 text-destructive"
-            : "bg-emerald-100 text-emerald-700",
+            ? "bg-red-50 text-red-800"
+            : "bg-emerald-50 text-emerald-800",
         )}
       >
         {enDepassement ? (
@@ -36,7 +36,7 @@ function StatutBadge({ suivi }: { suivi: SuiviBudgetaire }) {
         )}
         {enDepassement ? "Dépassement" : "Dans le budget"}
       </span>
-      <span className="text-xs text-muted-foreground">
+      <span className="text-xs text-[#74766E]">
         {formatEur(suivi.coutReel)} / {formatEur(suivi.budget)}
       </span>
     </div>
@@ -47,11 +47,11 @@ function StatutBadge({ suivi }: { suivi: SuiviBudgetaire }) {
 
 function SuiviTacheRow({ suivi }: { suivi: SuiviTache }) {
   return (
-    <tr className="border-b border-stone-100 last:border-0">
-      <td className="py-3 pl-4 pr-4 text-sm font-semibold text-stone-800">
+    <tr className="border-b border-[#DEDED6] last:border-0">
+      <td className="py-3 pl-4 pr-4 text-sm font-semibold text-[#252823]">
         {suivi.libelle}
       </td>
-      <td className="py-2 pr-4 text-sm text-stone-600">
+      <td className="py-2 pr-4 text-sm text-[#41443D]">
         {formatDurationMinutes(suivi.minutesMainOeuvre)}
       </td>
       <td className="py-2 pr-4">
@@ -73,17 +73,17 @@ type SuiviTachesTableProps = {
 export function SuiviTachesTable({ suivis }: SuiviTachesTableProps) {
   if (suivis.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-stone-300 bg-white p-5 text-center text-sm text-stone-500">
+      <p className="rounded-md border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-5 text-center text-sm text-[#74766E]">
         Aucune tâche budgétée pour ce chantier.
       </p>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-md border border-[#DEDED6] bg-[#FFFEFA]">
       <table className="w-full min-w-[420px] border-collapse px-4">
         <thead>
-          <tr className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-500">
+          <tr className="border-b border-[#DEDED6] bg-[#ECEBE5] text-left font-mono text-[9px] uppercase tracking-[0.08em] text-[#74766E]">
             <th className="py-2 pl-4 pr-4 font-medium">Tâche</th>
             <th className="py-2 pr-4 font-medium">Heures validées</th>
             <th className="py-2 pr-4 font-medium">Main d&apos;œuvre</th>

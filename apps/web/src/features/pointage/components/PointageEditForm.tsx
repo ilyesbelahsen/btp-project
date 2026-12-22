@@ -67,9 +67,9 @@ export function PointageEditForm({
     );
 
   return (
-    <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+    <div className="space-y-3 rounded-md border border-[#E8C2AF] bg-[#F5EDE7] p-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">
+        <span className="text-sm font-medium text-[#252823]">
           {pointage.user.lastName.toUpperCase()} {pointage.user.firstName} —{" "}
           {pointage.chantier.name}
         </span>
@@ -83,27 +83,27 @@ export function PointageEditForm({
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-xs text-muted-foreground">
+        <label className="space-y-1 text-xs text-[#74766E]">
           Heure de début
           <Input
             type="datetime-local"
-            className="h-8 text-xs"
+            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-xs focus-visible:ring-[#D86E3B]"
             value={startTime}
             onChange={(event) => setStartTime(event.target.value)}
           />
         </label>
-        <label className="space-y-1 text-xs text-muted-foreground">
+        <label className="space-y-1 text-xs text-[#74766E]">
           Heure de fin
           <Input
             type="datetime-local"
-            className="h-8 text-xs"
+            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-xs focus-visible:ring-[#D86E3B]"
             value={endTime}
             onChange={(event) => setEndTime(event.target.value)}
           />
         </label>
       </div>
       <div className="space-y-1">
-        <span className="text-xs text-muted-foreground">Tâches déclarées</span>
+        <span className="text-xs text-[#74766E]">Tâches déclarées</span>
         <div className="flex flex-wrap gap-1.5">
           {TACHE_TYPES.map((tache) => (
             <button
@@ -111,10 +111,10 @@ export function PointageEditForm({
               type="button"
               onClick={() => toggleTache(tache)}
               className={cn(
-                "rounded px-2 py-0.5 text-xs transition-colors",
+                "rounded-[4px] px-2.5 py-1.5 text-xs transition-colors",
                 taches.includes(tache)
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80",
+                  ? "bg-[#D86E3B] font-semibold text-[#FFFEFA]"
+                  : "bg-[#EAE9E3] text-[#41443D] hover:bg-[#DEDED6]",
               )}
             >
               {tache}
@@ -126,14 +126,14 @@ export function PointageEditForm({
         <Button
           variant="outline"
           size="sm"
-          className="h-7 px-3 text-xs"
+          className="h-10 rounded-[4px] px-3 text-xs"
           onClick={onCancel}
         >
           Annuler
         </Button>
         <Button
           size="sm"
-          className="h-7 px-3 text-xs"
+          className="h-10 rounded-[4px] bg-[#D86E3B] px-3 text-xs text-[#FFFEFA] hover:bg-[#252823]"
           disabled={mutation.isPending}
           onClick={save}
         >

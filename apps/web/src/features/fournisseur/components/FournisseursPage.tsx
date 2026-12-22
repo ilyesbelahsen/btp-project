@@ -6,6 +6,7 @@ import { Building2, Plus, Search, Wrench } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EntityDialog } from "@/components/shared/EntityDialog";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { FournisseurCard } from "@/features/fournisseur/components/FournisseurCard";
 import { useFournisseurs } from "@/features/fournisseur/hooks/useFournisseurs";
 import { useAuthStore } from "@/stores/auth.store";
@@ -22,7 +23,7 @@ const CreateFournisseurForm = dynamic(
     ),
   {
     loading: () => (
-      <p role="status" className="text-sm text-stone-500">
+      <p role="status" className="text-sm text-[#74766E]">
         Chargement du formulaire…
       </p>
     ),
@@ -36,7 +37,7 @@ const FournisseurDetailPage = dynamic(
     ),
   {
     loading: () => (
-      <p role="status" className="text-sm text-stone-500">
+      <p role="status" className="text-sm text-[#74766E]">
         Chargement de la fiche…
       </p>
     ),
@@ -70,29 +71,29 @@ export function FournisseursPage() {
   );
 
   return (
-    <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
-        <header className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
-              Répertoire de l&apos;entreprise
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-stone-950">
-              Contacts
-            </h1>
-            <p className="mt-1.5 text-sm text-stone-500">
-              {totalContacts
-                ? `${totalContacts} contact${totalContacts === 1 ? "" : "s"}`
-                : "Fournisseurs et sous-traitants de l'entreprise"}
-            </p>
-          </div>
-          {canCreate && (
-            <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-              <Plus className="size-4" />
-              Nouveau contact
-            </Button>
-          )}
-        </header>
+    <div className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto max-w-6xl space-y-7">
+        <PageHeader
+          eyebrow="Répertoire de l'entreprise"
+          title="Contacts"
+          description={
+            totalContacts
+              ? `${totalContacts} contact${totalContacts === 1 ? "" : "s"}`
+              : "Fournisseurs et sous-traitants de l'entreprise"
+          }
+          action={
+            canCreate ? (
+              <Button
+                size="sm"
+                className="h-11 rounded-[4px] bg-[#D86E3B] px-4 font-semibold text-[#FFFEFA] hover:bg-[#252823] focus-visible:ring-2 focus-visible:ring-[#D86E3B] focus-visible:ring-offset-2"
+                onClick={() => setIsCreateOpen(true)}
+              >
+                <Plus className="size-4" />
+                Nouveau contact
+              </Button>
+            ) : undefined
+          }
+        />
 
         <div className="relative max-w-md">
           <label htmlFor="contact-fonction-search" className="sr-only">
@@ -101,7 +102,7 @@ export function FournisseursPage() {
           <div className="relative">
             <Search
               aria-hidden="true"
-              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400"
+              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#74766E]"
             />
             <Input
               id="contact-fonction-search"
@@ -109,12 +110,12 @@ export function FournisseursPage() {
               value={fonctionQuery}
               onChange={(event) => setFonctionQuery(event.target.value)}
               placeholder="Rechercher par fonction…"
-              className="h-10 border-stone-200 bg-white pl-9 shadow-sm"
+              className="h-11 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] pl-9 shadow-none focus-visible:ring-[#D86E3B]"
             />
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <FournisseurSection
             title="Fournisseurs de matériaux"
             type="MATERIAUX"
@@ -142,6 +143,7 @@ export function FournisseursPage() {
           title="Nouveau contact"
           description="Fournisseur ou sous-traitant"
           size="md"
+          tone="paper"
           onClose={() => setIsCreateOpen(false)}
         >
           <CreateFournisseurForm
@@ -155,9 +157,14 @@ export function FournisseursPage() {
           title="Fiche contact"
           description={selectedContact.name}
           size="lg"
+          tone="paper"
           onClose={() => setSelectedContactId(null)}
         >
-          <FournisseurDetailPage id={selectedContact.id} inDialog />
+          <FournisseurDetailPage
+            id={selectedContact.id}
+            inDialog
+            onDeleted={() => setSelectedContactId(null)}
+          />
         </EntityDialog>
       )}
     </div>
@@ -186,32 +193,32 @@ function FournisseurSection({
   return (
     <section
       aria-labelledby={`fournisseurs-${type.toLowerCase()}`}
-      className="rounded-lg border border-stone-200 bg-stone-100/70 p-4 sm:p-5"
+      className="rounded-lg border border-[#DEDED6] bg-[#ECEBE5] p-4 sm:p-5"
     >
-      <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
+      <div className="mb-4 flex items-center justify-between border-b border-[#DEDED6] pb-3">
         <h2
           id={`fournisseurs-${type.toLowerCase()}`}
-          className="flex items-center gap-2 text-sm font-semibold text-stone-900"
+          className="flex items-center gap-2 text-sm font-semibold text-[#252823]"
         >
           {icon}
           {title}
         </h2>
         {!isLoading && !isError && (
-          <span className="text-xs text-stone-500">
+          <span className="font-mono text-[10px] text-[#74766E]">
             {fournisseurs.length} contact{fournisseurs.length === 1 ? "" : "s"}
           </span>
         )}
       </div>
       {isLoading ? (
-        <p className="rounded-lg bg-white p-4 text-sm text-stone-500">
+        <p className="rounded-md border border-[#DEDED6] bg-[#FFFEFA] p-4 text-sm text-[#74766E]">
           Chargement des contacts…
         </p>
       ) : isError ? (
-        <p className="rounded-lg bg-white p-4 text-sm text-red-700">
+        <p className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           Erreur lors du chargement de cette catégorie.
         </p>
       ) : fournisseurs.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-500">
+        <p className="rounded-md border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-6 text-center text-sm text-[#74766E]">
           {hasFonctionFilter
             ? "Aucun contact ne correspond à cette fonction."
             : "Aucun contact dans cette catégorie."}

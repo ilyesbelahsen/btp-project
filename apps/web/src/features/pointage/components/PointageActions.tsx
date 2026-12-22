@@ -41,7 +41,7 @@ export function PointageActions({
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 px-2 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+          className="h-9 gap-1.5 rounded-[4px] px-2 text-xs text-[#D86E3B] hover:bg-[#F5EDE7] hover:text-[#252823]"
           disabled={validation.isPending}
           onClick={() => validation.mutate(pointage.id)}
         >
@@ -53,7 +53,7 @@ export function PointageActions({
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800"
+          className="h-9 gap-1.5 rounded-[4px] px-2 text-xs text-red-700 hover:bg-red-50 hover:text-red-800"
           onClick={onToggleReject}
         >
           <XCircle className="h-3.5 w-3.5" />
@@ -64,7 +64,7 @@ export function PointageActions({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
+          className="h-9 w-9 rounded-[4px] text-[#74766E] hover:bg-[#EAE9E3] hover:text-[#252823]"
           onClick={onEdit}
         >
           <Pencil className="h-3.5 w-3.5" />

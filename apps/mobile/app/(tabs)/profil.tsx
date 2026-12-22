@@ -11,8 +11,8 @@ export default function ProfilScreen() {
   const logoutMutation = useLogout();
 
   return (
-    <View className="flex-1 bg-gray-100 p-6 justify-between">
-      <View className="bg-white rounded-2xl p-8 items-center shadow-sm">
+    <View className="flex-1 bg-paper p-5 justify-between">
+      <View className="bg-surface rounded-lg border border-gray-200 p-6 items-center">
         <View className="w-20 h-20 rounded-full bg-primary-light justify-center items-center mb-4">
           <User size={40} color={COLORS.primary} />
         </View>
@@ -21,21 +21,28 @@ export default function ProfilScreen() {
           {user?.firstName} {user?.lastName}
         </Text>
 
-        <Text className="text-sm text-gray-400 mb-4">{user?.email}</Text>
+        <Text className="text-sm text-gray-600 mb-4">{user?.email}</Text>
 
         {user?.role ? (
-          <Badge label={user.role} color={COLORS.primary} backgroundColor={COLORS.primaryLight} />
+          <Badge
+            label={user.role}
+            color={COLORS.primary}
+            backgroundColor={COLORS.primaryLight}
+          />
         ) : null}
       </View>
 
       <Button
         label="Se déconnecter"
-        variant="danger"
+        variant="ghost"
         icon={
           logoutMutation.isPending ? (
-            <ActivityIndicator color="#fff" style={{ marginRight: 6 }} />
+            <ActivityIndicator
+              color={COLORS.body}
+              style={{ marginRight: 6 }}
+            />
           ) : (
-            <LogOut size={18} color="#fff" style={{ marginRight: 6 }} />
+            <LogOut size={18} color={COLORS.body} style={{ marginRight: 6 }} />
           )
         }
         onPress={() => logoutMutation.mutate()}

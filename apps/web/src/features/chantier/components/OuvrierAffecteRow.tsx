@@ -17,7 +17,7 @@ export function OuvrierAffecteRow({
   const mutation = useRemoveOuvrier(chantierId);
   if (confirm)
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 p-3">
         <p className="text-sm text-red-700">
           Retirer{" "}
           <strong>
@@ -45,17 +45,17 @@ export function OuvrierAffecteRow({
       </div>
     );
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white p-3 shadow-sm">
+    <div className="flex items-center justify-between gap-3 rounded-md border border-[#DEDED6] bg-[#FFFEFA] p-3">
       <div className="flex flex-col">
-        <span className="text-sm font-semibold text-stone-900">
+        <span className="text-sm font-semibold text-[#252823]">
           {ouvrier.firstName} {ouvrier.lastName}
         </span>
-        <span className="text-xs text-stone-500">{ouvrier.email}</span>
+        <span className="text-xs text-[#74766E]">{ouvrier.email}</span>
       </div>
       <Button
         variant="ghost"
         size="sm"
-        className="h-8 gap-1.5 text-xs text-stone-500 hover:bg-red-50 hover:text-red-700"
+        className="h-9 gap-1.5 rounded-[4px] text-xs text-[#74766E] hover:bg-red-50 hover:text-red-700"
         onClick={() => setConfirm(true)}
       >
         <UserMinus className="h-3.5 w-3.5" />

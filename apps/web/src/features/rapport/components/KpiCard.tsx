@@ -17,29 +17,28 @@ export function KpiCard({
   subtitle,
 }: KpiCardProps) {
   return (
-    <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgb(28_25_23/0.04)] transition-shadow hover:shadow-md">
-      <div className="flex min-h-[116px] flex-col justify-between gap-4">
+    <div className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4">
+      <div className="flex min-h-[124px] flex-col justify-between gap-5">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <p className="font-mono text-[9px] font-semibold uppercase leading-4 tracking-[0.1em] text-[#74766E]">
             {label}
           </p>
-          <div className="rounded-md bg-orange-50 p-2 text-orange-700">
+          <div className="rounded-md bg-[#F5EDE7] p-2 text-[#D86E3B]">
             {icon}
           </div>
         </div>
         <div className="space-y-1">
           <p
             className={cn(
-              "break-words text-xl font-semibold tracking-tight tabular-nums sm:text-2xl",
+              "break-words text-[1.65rem] font-semibold leading-tight tracking-[-0.045em] tabular-nums text-[#252823] sm:text-[1.75rem]",
               trend === "positive" && "text-emerald-700",
               trend === "negative" && "text-red-700",
-              trend === "neutral" && "text-stone-950",
             )}
           >
             {value}
           </p>
           {subtitle ? (
-            <p className="text-xs text-stone-500">{subtitle}</p>
+            <p className="text-xs leading-5 text-[#74766E]">{subtitle}</p>
           ) : null}
         </div>
       </div>
@@ -49,15 +48,15 @@ export function KpiCard({
 
 export function KpiCardSkeleton() {
   return (
-    <div className="animate-pulse rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-      <div className="flex min-h-[116px] flex-col justify-between">
+    <div className="animate-pulse rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4">
+      <div className="flex min-h-[124px] flex-col justify-between">
         <div className="flex items-start justify-between">
-          <div className="h-3 w-24 rounded bg-stone-200" />
-          <div className="size-9 rounded-md bg-stone-200" />
+          <div className="h-3 w-24 rounded bg-[#EAE9E3]" />
+          <div className="size-9 rounded-md bg-[#EAE9E3]" />
         </div>
         <div className="space-y-2 flex-1">
-          <div className="h-7 w-36 rounded bg-stone-200" />
-          <div className="h-3 w-28 rounded bg-stone-200" />
+          <div className="h-7 w-36 rounded bg-[#EAE9E3]" />
+          <div className="h-3 w-28 rounded bg-[#EAE9E3]" />
         </div>
       </div>
     </div>

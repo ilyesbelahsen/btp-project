@@ -3,6 +3,7 @@ import { Clock, BarChart2, Calendar } from "lucide-react-native";
 import type { PointageStats } from "@/src/types/pointage.type";
 import { LoadingSpinner } from "@/src/components/ui/LoadingSpinner";
 import { formatDuration } from "@/src/utils/date.utils";
+import { COLORS } from "@/src/constants/theme";
 
 type HistoriqueStatsProps = {
   stats: PointageStats | undefined;
@@ -26,9 +27,9 @@ export function HistoriqueStats({ stats, isLoading }: HistoriqueStatsProps) {
     : "—";
 
   return (
-    <View className="flex-row items-center justify-around py-3.5 px-2 bg-white border-b border-gray-100">
-      <View className="items-center gap-1">
-        <Clock size={14} color="#2563eb" />
+    <View className="flex-row items-center justify-around py-3.5 px-2 bg-surface border-b border-gray-200">
+      <View className="items-center gap-1.5">
+        <Clock size={14} color={COLORS.muted} />
         <Text className="text-sm font-bold text-gray-900">
           {stats ? formatDuration(stats.totalHeures) : "—"}
         </Text>
@@ -37,8 +38,8 @@ export function HistoriqueStats({ stats, isLoading }: HistoriqueStatsProps) {
 
       <View className="w-px h-8 bg-gray-200" />
 
-      <View className="items-center gap-1">
-        <BarChart2 size={14} color="#16a34a" />
+      <View className="items-center gap-1.5">
+        <BarChart2 size={14} color={COLORS.muted} />
         <Text className="text-sm font-bold text-gray-900">
           {stats?.totalJours ?? "—"}
         </Text>
@@ -47,8 +48,8 @@ export function HistoriqueStats({ stats, isLoading }: HistoriqueStatsProps) {
 
       <View className="w-px h-8 bg-gray-200" />
 
-      <View className="items-center gap-1">
-        <Calendar size={14} color="#f59e0b" />
+      <View className="items-center gap-1.5">
+        <Calendar size={14} color={COLORS.muted} />
         <Text className="text-sm font-bold text-gray-900">
           {dernierPointageLabel}
         </Text>

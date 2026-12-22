@@ -10,6 +10,7 @@ import {
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
 import type { Ouvrier } from "@/features/ouvriers/types";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { OuvrierAffecteRow } from "@/features/chantier/components/OuvrierAffecteRow";
 import { OuvrierDisponibleRow } from "@/features/chantier/components/OuvrierDisponibleRow";
 
@@ -33,28 +34,26 @@ export function AffectationOuvriersPage({ chantierId }: Props) {
   const isLoading = loadingAffectes || loadingTous;
 
   return (
-    <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        {/* Header */}
-        <div className="mb-7 flex items-center gap-3 border-b border-stone-200 pb-5">
-          <Link href="/dashboard/chantiers">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-              Organisation du chantier
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-stone-950">
-              Affectation des ouvriers
-            </h1>
-            <p className="text-sm text-stone-500">{chantierName}</p>
-          </div>
+    <div className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto max-w-[1160px]">
+        <div className="mb-8">
+          <PageHeader
+            eyebrow="Organisation du chantier"
+            title="Affectation des ouvriers"
+            description={chantierName}
+            leading={
+              <Link href="/dashboard/chantiers">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 rounded-[4px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#D86E3B]"
+                  aria-label="Retour aux chantiers"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              </Link>
+            }
+          />
         </div>
 
         {isLoading && (
@@ -62,7 +61,7 @@ export function AffectationOuvriersPage({ chantierId }: Props) {
             {[...Array(4)].map((_, i) => (
               <div
                 key={i}
-                className="h-16 animate-pulse rounded-lg border border-stone-200 bg-white"
+                className="h-16 animate-pulse rounded-lg border border-[#DEDED6] bg-[#FFFEFA]"
               />
             ))}
           </div>
@@ -71,13 +70,13 @@ export function AffectationOuvriersPage({ chantierId }: Props) {
         {!isLoading && (
           <div className="grid gap-5 lg:grid-cols-2">
             {/* Ouvriers affectés */}
-            <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
+            <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between border-b border-[#DEDED6] pb-3">
                 <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-orange-700" />
-                  <h2 className="text-sm font-semibold text-stone-900">
+                  <Users className="h-4 w-4 text-[#D86E3B]" />
+                  <h2 className="text-base font-medium tracking-[-0.025em] text-[#252823]">
                     Ouvriers affectés{" "}
-                    <span className="font-normal text-stone-500">
+                    <span className="font-normal text-[#74766E]">
                       ({ouvriersAffectes?.length ?? 0})
                     </span>
                   </h2>
@@ -85,7 +84,7 @@ export function AffectationOuvriersPage({ chantierId }: Props) {
               </div>
 
               {ouvriersAffectes?.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 p-8 text-center text-sm text-stone-500">
+                <p className="rounded-lg border border-dashed border-[#DEDED6] bg-[#F6F5F1] p-8 text-center text-sm text-[#74766E]">
                   Aucun ouvrier affecté à ce chantier.
                 </p>
               ) : (
@@ -103,11 +102,11 @@ export function AffectationOuvriersPage({ chantierId }: Props) {
 
             {/* Ouvriers disponibles */}
             {disponibles.length > 0 && (
-              <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-3">
+              <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+                <div className="mb-4 flex items-center justify-between border-b border-[#DEDED6] pb-3">
                   <div className="flex items-center gap-2">
-                    <UserPlus className="h-4 w-4 text-orange-700" />
-                    <h2 className="text-sm font-semibold text-stone-900">
+                    <UserPlus className="h-4 w-4 text-[#D86E3B]" />
+                    <h2 className="text-base font-medium tracking-[-0.025em] text-[#252823]">
                       Ouvriers disponibles ({disponibles.length})
                     </h2>
                   </div>
@@ -125,7 +124,7 @@ export function AffectationOuvriersPage({ chantierId }: Props) {
             )}
 
             {tousLesOuvriers?.length === 0 && (
-              <p className="rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-500 lg:col-span-2">
+              <p className="rounded-lg border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-8 text-center text-sm text-[#74766E] lg:col-span-2">
                 Aucun ouvrier enregistré dans l&apos;entreprise.
               </p>
             )}

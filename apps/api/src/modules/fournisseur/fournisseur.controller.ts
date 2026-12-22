@@ -2,8 +2,10 @@ import {
   Body,
   BadRequestException,
   Controller,
+  Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UploadedFile,
@@ -25,6 +27,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateFournisseurDto } from './dto/create-fournisseur.dto';
 import { FournisseurDocumentDto } from './dto/fournisseur-document.dto';
 import { FournisseurTypeQueryDto } from './dto/fournisseur-type-query.dto';
+import { UpdateFournisseurDto } from './dto/update-fournisseur.dto';
+import { UpdateFournisseurDocumentDto } from './dto/update-fournisseur-document.dto';
 import { FournisseurService } from './fournisseur.service';
 
 @ApiTags('fournisseurs')
@@ -61,6 +65,24 @@ export class FournisseurController {
     return this.fournisseurService.create(user.companyId, dto);
   }
 
+  @Patch(':id')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Modifie les coordonnées d un fournisseur' })
+  update(
+    @Param('id') id: string,
+    @CurrentUser() user: { companyId: string },
+    @Body() dto: UpdateFournisseurDto,
+  ) {
+    return this.fournisseurService.update(id, user.companyId, dto);
+  }
+
+  @Delete(':id')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Supprime un fournisseur sans dépense associée' })
+  delete(@Param('id') id: string, @CurrentUser() user: { companyId: string }) {
+    return this.fournisseurService.delete(id, user.companyId);
+  }
+
   @Post(':id/documents')
   @Roles('ADMIN', 'PATRON')
   @UseInterceptors(
@@ -86,7 +108,11 @@ export class FournisseurController {
     schema: {
       type: 'object',
       properties: {
-        type: { type: 'string', enum: ['URSSAF', 'ASSURANCE_CIVILE'] },
+        type: {
+          type: 'string',
+          enum: ['URSSAF', 'ASSURANCE_CIVILE', 'AUTRE'],
+        },
+        customType: { type: 'string', maxLength: 100 },
         file: { type: 'string', format: 'binary' },
       },
       required: ['type', 'file'],
@@ -107,6 +133,75 @@ export class FournisseurController {
       user.companyId,
       dto.type,
       file,
+      dto.customType,
+    );
+  }
+
+  @Patch(':id/documents/:documentId')
+  @Roles('ADMIN', 'PATRON')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+        if (!allowedTypes.includes(file.mimetype)) {
+          callback(
+            new BadRequestException(
+              'Seuls les documents PDF, JPG et PNG sont acceptés',
+            ),
+            false,
+          );
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        type: {
+          type: 'string',
+          enum: ['URSSAF', 'ASSURANCE_CIVILE', 'AUTRE'],
+        },
+        customType: { type: 'string', maxLength: 100 },
+        file: { type: 'string', format: 'binary' },
+      },
+      required: ['type'],
+    },
+  })
+  @ApiOperation({ summary: 'Modifie un justificatif de sous-traitant' })
+  updateDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: { companyId: string },
+    @Body() dto: UpdateFournisseurDocumentDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.fournisseurService.updateDocument(
+      id,
+      documentId,
+      user.companyId,
+      dto.type,
+      dto.customType,
+      file,
+    );
+  }
+
+  @Delete(':id/documents/:documentId')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Supprime un justificatif de sous-traitant' })
+  deleteDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: { companyId: string },
+  ) {
+    return this.fournisseurService.deleteDocument(
+      id,
+      documentId,
+      user.companyId,
     );
   }
 }

@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 export function TempPasswordBanner({
   ouvrier,
   onContinue,
+  inDialog = false,
 }: {
   ouvrier: CreatedOuvrier;
   onContinue: () => void;
+  inDialog?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -21,7 +23,11 @@ export function TempPasswordBanner({
   }
 
   return (
-    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 shadow-sm sm:p-6">
+    <div
+      className={`rounded-lg border border-emerald-200 bg-emerald-50 p-5 sm:p-6 ${
+        inDialog ? "" : "shadow-sm"
+      }`}
+    >
       <div className="mb-4 flex items-center gap-2 text-emerald-700">
         <KeyRound className="h-5 w-5" />
         <h2 className="text-base font-semibold leading-snug">
@@ -34,7 +40,7 @@ export function TempPasswordBanner({
         </strong>{" "}
         — {ouvrier.email}
       </p>
-      <div className="mt-4 flex items-center gap-3 rounded-lg border border-emerald-200 bg-white px-4 py-3">
+      <div className="mt-4 flex items-center gap-3 rounded-md border border-emerald-200 bg-[#FFFEFA] px-4 py-3">
         <code className="flex-1 font-mono text-sm font-semibold tracking-widest">
           {ouvrier.tempPassword}
         </code>

@@ -35,15 +35,20 @@ export function LoginForm() {
         control={control}
         name="email"
         render={({ field: { onChange, value } }) => (
-          <Input
-            placeholder="Email"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            onChangeText={onChange}
-            value={value}
-            error={errors.email?.message}
-            accessibilityLabel="Adresse email"
-          />
+          <View>
+            <Text className="text-sm font-medium text-gray-800 mb-1">
+              Adresse email
+            </Text>
+            <Input
+              placeholder="Email"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              onChangeText={onChange}
+              value={value}
+              error={errors.email?.message}
+              accessibilityLabel="Adresse email"
+            />
+          </View>
         )}
       />
 
@@ -51,14 +56,19 @@ export function LoginForm() {
         control={control}
         name="password"
         render={({ field: { onChange, value } }) => (
-          <Input
-            placeholder="Mot de passe"
-            secureTextEntry
-            onChangeText={onChange}
-            value={value}
-            error={errors.password?.message}
-            accessibilityLabel="Mot de passe"
-          />
+          <View>
+            <Text className="text-sm font-medium text-gray-800 mb-1">
+              Mot de passe
+            </Text>
+            <Input
+              placeholder="Mot de passe"
+              secureTextEntry
+              onChangeText={onChange}
+              value={value}
+              error={errors.password?.message}
+              accessibilityLabel="Mot de passe"
+            />
+          </View>
         )}
       />
 

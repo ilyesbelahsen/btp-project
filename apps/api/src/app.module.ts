@@ -17,6 +17,7 @@ import { PaieModule } from './modules/paie/paie.module';
 import { ZoneModule } from './modules/zone/zone.module';
 import { FacturationModule } from './modules/facturation/facturation.module';
 import { FournisseurModule } from './modules/fournisseur/fournisseur.module';
+import { DocumentImportModule } from './modules/document-import/document-import.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { FournisseurModule } from './modules/fournisseur/fournisseur.module';
     ZoneModule,
     FacturationModule,
     FournisseurModule,
+    DocumentImportModule,
   ],
   controllers: [AppController],
   providers: [AppService],

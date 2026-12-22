@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
 import {
   useCreateIndemnite,
@@ -16,6 +17,8 @@ import {
 } from "@/features/paie/indemnites.hooks";
 
 const today = new Date().toISOString().slice(0, 10);
+const controlClassName =
+  "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] focus-visible:ring-[#D86E3B]";
 
 export function IndemnitesPage() {
   const { data: indemnites, isLoading: loadingIndemnites } = useIndemnites();
@@ -154,42 +157,37 @@ export function IndemnitesPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-6 sm:px-6 lg:px-8">
+    <main className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="border-b border-stone-200 pb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-            Paramétrage paie
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold text-stone-950">
-            Indemnités
-          </h1>
-          <p className="mt-1 text-sm text-stone-500">
-            Gérez le catalogue puis affectez plusieurs indemnités aux ouvriers
-            sur une période.
-          </p>
-        </header>
+        <PageHeader
+          eyebrow="Paramétrage paie"
+          title="Indemnités"
+          description="Gérez le catalogue puis affectez plusieurs indemnités aux ouvriers sur une période."
+        />
 
-        <details className="group rounded-lg border border-stone-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-stone-800">
+        <details className="group rounded-lg border border-[#DEDED6] bg-[#FFFEFA]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm font-semibold text-[#252823] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D86E3B]">
             Catalogue des indemnités
             <ChevronDown
               aria-hidden="true"
-              className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180"
+              className="size-4 shrink-0 text-[#74766E] transition-transform group-open:rotate-180 motion-reduce:transition-none"
             />
           </summary>
           <div className="space-y-5 px-4 pb-4">
             <div className="grid gap-3 md:grid-cols-[1.2fr_0.7fr_1.5fr_auto] md:items-end">
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Libellé
                 <Input
+                  className={controlClassName}
                   value={libelle}
                   onChange={(event) => setLibelle(event.target.value)}
                   placeholder="Panier repas"
                 />
               </label>
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Montant
                 <Input
+                  className={controlClassName}
                   type="number"
                   min="0"
                   step="0.01"
@@ -198,24 +196,26 @@ export function IndemnitesPage() {
                   placeholder="12,50"
                 />
               </label>
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Règle de calcul
                 <Input
+                  className={controlClassName}
                   value={regle}
                   onChange={(event) => setRegle(event.target.value)}
                   placeholder="Selon convention collective"
                 />
               </label>
               <Button
+                className="h-11 rounded-[4px] bg-[#D86E3B] font-semibold text-[#FFFEFA] hover:bg-[#252823]"
                 onClick={addIndemnite}
                 disabled={createIndemnite.isPending}
               >
                 Ajouter
               </Button>
             </div>
-            <div className="divide-y divide-stone-100 rounded-md border border-stone-200">
+            <div className="divide-y divide-[#DEDED6] rounded-md border border-[#DEDED6]">
               {loadingIndemnites && (
-                <p className="p-4 text-sm text-stone-500">Chargement…</p>
+                <p className="p-4 text-sm text-[#74766E]">Chargement…</p>
               )}
               {indemnites?.map((indemnite) => (
                 <div
@@ -225,6 +225,7 @@ export function IndemnitesPage() {
                   {editingId === indemnite.id ? (
                     <div className="grid w-full gap-2 md:grid-cols-[1.2fr_0.7fr_1.5fr_auto] md:items-end">
                       <Input
+                        className={controlClassName}
                         value={editingLibelle}
                         onChange={(event) =>
                           setEditingLibelle(event.target.value)
@@ -232,6 +233,7 @@ export function IndemnitesPage() {
                         aria-label="Libellé de l'indemnité"
                       />
                       <Input
+                        className={controlClassName}
                         type="number"
                         min="0"
                         step="0.01"
@@ -242,6 +244,7 @@ export function IndemnitesPage() {
                         aria-label="Montant de l'indemnité"
                       />
                       <Input
+                        className={controlClassName}
                         value={editingRegle}
                         onChange={(event) =>
                           setEditingRegle(event.target.value)
@@ -251,6 +254,7 @@ export function IndemnitesPage() {
                       <div className="flex gap-1">
                         <Button
                           size="icon"
+                          className="rounded-[4px]"
                           title="Enregistrer la modification"
                           onClick={saveEditing}
                           disabled={updateIndemnite.isPending}
@@ -260,6 +264,7 @@ export function IndemnitesPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="rounded-[4px] text-[#74766E] hover:bg-[#EAE9E3] hover:text-[#252823]"
                           title="Annuler la modification"
                           onClick={cancelEditing}
                         >
@@ -270,10 +275,10 @@ export function IndemnitesPage() {
                   ) : (
                     <>
                       <div>
-                        <p className="font-medium text-stone-900">
+                        <p className="font-medium text-[#252823]">
                           {indemnite.libelle}
                         </p>
-                        <p className="text-xs text-stone-500">
+                        <p className="text-xs text-[#74766E]">
                           {indemnite.montant !== null
                             ? `${indemnite.montant.toFixed(2)} €`
                             : indemnite.regle}
@@ -283,6 +288,7 @@ export function IndemnitesPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="rounded-[4px] text-[#74766E] hover:bg-[#EAE9E3] hover:text-[#252823]"
                           title="Modifier l'indemnité"
                           onClick={() => startEditing(indemnite.id)}
                         >
@@ -291,6 +297,7 @@ export function IndemnitesPage() {
                         <Button
                           size="sm"
                           variant="outline"
+                          className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
                           disabled={updateIndemnite.isPending}
                           onClick={() =>
                             updateIndemnite.mutate({
@@ -310,20 +317,20 @@ export function IndemnitesPage() {
           </div>
         </details>
 
-        <details className="group rounded-lg border border-stone-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-stone-800">
+        <details className="group rounded-lg border border-[#DEDED6] bg-[#FFFEFA]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm font-semibold text-[#252823] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D86E3B]">
             Affecter une indemnité
             <ChevronDown
               aria-hidden="true"
-              className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180"
+              className="size-4 shrink-0 text-[#74766E] transition-transform group-open:rotate-180 motion-reduce:transition-none"
             />
           </summary>
           <div className="px-4 pb-4">
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Ouvrier
                 <select
-                  className="mt-1 h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm"
+                  className={`mt-1 w-full px-3 text-sm ${controlClassName}`}
                   value={userId}
                   onChange={(event) => setUserId(event.target.value)}
                 >
@@ -335,10 +342,10 @@ export function IndemnitesPage() {
                   ))}
                 </select>
               </label>
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Indemnité
                 <select
-                  className="mt-1 h-9 w-full rounded-md border border-stone-200 bg-white px-2 text-sm"
+                  className={`mt-1 w-full px-3 text-sm ${controlClassName}`}
                   value={indemniteId}
                   onChange={(event) => setIndemniteId(event.target.value)}
                 >
@@ -352,25 +359,28 @@ export function IndemnitesPage() {
                     ))}
                 </select>
               </label>
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Du
                 <Input
+                  className={controlClassName}
                   type="date"
                   value={dateFrom}
                   onChange={(event) => setDateFrom(event.target.value)}
                 />
               </label>
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Au
                 <Input
+                  className={controlClassName}
                   type="date"
                   value={dateTo}
                   onChange={(event) => setDateTo(event.target.value)}
                 />
               </label>
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#41443D]">
                 Quantité
                 <Input
+                  className={controlClassName}
                   type="number"
                   min="1"
                   step="1"
@@ -378,9 +388,10 @@ export function IndemnitesPage() {
                   onChange={(event) => setQuantite(event.target.value)}
                 />
               </label>
-              <label className="text-xs font-medium text-stone-600 lg:col-span-2">
+              <label className="text-xs font-medium text-[#41443D] lg:col-span-2">
                 Note
                 <Input
+                  className={controlClassName}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="Motif ou précision"
@@ -388,6 +399,7 @@ export function IndemnitesPage() {
               </label>
               <div className="flex items-end">
                 <Button
+                  className="h-11 rounded-[4px] bg-[#D86E3B] font-semibold text-[#FFFEFA] hover:bg-[#252823]"
                   onClick={addAffectation}
                   disabled={createAffectation.isPending}
                 >
@@ -398,9 +410,9 @@ export function IndemnitesPage() {
           </div>
         </details>
 
-        <section className="overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-sm">
+        <section className="overflow-x-auto rounded-lg border border-[#DEDED6] bg-[#FFFEFA]">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-stone-100 text-left text-xs uppercase tracking-wider text-stone-500">
+            <thead className="bg-[#ECEBE5] text-left font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#41443D]">
               <tr>
                 <th className="p-3">Ouvrier</th>
                 <th className="p-3">Indemnité</th>
@@ -413,7 +425,7 @@ export function IndemnitesPage() {
             <tbody>
               {loadingAffectations && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-stone-500">
+                  <td colSpan={6} className="p-4 text-center text-sm text-[#74766E]">
                     Chargement…
                   </td>
                 </tr>
@@ -422,15 +434,16 @@ export function IndemnitesPage() {
                 editingAffectationId === affectation.id ? (
                   <tr
                     key={affectation.id}
-                    className="border-t border-stone-100"
+                    className="border-t border-[#DEDED6]"
                   >
-                    <td className="p-3 font-medium">
+                    <td className="p-3 font-medium text-[#252823]">
                       {affectation.user.lastName} {affectation.user.firstName}
                     </td>
-                    <td className="p-3">{affectation.indemnite.libelle}</td>
+                    <td className="p-3 text-[#41443D]">{affectation.indemnite.libelle}</td>
                     <td className="p-3">
                       <div className="flex gap-1">
                         <Input
+                          className={controlClassName}
                           type="date"
                           value={editingDateFrom}
                           onChange={(event) =>
@@ -438,6 +451,7 @@ export function IndemnitesPage() {
                           }
                         />
                         <Input
+                          className={controlClassName}
                           type="date"
                           value={editingDateTo}
                           onChange={(event) =>
@@ -448,7 +462,7 @@ export function IndemnitesPage() {
                     </td>
                     <td className="p-3">
                       <Input
-                        className="w-20"
+                        className={`w-20 ${controlClassName}`}
                         type="number"
                         min="1"
                         step="1"
@@ -460,6 +474,7 @@ export function IndemnitesPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        className={controlClassName}
                         value={editingNote}
                         onChange={(event) => setEditingNote(event.target.value)}
                         placeholder="Note"
@@ -469,6 +484,7 @@ export function IndemnitesPage() {
                       <div className="flex justify-end gap-1">
                         <Button
                           size="icon"
+                          className="rounded-[4px]"
                           title="Enregistrer la modification"
                           onClick={saveEditingAffectation}
                           disabled={updateAffectation.isPending}
@@ -478,6 +494,7 @@ export function IndemnitesPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="rounded-[4px] text-[#74766E] hover:bg-[#EAE9E3] hover:text-[#252823]"
                           title="Annuler la modification"
                           onClick={cancelEditingAffectation}
                         >
@@ -489,21 +506,21 @@ export function IndemnitesPage() {
                 ) : (
                   <tr
                     key={affectation.id}
-                    className="border-t border-stone-100"
+                    className="border-t border-[#DEDED6] transition-colors duration-150 hover:bg-[#F6F5F1]"
                   >
-                    <td className="p-3 font-medium">
+                    <td className="p-3 font-medium text-[#252823]">
                       {affectation.user.lastName} {affectation.user.firstName}
                     </td>
-                    <td className="p-3">{affectation.indemnite.libelle}</td>
-                    <td className="p-3">
+                    <td className="p-3 text-[#41443D]">{affectation.indemnite.libelle}</td>
+                    <td className="p-3 text-[#41443D]">
                       {new Date(affectation.dateFrom).toLocaleDateString(
                         "fr-FR",
                       )}{" "}
                       -{" "}
                       {new Date(affectation.dateTo).toLocaleDateString("fr-FR")}
                     </td>
-                    <td className="p-3">{affectation.quantite}</td>
-                    <td className="p-3 text-xs text-stone-500">
+                    <td className="p-3 text-right tabular-nums text-[#252823]">{affectation.quantite}</td>
+                    <td className="p-3 text-xs text-[#74766E]">
                       {affectation.createdBy.lastName}
                       {affectation.note ? ` · ${affectation.note}` : ""}
                     </td>
@@ -512,6 +529,7 @@ export function IndemnitesPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="rounded-[4px] text-[#74766E] hover:bg-[#EAE9E3] hover:text-[#252823]"
                           title="Modifier l'affectation"
                           onClick={() =>
                             startEditingAffectation(affectation.id)
@@ -522,6 +540,7 @@ export function IndemnitesPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="rounded-[4px] text-red-700 hover:bg-red-50 hover:text-red-800"
                           title="Retirer l'affectation"
                           onClick={() =>
                             deleteAffectation.mutate(affectation.id)

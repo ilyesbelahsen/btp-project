@@ -9,6 +9,7 @@ import { MapPin } from "lucide-react-native";
 import type { Chantier } from "@/src/types/chantier.type";
 import { Button } from "@/src/components/ui/Button";
 import { ErrorBox } from "@/src/components/ui/ErrorBox";
+import { COLORS } from "@/src/constants/theme";
 
 type ChantierSelectorProps = {
   chantiers: Chantier[] | undefined;
@@ -32,7 +33,7 @@ export function ChantierSelector({
   if (loading) {
     return (
       <View className="flex-1 justify-center items-center">
-        <ActivityIndicator color="#2563eb" />
+        <ActivityIndicator color={COLORS.primary} />
       </View>
     );
   }
@@ -48,15 +49,15 @@ export function ChantierSelector({
   }
 
   return (
-    <View className="flex-1 bg-stone-100">
+    <View className="flex-1 bg-paper">
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 10 }}
       >
-        <Text className="text-xs font-bold uppercase tracking-widest text-primary mb-1">
+        <Text className="text-xs font-semibold uppercase tracking-widest text-primary mb-1">
           Nouveau pointage
         </Text>
-        <Text className="text-2xl font-bold text-gray-900 mb-1">
+        <Text className="text-2xl font-semibold text-gray-900 mb-1">
           Quel chantier aujourd'hui ?
         </Text>
         <Text className="text-sm text-stone-500 mb-4">
@@ -68,20 +69,23 @@ export function ChantierSelector({
           return (
             <TouchableOpacity
               key={item.id}
-              className={`flex-row items-center gap-3 p-4 rounded-xl border-l-4 ${
+              className={`min-h-16 flex-row items-center gap-3 p-4 rounded-lg border ${
                 isSelected
                   ? "border-primary bg-primary-light"
-                  : "border-stone-200 bg-white"
+                  : "border-stone-200 bg-surface"
               }`}
               onPress={() => onSelect(isSelected ? null : item.id)}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               accessibilityLabel={item.name}
             >
-              <MapPin size={20} color={isSelected ? "#2563eb" : "#9ca3af"} />
+              <MapPin
+                size={20}
+                color={isSelected ? COLORS.primary : COLORS.muted}
+              />
               <View className="flex-1">
                 <Text
-                  className={`text-base font-semibold ${isSelected ? "text-primary" : "text-gray-800"}`}
+                  className={`text-base font-semibold ${isSelected ? "text-primary-dark" : "text-gray-800"}`}
                 >
                   {item.name}
                 </Text>
@@ -99,7 +103,7 @@ export function ChantierSelector({
         })}
       </ScrollView>
 
-      <View className="px-4 pt-3 pb-8 bg-white border-t-2 border-stone-200">
+      <View className="px-4 pt-3 pb-8 bg-surface border-t border-stone-200">
         {errorMsg ? <ErrorBox message={errorMsg} /> : null}
         <Button
           label="Démarrer ma journée"

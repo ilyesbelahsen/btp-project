@@ -18,8 +18,9 @@ export function PointageRejectionForm({ pointageId }: { pointageId: string }) {
     );
 
   return (
-    <div className="col-span-full flex items-center gap-2 border-t pt-2">
+    <div className="col-span-full flex items-center gap-2 border-t border-[#DEDED6] pt-3">
       <Input
+        className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
         value={reason}
         onChange={(event) => setReason(event.target.value)}
         placeholder="Motif du rejet"
@@ -29,6 +30,7 @@ export function PointageRejectionForm({ pointageId }: { pointageId: string }) {
       <Button
         size="sm"
         variant="destructive"
+        className="h-10 rounded-[4px]"
         disabled={reason.trim().length < 3 || mutation.isPending}
         onClick={reject}
       >

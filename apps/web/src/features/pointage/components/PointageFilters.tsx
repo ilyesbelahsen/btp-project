@@ -21,7 +21,7 @@ export function PointageFilters({
 
   return (
     <Select
-      className="h-10 min-w-0 border-stone-200 bg-white shadow-sm"
+      className="h-11 min-w-0 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] shadow-none focus-visible:ring-[#D86E3B]"
       aria-label="Filtrer par chantier"
       value={filtres.chantierId ?? ""}
       onChange={(event) =>

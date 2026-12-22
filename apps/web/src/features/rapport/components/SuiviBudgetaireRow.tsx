@@ -22,7 +22,7 @@ export function SuiviBudgetaireRow({
   return (
     <div
       className={cn(
-        "rounded-lg border px-4 py-3 shadow-sm",
+        "rounded-md border px-4 py-3",
         enDepassement
           ? "border-red-200 bg-red-50"
           : "border-emerald-200 bg-emerald-50",
@@ -35,18 +35,18 @@ export function SuiviBudgetaireRow({
           ) : (
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           )}
-          <p className="text-sm font-medium">{label}</p>
+          <p className="text-sm font-medium text-[#252823]">{label}</p>
         </div>
         <span
           className={cn(
             "text-xs font-semibold",
-            enDepassement ? "text-destructive" : "text-emerald-600",
+            enDepassement ? "text-red-800" : "text-emerald-800",
           )}
         >
           {enDepassement ? "En dépassement" : "Dans le budget"}
         </span>
       </div>
-      <div className="mt-2 flex items-center justify-between text-xs text-stone-500">
+      <div className="mt-2 flex items-center justify-between text-xs text-[#74766E]">
         <span>Budget : {formatEur(suivi.budget)}</span>
         <span>Réel : {formatEur(suivi.coutReel)}</span>
       </div>

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 type ApiError = {
   response?: { data?: { message?: string } };
@@ -142,16 +143,23 @@ export function EditChantierPage({ chantierId }: Props) {
 
   return (
     <div className="mx-auto max-w-2xl p-6">
-      <div className="mb-6 flex items-center gap-3">
-        <Link href="/dashboard/chantiers">
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-xl font-semibold">Modifier le chantier</h1>
-          <p className="text-sm text-muted-foreground">{chantier.name}</p>
-        </div>
+      <div className="mb-6">
+        <PageHeader
+          eyebrow="Gestion du chantier"
+          title="Modifier le chantier"
+          description={chantier.name}
+          leading={
+            <Link href="/dashboard/chantiers">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Retour aux chantiers"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </Link>
+          }
+        />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">

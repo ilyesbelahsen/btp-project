@@ -38,14 +38,14 @@ export function PointageWorkerRow({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full flex-col gap-3 rounded-lg border border-stone-200 bg-white px-4 py-4 text-left shadow-sm transition-colors hover:border-orange-300 hover:bg-orange-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 sm:flex-row sm:items-center sm:justify-between"
+      className="group flex w-full flex-col gap-3 rounded-lg border border-[#DEDED6] bg-[#FFFEFA] px-4 py-4 text-left transition-colors duration-150 hover:bg-[#EAE9E3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D86E3B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F1] sm:flex-row sm:items-center sm:justify-between"
       aria-label={`Ouvrir les pointages de ${worker.firstName} ${worker.lastName}`}
     >
       <div className="min-w-0">
-        <p className="truncate font-semibold text-stone-900">
+        <p className="truncate font-semibold text-[#252823]">
           {worker.lastName.toLocaleUpperCase("fr")} {worker.firstName}
         </p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#74766E]">
           <span>
             {worker.pointages.length} pointage
             {worker.pointages.length === 1 ? "" : "s"} sur la période
@@ -70,20 +70,20 @@ export function PointageWorkerRow({
             worker.statuses.map((status) => (
               <span
                 key={status}
-                className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[status]}`}
+                className={`rounded-[4px] border px-2 py-1 text-xs font-semibold ${STATUS_STYLE[status]}`}
               >
                 {WORKER_POINTAGE_STATUS_LABELS[status]}
               </span>
             ))
           ) : (
-            <span className="text-xs text-stone-400">
+            <span className="text-xs text-[#74766E]">
               Aucun pointage enregistré
             </span>
           )}
         </div>
         <ChevronRight
           aria-hidden="true"
-          className="size-4 shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+          className="size-4 shrink-0 text-[#74766E] transition-transform group-hover:translate-x-0.5"
         />
       </div>
     </button>

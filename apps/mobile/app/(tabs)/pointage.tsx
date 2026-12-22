@@ -7,6 +7,7 @@ import { ActivePointageCard } from "@/src/components/business/ActivePointageCard
 import { TacheChecklist } from "@/src/components/business/TacheChecklist";
 import { ChantierSelector } from "@/src/components/business/ChantierSelector";
 import { PointageCommentInput } from "@/src/components/business/PointageCommentInput";
+import { COLORS } from "@/src/constants/theme";
 
 export default function PointageScreen() {
   const {
@@ -51,7 +52,7 @@ export default function PointageScreen() {
 
   if (activePointage) {
     return (
-      <View className="flex-1 bg-stone-100">
+      <View className="flex-1 bg-paper">
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ paddingBottom: 28 }}
@@ -59,8 +60,8 @@ export default function PointageScreen() {
         >
           <ActivePointageCard pointage={activePointage} errorMsg={errorMsg} />
           <View className="px-4 pt-5 pb-1 flex-row items-center gap-2">
-            <ClipboardCheck size={17} color="#57534e" />
-            <Text className="text-xs font-bold uppercase tracking-widest text-stone-600">
+            <ClipboardCheck size={17} color={COLORS.muted} />
+            <Text className="text-xs font-semibold uppercase tracking-widest text-stone-600">
               Activité du jour
             </Text>
           </View>
@@ -75,7 +76,7 @@ export default function PointageScreen() {
           />
         </ScrollView>
 
-        <View className="px-4 pt-3 pb-8 bg-white border-t-2 border-stone-200">
+        <View className="px-4 pt-3 pb-8 bg-surface border-t border-stone-200">
           {showConfirm ? (
             <View className="gap-3">
               <Text className="text-base text-gray-900 font-bold text-center">
@@ -134,7 +135,11 @@ export default function PointageScreen() {
                 label="Terminer ma journée"
                 variant="danger"
                 icon={
-                  <Square size={20} color="#fff" style={{ marginRight: 8 }} />
+                  <Square
+                    size={20}
+                    color={COLORS.white}
+                    style={{ marginRight: 8 }}
+                  />
                 }
                 onPress={handleRequestStop}
                 disabled={!minimumDurationReached}
@@ -159,17 +164,17 @@ export default function PointageScreen() {
     }
 
     return (
-      <View className="flex-1 bg-stone-100">
+      <View className="flex-1 bg-paper">
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View className="bg-brand px-5 pt-7 pb-6 mb-1">
+          <View className="bg-brand px-5 pt-6 pb-5 mb-1">
             <View className="flex-row items-center gap-3">
-              <View className="w-11 h-11 rounded-lg bg-emerald-400 items-center justify-center">
-                <CheckCircle size={24} color="#1c1917" />
+              <View className="w-11 h-11 rounded-md bg-success-light items-center justify-center">
+                <CheckCircle size={24} color={COLORS.success} />
               </View>
               <View className="flex-1">
                 <Text className="text-xl font-bold text-white">
@@ -197,7 +202,7 @@ export default function PointageScreen() {
             />
           ) : null}
           {errorMsg ? (
-            <Text className="text-sm text-red-600 text-center mb-4">
+            <Text className="text-sm text-danger text-center mb-4">
               {errorMsg}
             </Text>
           ) : null}
@@ -222,7 +227,7 @@ export default function PointageScreen() {
   }
 
   return (
-    <View className="flex-1 bg-stone-100">
+    <View className="flex-1 bg-paper">
       <ChantierSelector
         chantiers={chantiers}
         loading={loadingChantiers}
@@ -233,9 +238,9 @@ export default function PointageScreen() {
         errorMsg={errorMsg}
       />
       {successMsg ? (
-        <View className="absolute bottom-28 left-4 right-4 bg-brand rounded-xl px-5 py-4 flex-row items-center gap-3 border border-primary">
+        <View className="absolute bottom-28 left-4 right-4 bg-brand rounded-lg px-5 py-4 flex-row items-center gap-3 border border-primary">
           <View className="w-8 h-8 rounded-lg bg-primary items-center justify-center">
-            <CheckCircle size={19} color="#ffffff" />
+            <CheckCircle size={19} color={COLORS.white} />
           </View>
           <Text className="text-white font-semibold text-base flex-1">
             {successMsg}

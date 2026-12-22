@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useFacture } from "@/features/facturation/hooks/useSituations";
 import type { FactureDetail } from "@/features/facturation/types";
 
@@ -60,24 +61,18 @@ export function FactureDetailPage({ factureId }: { factureId: string }) {
   return (
     <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-6">
-        <header className="flex items-center gap-3 border-b border-stone-200 pb-5">
-          <Link href="/dashboard/reporting" aria-label="Retour au reporting">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft aria-hidden="true" className="size-4" />
-            </Button>
-          </Link>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-              Facturation
-            </p>
-            <h1 className="truncate text-2xl font-semibold tracking-tight text-stone-950">
-              Facture {facture.numero ?? facture.id}
-            </h1>
-            <p className="text-sm text-stone-500">
-              {chantier?.name ?? "Chantier non renseigné"}
-            </p>
-          </div>
-        </header>
+        <PageHeader
+          eyebrow="Facturation"
+          title={`Facture ${facture.numero ?? facture.id}`}
+          description={chantier?.name ?? "Chantier non renseigné"}
+          leading={
+            <Link href="/dashboard/reporting" aria-label="Retour au reporting">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft aria-hidden="true" className="size-4" />
+              </Button>
+            </Link>
+          }
+        />
 
         <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">

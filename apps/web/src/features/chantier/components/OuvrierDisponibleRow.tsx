@@ -12,17 +12,17 @@ export function OuvrierDisponibleRow({
 }) {
   const mutation = useAssignOuvrier(chantierId);
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-orange-200 bg-orange-50/30 p-3">
+    <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-[#DEDED6] bg-[#F6F5F1] p-3">
       <div className="flex flex-col">
-        <span className="text-sm font-semibold text-stone-900">
+        <span className="text-sm font-semibold text-[#252823]">
           {ouvrier.firstName} {ouvrier.lastName}
         </span>
-        <span className="text-xs text-stone-500">{ouvrier.email}</span>
+        <span className="text-xs text-[#74766E]">{ouvrier.email}</span>
       </div>
       <Button
         variant="outline"
         size="sm"
-        className="h-8 gap-1.5 border-orange-200 bg-white text-xs text-orange-800 hover:bg-orange-100"
+        className="h-9 gap-1.5 rounded-[4px] border-[#D86E3B] bg-[#FFFEFA] text-xs text-[#D86E3B] hover:bg-[#F5EDE7] hover:text-[#252823]"
         disabled={mutation.isPending}
         onClick={() => mutation.mutate(ouvrier.id)}
       >

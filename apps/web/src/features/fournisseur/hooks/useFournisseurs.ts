@@ -4,6 +4,7 @@ import type {
   CreateFournisseurDocumentDto,
   CreateFournisseurDto,
   FournisseurType,
+  UpdateFournisseurDocumentDto,
 } from "@/features/fournisseur/types";
 
 export const fournisseurKeys = {
@@ -38,6 +39,23 @@ export function useCreateFournisseur() {
   });
 }
 
+export function useUpdateFournisseur(fournisseurId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: CreateFournisseurDto) =>
+      fournisseurService.update(fournisseurId, dto),
+    onSuccess: (_fournisseur, { type }) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: fournisseurKeys.detail(fournisseurId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: fournisseurKeys.byType(type),
+        }),
+      ]),
+  });
+}
+
 export function useUploadFournisseurDocument(fournisseurId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -47,5 +65,43 @@ export function useUploadFournisseurDocument(fournisseurId: string) {
       queryClient.invalidateQueries({
         queryKey: fournisseurKeys.detail(fournisseurId),
       }),
+  });
+}
+
+export function useUpdateFournisseurDocument(fournisseurId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      documentId,
+      dto,
+    }: {
+      documentId: string;
+      dto: UpdateFournisseurDocumentDto;
+    }) => fournisseurService.updateDocument(fournisseurId, documentId, dto),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: fournisseurKeys.detail(fournisseurId),
+      }),
+  });
+}
+
+export function useDeleteFournisseurDocument(fournisseurId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (documentId: string) =>
+      fournisseurService.deleteDocument(fournisseurId, documentId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: fournisseurKeys.detail(fournisseurId),
+      }),
+  });
+}
+
+export function useDeleteFournisseur(fournisseurId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => fournisseurService.delete(fournisseurId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: fournisseurKeys.all }),
   });
 }

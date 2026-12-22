@@ -5,6 +5,7 @@ import type {
   CreateOuvrierDto,
   CreatedOuvrier,
   OuvrierDetail,
+  UpdateOuvrierDto,
 } from "@/features/ouvriers/types";
 
 const OuvrierSchema = z.object({
@@ -60,6 +61,15 @@ export const ouvriersService = {
   create: async (dto: CreateOuvrierDto): Promise<CreatedOuvrier> => {
     const { data } = await api.post("/users/ouvriers", dto);
     return CreatedOuvrierSchema.parse(data);
+  },
+
+  update: async (id: string, dto: UpdateOuvrierDto): Promise<Ouvrier> => {
+    const { data } = await api.patch(`/users/ouvriers/${id}`, dto);
+    return OuvrierSchema.parse(data);
+  },
+
+  delete: async (id: string): Promise<void> => {
+    await api.delete(`/users/ouvriers/${id}`);
   },
 
   findOne: async (id: string): Promise<OuvrierDetail> => {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/shared/PageHeader";
 import {
   useZoneMajorations,
   useUpdateZoneMajoration,
@@ -28,24 +29,19 @@ export function ZoneMajorationPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-6 sm:px-6 lg:px-8">
+    <main className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-6 border-b border-stone-200 pb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-            Paramétrage paie
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold text-stone-950">
-            Majorations par zone
-          </h1>
-          <p className="mt-1 text-sm text-stone-500">
-            Chaque modification crée une nouvelle version et ne change pas les
-            périodes déjà calculées.
-          </p>
+        <div className="mb-6">
+          <PageHeader
+            eyebrow="Paramétrage paie"
+            title="Majorations par zone"
+            description="Chaque modification crée une nouvelle version et ne change pas les périodes déjà calculées."
+          />
         </div>
 
-        {isLoading && <p className="text-sm text-stone-500">Chargement…</p>}
+        {isLoading && <p className="text-sm text-[#74766E]">Chargement…</p>}
         {isError && (
-          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             Impossible de charger les majorations de zone.
           </p>
         )}
@@ -53,21 +49,23 @@ export function ZoneMajorationPage() {
           {zones?.map((zone) => (
             <section
               key={zone.zoneCategorie}
-              className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm"
+              className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-semibold text-stone-900">
+                  <h2 className="text-base font-semibold text-[#252823]">
                     Zone {zone.zoneCategorie}
                   </h2>
-                  <p className="text-xs text-stone-500">
+                  <p className="mt-1 text-xs text-[#74766E]">
                     Taux actif :{" "}
-                    {(zone.tauxMajoration * 100).toLocaleString("fr-FR")} %
+                    <span className="font-mono text-[#41443D]">
+                      {(zone.tauxMajoration * 100).toLocaleString("fr-FR")} %
+                    </span>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Input
-                    className="w-28"
+                    className="h-11 w-28 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-right tabular-nums focus-visible:ring-[#D86E3B]"
                     type="number"
                     min="0"
                     max="1000"
@@ -81,9 +79,10 @@ export function ZoneMajorationPage() {
                     }
                     aria-label={`Pourcentage de majoration zone ${zone.zoneCategorie}`}
                   />
-                  <span className="text-sm text-stone-500">%</span>
+                  <span className="text-sm text-[#74766E]">%</span>
                   <Button
                     size="sm"
+                    className="h-11 rounded-[4px] bg-[#D86E3B] px-4 font-semibold text-[#FFFEFA] hover:bg-[#252823] focus-visible:ring-2 focus-visible:ring-[#D86E3B] focus-visible:ring-offset-2"
                     onClick={() =>
                       save(zone.zoneCategorie, zone.tauxMajoration)
                     }
@@ -99,7 +98,7 @@ export function ZoneMajorationPage() {
                 </div>
               </div>
               {zone.historique.length > 0 && (
-                <p className="mt-3 text-xs text-stone-500">
+                <p className="mt-3 border-t border-[#DEDED6] pt-3 font-mono text-[11px] text-[#74766E]">
                   Dernière version :{" "}
                   {new Date(zone.historique[0].dateEffet).toLocaleDateString(
                     "fr-FR",

@@ -15,6 +15,9 @@ import {
   type CreateFournisseurFormInput,
 } from "@/features/fournisseur/schemas";
 
+const dialogControlClassName =
+  "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]";
+
 export function CreateFournisseurForm({
   onCreated,
   embedded = false,
@@ -100,7 +103,11 @@ export function CreateFournisseurForm({
       >
         <div className="flex flex-col gap-1 sm:col-span-2">
           <Label htmlFor="fournisseur-type">Type de contact *</Label>
-          <Select id="fournisseur-type" {...register("type")}>
+          <Select
+            id="fournisseur-type"
+            className={embedded ? dialogControlClassName : undefined}
+            {...register("type")}
+          >
             <option value="MATERIAUX">Fournisseur</option>
             <option value="SOUS_TRAITANCE">Sous-traitant</option>
           </Select>
@@ -112,6 +119,7 @@ export function CreateFournisseurForm({
               <Input
                 id="fournisseur-company"
                 autoComplete="organization"
+                className={embedded ? dialogControlClassName : undefined}
                 {...register("companyName")}
               />
               {errors.companyName && (
@@ -125,12 +133,14 @@ export function CreateFournisseurForm({
               name="commercialFirstName"
               register={register}
               error={errors.commercialFirstName?.message}
+              embedded={embedded}
             />
             <ContactField
               label="Nom du commercial *"
               name="commercialLastName"
               register={register}
               error={errors.commercialLastName?.message}
+              embedded={embedded}
             />
             <ContactField
               label="Téléphone du commercial"
@@ -138,6 +148,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.commercialPhone?.message}
               type="tel"
+              embedded={embedded}
             />
             <ContactField
               label="Adresse mail du commercial"
@@ -145,6 +156,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.commercialEmail?.message}
               type="email"
+              embedded={embedded}
             />
             <ContactField
               label="Fonction"
@@ -152,6 +164,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.fonction?.message}
               autoComplete="organization-title"
+              embedded={embedded}
             />
           </>
         ) : (
@@ -162,6 +175,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.lastName?.message}
               autoComplete="family-name"
+              embedded={embedded}
             />
             <ContactField
               label="Prénom *"
@@ -169,6 +183,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.firstName?.message}
               autoComplete="given-name"
+              embedded={embedded}
             />
             <ContactField
               label="Fonction"
@@ -176,6 +191,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.fonction?.message}
               autoComplete="organization-title"
+              embedded={embedded}
             />
             <ContactField
               label="Téléphone"
@@ -183,6 +199,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.phone?.message}
               type="tel"
+              embedded={embedded}
             />
             <ContactField
               label="Adresse mail"
@@ -190,13 +207,18 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.email?.message}
               type="email"
+              embedded={embedded}
             />
           </>
         )}
         <Button
           type="submit"
           disabled={mutation.isPending}
-          className="sm:col-span-2 sm:justify-self-start"
+          className={`h-11 rounded-[4px] sm:col-span-2 sm:justify-self-start ${
+            embedded
+              ? "bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823] focus-visible:ring-[#D86E3B]"
+              : ""
+          }`}
         >
           <Plus className="size-4" />
           {mutation.isPending ? "Ajout…" : "Ajouter le contact"}
@@ -218,6 +240,7 @@ function ContactField({
   error,
   type = "text",
   autoComplete,
+  embedded = false,
 }: {
   label: string;
   name: keyof CreateFournisseurFormInput;
@@ -225,6 +248,7 @@ function ContactField({
   error?: string;
   type?: string;
   autoComplete?: string;
+  embedded?: boolean;
 }) {
   const id = `fournisseur-${name}`;
   return (
@@ -234,6 +258,7 @@ function ContactField({
         id={id}
         type={type}
         autoComplete={autoComplete}
+        className={embedded ? dialogControlClassName : undefined}
         {...register(name)}
       />
       {error && <p className="text-xs text-destructive">{error}</p>}

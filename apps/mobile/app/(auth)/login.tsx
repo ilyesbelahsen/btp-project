@@ -1,24 +1,27 @@
 import { View, Text } from "react-native";
 import { HardHat } from "lucide-react-native";
 import { LoginForm } from "@/src/components/forms/LoginForm";
+import { COLORS } from "@/src/constants/theme";
 
 export default function LoginScreen() {
   return (
-    <View className="flex-1 bg-stone-950">
-      <View className="flex-1 items-center justify-center px-8 pt-16 pb-10">
-        <View className="bg-primary rounded-2xl p-4 mb-5">
-          <HardHat size={40} color="#fff" />
+    <View className="flex-1 bg-brand">
+      <View className="flex-1 items-center justify-center px-6 pt-10 pb-8">
+        <View className="bg-primary rounded-lg p-3.5 mb-4">
+          <HardHat size={40} color={COLORS.white} />
         </View>
-        <Text className="text-4xl font-bold text-white tracking-tight">
+        <Text className="text-3xl font-semibold text-white tracking-tight">
           BTP Manager
         </Text>
-        <Text className="text-primary text-sm font-semibold tracking-widest uppercase mt-1">
-          Gestion de chantier
+        <Text className="text-stone-300 text-sm mt-2">
+          La gestion du bâtiment, plus lisible.
         </Text>
       </View>
 
-      <View className="bg-white rounded-t-3xl px-6 pt-8 pb-12">
-        <Text className="text-xl font-bold text-gray-900 mb-6">Connexion</Text>
+      <View className="bg-paper rounded-t-2xl px-5 pt-7 pb-8">
+        <Text className="text-xl font-semibold text-gray-900 mb-5">
+          Connexion
+        </Text>
         <LoginForm />
       </View>
     </View>

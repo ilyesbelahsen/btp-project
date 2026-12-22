@@ -29,13 +29,40 @@ enum FactureType {
   RETOUR_GARANTIE
 }
 
+enum DocumentImportContext {
+  CREATION_CHANTIER
+  TACHES
+  DEPENSE
+}
+
+enum DocumentImportStatus {
+  EN_ATTENTE
+  EN_COURS
+  A_VERIFIER
+  CONFIRME
+  ECHEC
+  EXPIRE
+}
+
+enum DocumentAiUsageStatus {
+  NON_DEMARRE
+  RESERVE
+  APPEL_EN_COURS
+  CONSOMMEE
+  FACTURE_ESTIMEE
+  INCERTAIN
+  NON_FACTURE
+}
+
 // ─── Company (tenant) ─────────────────────────────────────────────────────────
 
 model Company {
-  id        String   @id @default(uuid())
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                    String   @id @default(uuid())
+  name                  String
+  aiMonthlyBudgetMicros BigInt   @default(5000000)
+  aiMonthlyAnalysisLimit Int    @default(30)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   users                  User[]
   chantiers              Chantier[]
@@ -53,6 +80,8 @@ model Company {
   lignesSituation        SituationLigne[]
   factures               Facture[]
   encaissements          Encaissement[]
+  importsDocuments       DocumentImport[]
+  periodesUsageIA        CompanyAiUsagePeriod[]
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
@@ -98,6 +127,7 @@ model User {
   situationsCreees           Situation[]                 @relation("SituationsCreees")
   situationsValidees         Situation[]                 @relation("SituationsValidees")
   facturesCreees             Facture[]                   @relation("FacturesCreees")
+  importsDocumentsCrees      DocumentImport[]            @relation("DocumentImportsCrees")
 }
 
 // ─── Chantier ─────────────────────────────────────────────────────────────────
@@ -110,33 +140,34 @@ enum ChantierStatus {
 }
 
 model Chantier {
-  id               String         @id @default(uuid())
-  name             String
-  address          String
-  client           String?
-  status           ChantierStatus @default(EN_COURS)
-  budget           Float? // Budget total prévisionnel = budgetMainOeuvre + budgetMateriaux, calculé côté API
-  budgetMainOeuvre Float? // BR-C-001 : budget prévisionnel main d'œuvre (interne + sous-traitance)
-  budgetMateriaux  Float? // BR-C-001 : budget prévisionnel matériaux
-  coefficient      Float          @default(1) // Coefficient appliqué au budget pour calculer le prix de vente
-  marge            Float? // Marge visée, saisie ou importée du devis (BR-C-003)
-  retenueGarantieActive Boolean   @default(false)
-  tauxRetenueGarantie   Float     @default(0)
-  zoneCategorie    Int?
-  startDate        DateTime
-  endDate          DateTime?
-  companyId        String
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id                    String         @id @default(uuid())
+  name                  String
+  address               String
+  client                String?
+  status                ChantierStatus @default(EN_COURS)
+  budget                Float? // Budget total prévisionnel = budgetMainOeuvre + budgetMateriaux, calculé côté API
+  budgetMainOeuvre      Float? // BR-C-001 : budget prévisionnel main d'œuvre (interne + sous-traitance)
+  budgetMateriaux       Float? // BR-C-001 : budget prévisionnel matériaux
+  coefficient           Float          @default(1) // Coefficient appliqué au budget pour calculer le prix de vente
+  marge                 Float? // Marge visée, saisie ou importée du devis (BR-C-003)
+  retenueGarantieActive Boolean        @default(false)
+  tauxRetenueGarantie   Float          @default(0)
+  zoneCategorie         Int?
+  startDate             DateTime
+  endDate               DateTime?
+  companyId             String
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 
-  company     Company         @relation(fields: [companyId], references: [id])
-  pointages   Pointage[]
-  depenses    Depense[]
-  ouvriers    User[]          @relation("UserAssignedChantiers")
-  conducteurs User[]          @relation("UserAssignedConducteurs")
-  taches      TacheChantier[]
-  situations  Situation[]
+  company               Company          @relation(fields: [companyId], references: [id])
+  pointages             Pointage[]
+  depenses              Depense[]
+  ouvriers              User[]           @relation("UserAssignedChantiers")
+  conducteurs           User[]           @relation("UserAssignedConducteurs")
+  taches                TacheChantier[]
+  situations            Situation[]
   factureRetourGarantie Facture?
+  importsDocuments      DocumentImport[]
 }
 
 model ZoneMajoration {
@@ -241,7 +272,7 @@ model Depense {
   createdBy          User?                       @relation("DepensesCreees", fields: [createdById], references: [id])
   controleePar       User?                       @relation("DepensesControlees", fields: [controleeParId], references: [id])
   historiqueControle DepenseControleHistorique[]
-  contactFournisseur  Fournisseur?                @relation(fields: [fournisseurId, companyId], references: [id, companyId], onDelete: Restrict)
+  contactFournisseur Fournisseur?                @relation(fields: [fournisseurId, companyId], references: [id, companyId], onDelete: Restrict)
 
   @@unique([companyId, idempotencyKey])
 }
@@ -275,6 +306,7 @@ model Fournisseur {
 enum FournisseurDocumentType {
   URSSAF
   ASSURANCE_CIVILE
+  AUTRE
 }
 
 model FournisseurDocument {
@@ -282,6 +314,7 @@ model FournisseurDocument {
   fournisseurId String
   companyId     String
   type          FournisseurDocumentType
+  customType    String?
   fileName      String
   contentType   String
   objectKey     String                  @unique
@@ -291,6 +324,64 @@ model FournisseurDocument {
   company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId, fournisseurId, type, uploadedAt])
+}
+
+model DocumentImport {
+  id                  String                @id @default(uuid())
+  companyId           String
+  createdById         String
+  chantierId          String?
+  batchParentId       String?
+  aiUsagePeriodId     String?
+  context             DocumentImportContext
+  fileName            String
+  contentType         String
+  objectKey           String?               @unique
+  status              DocumentImportStatus  @default(EN_ATTENTE)
+  aiUsageStatus       DocumentAiUsageStatus @default(NON_DEMARRE)
+  aiModel             String?
+  aiInputTokens       Int?
+  aiOutputTokens      Int?
+  aiCachedInputTokens Int?
+  aiCostMicros        BigInt?
+  aiReservedMicros    BigInt?
+  aiPricingVersion    String?
+  draft               Json?
+  errorCode           String?
+  confirmedEntityId   String?
+  expiresAt           DateTime
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  company       Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy     User                  @relation("DocumentImportsCrees", fields: [createdById], references: [id], onDelete: Cascade)
+  chantier      Chantier?             @relation(fields: [chantierId], references: [id], onDelete: SetNull)
+  aiUsagePeriod CompanyAiUsagePeriod? @relation(fields: [aiUsagePeriodId], references: [id], onDelete: SetNull)
+  batchParent   DocumentImport?       @relation("DocumentImportBatch", fields: [batchParentId], references: [id], onDelete: Cascade)
+  batchSources  DocumentImport[]      @relation("DocumentImportBatch")
+
+  @@index([companyId, status, expiresAt])
+  @@index([companyId, chantierId, createdAt])
+  @@index([aiUsagePeriodId, aiUsageStatus])
+  @@index([batchParentId])
+}
+
+model CompanyAiUsagePeriod {
+  id             String   @id @default(uuid())
+  companyId      String
+  periodStart    DateTime @db.Date
+  analysesCount  Int      @default(0)
+  budgetMicros   BigInt   @default(0)
+  spentMicros    BigInt   @default(0)
+  reservedMicros BigInt   @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documentImports DocumentImport[]
+
+  @@unique([companyId, periodStart])
+  @@index([companyId, periodStart])
 }
 
 model DepenseControleHistorique {
@@ -416,10 +507,10 @@ model TacheChantier {
   budgetMateriaux  Float? // BR-C-005 : budget prévisionnel matériaux de la tâche
   createdAt        DateTime @default(now())
 
-  chantier     Chantier        @relation(fields: [chantierId], references: [id], onDelete: Cascade)
-  company      Company         @relation(fields: [companyId], references: [id])
-  depenses     Depense[]
-  repartitions PointageTache[]
+  chantier        Chantier         @relation(fields: [chantierId], references: [id], onDelete: Cascade)
+  company         Company          @relation(fields: [companyId], references: [id])
+  depenses        Depense[]
+  repartitions    PointageTache[]
   lignesSituation SituationLigne[]
 }
 
@@ -440,26 +531,26 @@ model PointageTache {
 }
 
 model Situation {
-  id              String           @id @default(uuid())
+  id              String          @id @default(uuid())
   chantierId      String
   companyId       String
   periode         DateTime
-  statut          SituationStatut  @default(BROUILLON)
+  statut          SituationStatut @default(BROUILLON)
   commentaire     String?
   motifCorrection String?
   createdById     String
   submittedAt     DateTime?
   validatedById   String?
   validatedAt     DateTime?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
-  chantier   Chantier         @relation(fields: [chantierId], references: [id], onDelete: Restrict)
-  company    Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  createdBy  User             @relation("SituationsCreees", fields: [createdById], references: [id], onDelete: Restrict)
-  validatedBy User?           @relation("SituationsValidees", fields: [validatedById], references: [id], onDelete: SetNull)
-  lignes     SituationLigne[]
-  facture    Facture?
+  chantier    Chantier         @relation(fields: [chantierId], references: [id], onDelete: Restrict)
+  company     Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdBy   User             @relation("SituationsCreees", fields: [createdById], references: [id], onDelete: Restrict)
+  validatedBy User?            @relation("SituationsValidees", fields: [validatedById], references: [id], onDelete: SetNull)
+  lignes      SituationLigne[]
+  facture     Facture?
 
   @@unique([chantierId, periode])
   @@index([companyId, chantierId, periode])
@@ -488,33 +579,33 @@ model SituationLigne {
 }
 
 model Facture {
-  id                    String       @id @default(uuid())
-  situationId           String?      @unique
-  chantierId            String?      @unique
-  companyId             String
-  createdById           String?
-  type                  FactureType  @default(SITUATION)
-  numero                String?
-  statut                FactureStatut @default(BROUILLON)
-  dateEmission          DateTime?
-  dateEcheance          DateTime?
-  dateEnvoi             DateTime?
-  montantHT             Float
-  tauxTva               Float        @default(20)
-  montantTva            Float
-  montantTTC            Float
-  retenueGarantie       Float        @default(0)
-  montantNetAPayer      Float
-  montantEncaisse       Float        @default(0)
+  id                      String        @id @default(uuid())
+  situationId             String?       @unique
+  chantierId              String?       @unique
+  companyId               String
+  createdById             String?
+  type                    FactureType   @default(SITUATION)
+  numero                  String?
+  statut                  FactureStatut @default(BROUILLON)
+  dateEmission            DateTime?
+  dateEcheance            DateTime?
+  dateEnvoi               DateTime?
+  montantHT               Float
+  tauxTva                 Float         @default(20)
+  montantTva              Float
+  montantTTC              Float
+  retenueGarantie         Float         @default(0)
+  montantNetAPayer        Float
+  montantEncaisse         Float         @default(0)
   dateDernierEncaissement DateTime?
-  motif                 String?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  motif                   String?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
 
-  situation    Situation?     @relation(fields: [situationId], references: [id], onDelete: Restrict)
-  chantier     Chantier?      @relation(fields: [chantierId], references: [id], onDelete: Restrict)
-  company      Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  createdBy    User?          @relation("FacturesCreees", fields: [createdById], references: [id], onDelete: SetNull)
+  situation     Situation?     @relation(fields: [situationId], references: [id], onDelete: Restrict)
+  chantier      Chantier?      @relation(fields: [chantierId], references: [id], onDelete: Restrict)
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdBy     User?          @relation("FacturesCreees", fields: [createdById], references: [id], onDelete: SetNull)
   encaissements Encaissement[]
 
   @@unique([companyId, numero])
@@ -523,14 +614,14 @@ model Facture {
 }
 
 model Encaissement {
-  id        String   @id @default(uuid())
-  factureId String
-  companyId String
-  montant   Float
-  date      DateTime
-  reference String?
+  id          String   @id @default(uuid())
+  factureId   String
+  companyId   String
+  montant     Float
+  date        DateTime
+  reference   String?
   commentaire String?
-  createdAt DateTime @default(now())
+  createdAt   DateTime @default(now())
 
   facture Facture @relation(fields: [factureId], references: [id], onDelete: Cascade)
   company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)

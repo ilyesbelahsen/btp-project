@@ -13,7 +13,7 @@ export function TacheDeleteConfirmation({
 }) {
   const mutation = useDeleteTache(chantierId);
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+    <div className="flex items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 p-3">
       <p className="text-sm text-destructive">
         Supprimer &quot;{tache.libelle}&quot; ?
       </p>

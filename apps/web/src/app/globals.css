@@ -7,9 +7,33 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+  --font-heading: var(--font-geist-sans), Arial, sans-serif;
+  --color-white: #fffefa;
+  --color-stone-50: #f6f5f1;
+  --color-stone-100: #ecebe5;
+  --color-stone-200: #deded6;
+  --color-stone-300: #d5d4cd;
+  --color-stone-400: #a7a89f;
+  --color-stone-500: #74766e;
+  --color-stone-600: #5a5d55;
+  --color-stone-700: #41443d;
+  --color-stone-800: #33362f;
+  --color-stone-900: #252823;
+  --color-stone-950: #252823;
+  --color-zinc-950: #252823;
+  --color-orange-50: #f5ede7;
+  --color-orange-100: #f2dfd1;
+  --color-orange-200: #eacbb8;
+  --color-orange-300: #e0a583;
+  --color-orange-400: #d98258;
+  --color-orange-500: #d86e3b;
+  --color-orange-600: #c55d31;
+  --color-orange-700: #a94d2a;
+  --color-orange-800: #8a3f25;
+  --color-orange-900: #70351f;
+  --color-orange-950: #562b1d;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,82 +73,112 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f6f5f1;
+  --foreground: #252823;
+  --card: #fffefa;
+  --card-foreground: #252823;
+  --popover: #fffefa;
+  --popover-foreground: #252823;
+  --primary: #b6532f;
+  --primary-foreground: #fffefa;
+  --secondary: #eae9e3;
+  --secondary-foreground: #252823;
+  --muted: #ecebe5;
+  --muted-foreground: #5f625a;
+  --accent: #f5ede7;
+  --accent-foreground: #252823;
+  --destructive: #b42318;
+  --border: #deded6;
+  --input: #deded6;
+  --ring: #b6532f;
+  --chart-1: #b6532f;
+  --chart-2: #41443d;
+  --chart-3: #637b65;
+  --chart-4: #74766e;
+  --chart-5: #d5a34d;
+  --radius: 0.5rem;
+  --sidebar: #252823;
+  --sidebar-foreground: #fffefa;
+  --sidebar-primary: #d86e3b;
+  --sidebar-primary-foreground: #252823;
+  --sidebar-accent: #41443d;
+  --sidebar-accent-foreground: #fffefa;
+  --sidebar-border: #41443d;
+  --sidebar-ring: #e79064;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #252823;
+  --foreground: #f6f5f1;
+  --card: #30332d;
+  --card-foreground: #f6f5f1;
+  --popover: #30332d;
+  --popover-foreground: #f6f5f1;
+  --primary: #e79064;
+  --primary-foreground: #252823;
+  --secondary: #41443d;
+  --secondary-foreground: #f6f5f1;
+  --muted: #41443d;
+  --muted-foreground: #c1c1ba;
+  --accent: #41443d;
+  --accent-foreground: #f6f5f1;
+  --destructive: #f87171;
+  --border: #4a4d46;
+  --input: #4a4d46;
+  --ring: #e79064;
+  --chart-1: #e79064;
+  --chart-2: #c1c1ba;
+  --chart-3: #9ab59b;
+  --chart-4: #a7a89f;
+  --chart-5: #e7c77f;
+  --sidebar: #1d201c;
+  --sidebar-foreground: #f6f5f1;
+  --sidebar-primary: #e79064;
+  --sidebar-primary-foreground: #252823;
+  --sidebar-accent: #41443d;
+  --sidebar-accent-foreground: #f6f5f1;
+  --sidebar-border: #41443d;
+  --sidebar-ring: #e79064;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  [data-slot="button"][data-size="default"],
+  [data-slot="button"][data-size="lg"],
+  [data-slot="button"][data-size="icon"] {
+    min-height: 2.5rem;
+    border-radius: 4px;
+  }
+
+  [data-slot="button"][data-size="sm"] {
+    min-height: 2.25rem;
+    border-radius: 4px;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

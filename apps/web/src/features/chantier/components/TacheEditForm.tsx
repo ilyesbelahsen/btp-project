@@ -48,14 +48,14 @@ export function TacheEditForm({
   return (
     <form
       onSubmit={handleSubmit(save)}
-      className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3"
+      className="flex items-center gap-3 rounded-md border border-[#D86E3B]/40 bg-[#F5EDE7] p-3"
     >
       <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex-1">
           <Input
             {...register("libelle")}
             placeholder="Libellé de la tâche"
-            className="h-8 text-sm"
+            className="h-9 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-sm focus-visible:ring-[#D86E3B]"
           />
           {errors.libelle && (
             <p className="mt-0.5 text-xs text-destructive">
@@ -71,7 +71,7 @@ export function TacheEditForm({
                 type="number"
                 step="0.01"
                 min="0"
-                className="h-8 text-sm"
+                className="h-9 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-sm focus-visible:ring-[#D86E3B]"
               />
               {errors[field] && (
                 <p className="mt-0.5 text-xs text-destructive">
@@ -86,7 +86,7 @@ export function TacheEditForm({
         <Button
           type="submit"
           size="icon"
-          className="h-8 w-8"
+          className="size-9 rounded-[4px] bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823]"
           disabled={mutation.isPending}
         >
           <Check className="h-4 w-4" />
@@ -95,7 +95,7 @@ export function TacheEditForm({
           type="button"
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="size-9 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
           onClick={onCancel}
         >
           <X className="h-4 w-4" />

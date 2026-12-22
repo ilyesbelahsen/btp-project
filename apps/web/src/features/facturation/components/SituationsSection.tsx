@@ -87,15 +87,15 @@ function statusTone(
   status: Situation["statut"] | NonNullable<Situation["facture"]>["statut"],
 ) {
   if (["VALIDEE", "ENCAISSEE"].includes(status))
-    return "bg-emerald-50 text-emerald-700";
+    return "bg-emerald-50 text-emerald-800";
   if (
     ["SOUMISE", "ENVOYEE", "PARTIELLEMENT_ENCAISSEE"].includes(status)
   )
-    return "bg-blue-50 text-blue-700";
+    return "bg-[#F5EDE7] text-[#41443D]";
   if (["A_CORRIGER", "EN_RETARD"].includes(status))
-    return "bg-amber-50 text-amber-700";
-  if (["REFUSEE", "ANNULEE"].includes(status)) return "bg-red-50 text-red-700";
-  return "bg-stone-100 text-stone-600";
+    return "bg-amber-50 text-amber-800";
+  if (["REFUSEE", "ANNULEE"].includes(status)) return "bg-red-50 text-red-800";
+  return "bg-[#EAE9E3] text-[#41443D]";
 }
 
 function initialProgress(
@@ -159,41 +159,42 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
 
   if (isLoading || isChantierLoading)
     return (
-      <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <div className="h-64 animate-pulse rounded-lg bg-stone-100" />
+      <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-6">
+        <div className="h-64 animate-pulse rounded-lg bg-[#EAE9E3]" />
       </section>
     );
   if (isChantierError || !chantier || !startPeriod)
     return (
-      <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <p className="rounded-lg border border-red-200 bg-[#FFFEFA] p-4 text-sm text-red-700">
         Impossible de charger la date de début du chantier.
       </p>
     );
   const canGoToPreviousMonth = selectedPeriod > startPeriod;
 
   return (
-    <section className="space-y-6 rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
-      <header className="flex flex-col gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-6 rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-5 sm:p-6">
+      <header className="flex flex-col gap-4 border-b border-[#DEDED6] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+          <p className="mb-2 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#74766E]">
+            <span aria-hidden="true" className="h-px w-[22px] bg-[#D86E3B]" />
             Suivi de production
           </p>
-          <h2 className="text-2xl font-semibold tracking-tight text-stone-950">
+          <h2 className="text-[clamp(1.75rem,3vw,2.25rem)] font-medium leading-[1.12] tracking-[-0.05em] text-[#252823]">
             Situations mensuelles
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-stone-500">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#74766E]">
             Suivez simplement l’avancement de chaque tâche et l’état de la
             facture.
           </p>
         </div>
         <div className="shrink-0">
-          <p className="text-xs font-semibold text-stone-600">Période</p>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#74766E]">Période</p>
           <div className="mt-1 flex h-10 items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="h-9 w-9"
+              className="size-9 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
               aria-label="Mois précédent"
               disabled={!canGoToPreviousMonth}
               onClick={() =>
@@ -203,7 +204,7 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <p
-              className="min-w-36 text-center text-sm font-semibold capitalize text-stone-900"
+              className="min-w-36 text-center text-sm font-semibold capitalize text-[#252823]"
               aria-live="polite"
             >
               {monthLabel(selectedPeriod)}
@@ -212,7 +213,7 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
               type="button"
               variant="outline"
               size="icon"
-              className="h-9 w-9"
+              className="size-9 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
               aria-label="Mois suivant"
               onClick={() =>
                 setPeriod(shiftPeriod(selectedPeriod, 1))
@@ -256,13 +257,13 @@ export function SituationsSection({ chantierId }: { chantierId: string }) {
       </div>
       <SituationStateSummary situation={selected} />
 
-      <div className="rounded-xl border border-stone-200 bg-stone-50/60 p-4 sm:p-5">
+      <div className="rounded-lg border border-[#DEDED6] bg-[#ECEBE5] p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-stone-900">
+            <h3 className="text-base font-medium tracking-[-0.025em] text-[#252823]">
               Avancement de la période
             </h3>
-            <p className="mt-1 text-sm text-stone-500">
+            <p className="mt-1 text-sm leading-6 text-[#74766E]">
               Saisissez le cumul atteint pour chaque tâche. La période
               précédente est reprise automatiquement. Plafond :{" "}
               {(retourGarantie?.avancementMax ?? 100).toLocaleString("fr-FR")}{" "}
@@ -346,7 +347,7 @@ function ReturnGuaranteePanel({
   if (isLoading) return null;
   if (isError || !status) {
     return (
-      <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <p className="rounded-lg border border-red-200 bg-[#FFFEFA] p-4 text-sm text-red-700">
         Impossible de charger le suivi de la retenue de garantie.
       </p>
     );
@@ -354,20 +355,20 @@ function ReturnGuaranteePanel({
   if (!status.retenueGarantieActive) return null;
 
   return (
-    <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
-      <div className="flex items-start gap-3 border-b border-stone-100 pb-3">
+    <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+      <div className="flex items-start gap-3 border-b border-[#DEDED6] pb-3">
         <span
           aria-hidden="true"
-          className="mt-0.5 h-8 w-1 shrink-0 rounded-full bg-amber-500"
+          className="mt-0.5 h-8 w-1 shrink-0 rounded-sm bg-amber-500"
         />
         <div className="min-w-0">
-          <h3 className="font-semibold leading-5 text-stone-900">
+          <h3 className="text-base font-medium leading-5 tracking-[-0.02em] text-[#252823]">
             Retour de retenue de garantie
           </h3>
-          <p className="mt-1 text-sm leading-5 text-stone-600">
+          <p className="mt-1 text-sm leading-5 text-[#41443D]">
             Retenue de {status.tauxRetenueGarantie.toLocaleString("fr-FR")} % du
             prix de vente HT
-            <span className="mx-1.5 text-stone-300" aria-hidden="true">
+            <span className="mx-1.5 text-[#74766E]" aria-hidden="true">
               ·
             </span>
             {euro(status.montantHT)} HT
@@ -389,14 +390,14 @@ function ReturnGuaranteePanel({
         {facture &&
           canManageBilling &&
           ["BROUILLON", "ETABLIE"].includes(facture.statut) && (
-            <div className="min-w-0 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:p-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">
+            <div className="min-w-0 rounded-md border border-[#DEDED6] bg-[#F6F5F1] p-3 sm:p-4">
+              <p className="mb-3 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#74766E]">
                 Envoyer au client
               </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <label
                   htmlFor="retour-garantie-date-envoi"
-                  className="min-w-0 flex-1 text-xs font-medium text-stone-700"
+                  className="min-w-0 flex-1 text-xs font-medium text-[#41443D]"
                 >
                   Date d’envoi au client *
                   <input
@@ -404,14 +405,14 @@ function ReturnGuaranteePanel({
                     type="date"
                     value={dateEnvoi}
                     onChange={(event) => setDateEnvoi(event.target.value)}
-                    className="mt-1.5 block h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus-visible:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-600/20"
+                    className="mt-1.5 block h-10 w-full rounded-[4px] border border-[#DEDED6] bg-[#FFFEFA] px-2.5 text-sm font-normal text-[#252823] outline-none transition focus-visible:outline-[3px] focus-visible:outline-offset-[2px] focus-visible:outline-[#D86E3B]"
                     required
                   />
                 </label>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="w-full shrink-0 sm:w-auto"
+                  className="min-h-10 w-full shrink-0 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3] sm:w-auto"
                   disabled={billingAction.isPending || !dateEnvoi}
                   onClick={() =>
                     billingAction.mutate({
@@ -431,14 +432,14 @@ function ReturnGuaranteePanel({
           )}
 
         {facture && canRecordPayment && canManageBilling && (
-          <div className="min-w-0 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:p-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <div className="min-w-0 rounded-md border border-[#DEDED6] bg-[#F6F5F1] p-3 sm:p-4">
+            <p className="mb-3 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#74766E]">
               Enregistrer le règlement
             </p>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <label
                 htmlFor="retour-garantie-date-encaissement"
-                className="min-w-0 flex-1 text-xs font-medium text-stone-700"
+                className="min-w-0 flex-1 text-xs font-medium text-[#41443D]"
               >
                 Date d’encaissement *
                 <input
@@ -446,13 +447,13 @@ function ReturnGuaranteePanel({
                   type="date"
                   value={dateEncaissement}
                   onChange={(event) => setDateEncaissement(event.target.value)}
-                  className="mt-1.5 block h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus-visible:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-600/20"
+                  className="mt-1.5 block h-10 w-full rounded-[4px] border border-[#DEDED6] bg-[#FFFEFA] px-2.5 text-sm font-normal text-[#252823] outline-none transition focus-visible:outline-[3px] focus-visible:outline-offset-[2px] focus-visible:outline-[#D86E3B]"
                 />
               </label>
               <Button
                 size="sm"
                 variant="secondary"
-                className="w-full shrink-0 sm:w-auto"
+                className="min-h-10 w-full shrink-0 rounded-[4px] border-[#DEDED6] bg-[#EAE9E3] text-[#252823] hover:bg-[#DEDED6] sm:w-auto"
                 disabled={billingAction.isPending || !dateEncaissement}
                 onClick={() =>
                   billingAction.mutate({
@@ -473,14 +474,14 @@ function ReturnGuaranteePanel({
         )}
 
         {!facture && canManageBilling && status.eligible && (
-          <div className="min-w-0 rounded-lg border border-amber-200 bg-amber-50/60 p-3 sm:p-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-amber-900">
+          <div className="min-w-0 rounded-md border border-amber-200 bg-amber-50 p-3 sm:p-4">
+            <p className="mb-3 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-amber-900">
               Prêt à envoyer
             </p>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <label
                 htmlFor="retour-garantie-date-envoi"
-                className="min-w-0 flex-1 text-xs font-medium text-stone-700"
+                className="min-w-0 flex-1 text-xs font-medium text-[#41443D]"
               >
                 Date d’envoi au client *
                 <input
@@ -488,13 +489,13 @@ function ReturnGuaranteePanel({
                   type="date"
                   value={dateEnvoi}
                   onChange={(event) => setDateEnvoi(event.target.value)}
-                  className="mt-1.5 block h-10 w-full rounded-md border border-stone-300 bg-white px-2.5 text-sm font-normal text-stone-800 shadow-sm outline-none transition focus-visible:border-amber-600 focus-visible:ring-2 focus-visible:ring-amber-600/20"
+                  className="mt-1.5 block h-10 w-full rounded-[4px] border border-[#DEDED6] bg-[#FFFEFA] px-2.5 text-sm font-normal text-[#252823] outline-none transition focus-visible:outline-[3px] focus-visible:outline-offset-[2px] focus-visible:outline-[#D86E3B]"
                   required
                 />
               </label>
               <Button
                 size="sm"
-                className="w-full shrink-0 sm:w-auto"
+                className="min-h-10 w-full shrink-0 rounded-[4px] bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823] sm:w-auto"
                 disabled={createInvoice.isPending || !dateEnvoi}
                 onClick={() =>
                   createInvoice.mutate({
@@ -512,12 +513,12 @@ function ReturnGuaranteePanel({
         )}
       </div>
       {error && (
-        <p className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </p>
       )}
       {!facture && !status.eligible && (
-        <p className="mt-3 text-xs text-stone-500">
+        <p className="mt-3 text-xs text-[#74766E]">
           Le retour de garantie pourra être envoyé lorsque toutes les tâches
           auront atteint leur plafond.
         </p>
@@ -547,12 +548,12 @@ function SummaryCard({
   detail: string;
 }) {
   return (
-    <div className="rounded-lg border border-stone-200 bg-white p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+    <div className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4">
+      <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#74766E]">
         {label}
       </p>
-      <p className="mt-2 text-lg font-semibold text-stone-950">{value}</p>
-      <p className="mt-1 text-xs text-stone-500">{detail}</p>
+      <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-[#252823]">{value}</p>
+      <p className="mt-1 text-xs text-[#74766E]">{detail}</p>
     </div>
   );
 }
@@ -631,10 +632,10 @@ function SituationStateSummary({
   ];
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
+    <div className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
       <div className="mb-3">
-        <h3 className="font-semibold text-stone-900">État de la situation</h3>
-        <p className="mt-1 text-sm text-stone-500">
+        <h3 className="text-base font-medium tracking-[-0.025em] text-[#252823]">État de la situation</h3>
+        <p className="mt-1 text-sm text-[#74766E]">
           Le statut de la période sélectionnée, de la validation à
           l’encaissement.
         </p>
@@ -643,17 +644,17 @@ function SituationStateSummary({
         {states.map((state) => (
           <div
             key={state.label}
-            className={`rounded-lg border p-3 ${state.active ? "border-orange-300 bg-orange-50" : state.complete ? "border-emerald-200 bg-emerald-50/60" : "border-stone-200 bg-stone-50"}`}
+            className={`rounded-md border p-3 ${state.active ? "border-[#D86E3B] bg-[#F5EDE7]" : state.complete ? "border-emerald-200 bg-emerald-50" : "border-[#DEDED6] bg-[#F6F5F1]"}`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+            <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#74766E]">
               {state.label}
             </p>
             <p
-              className={`mt-1 text-sm font-semibold ${state.active ? "text-orange-800" : state.complete ? "text-emerald-800" : "text-stone-700"}`}
+              className={`mt-1 text-sm font-semibold ${state.active ? "text-[#41443D]" : state.complete ? "text-emerald-800" : "text-[#41443D]"}`}
             >
               {state.value}
             </p>
-            <p className="mt-1 text-xs text-stone-500">{state.detail}</p>
+            <p className="mt-1 text-xs text-[#74766E]">{state.detail}</p>
           </div>
         ))}
       </div>
@@ -670,7 +671,7 @@ function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone(status)}`}
+      className={`inline-flex shrink-0 rounded-[4px] px-2.5 py-1 text-xs font-semibold ${statusTone(status)}`}
     >
       {label}
     </span>
@@ -700,9 +701,9 @@ function InvoiceStatusDetails({
         : null;
 
   return (
-    <div className="space-y-0.5 rounded-md bg-stone-50 px-2 py-1.5">
+    <div className="space-y-0.5 rounded-sm bg-[#F6F5F1] px-2 py-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-stone-700">
+        <span className="text-xs font-semibold text-[#41443D]">
           Facture {facture.numero ?? "—"}
         </span>
         <StatusBadge
@@ -710,14 +711,14 @@ function InvoiceStatusDetails({
           label={factureLabel(facture.statut)}
         />
       </div>
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-[#41443D]">
         {isPaid
           ? `Montant encaissé : ${euro(facture.montantEncaisse)}`
           : facture.montantEncaisse > 0
             ? `Reste à encaisser : ${euro(remaining)} · Déjà encaissé : ${euro(facture.montantEncaisse)}`
             : `Montant à payer : ${euro(facture.montantNetAPayer)}`}
       </p>
-      {dateDetail && <p className="text-xs text-stone-500">{dateDetail}</p>}
+      {dateDetail && <p className="text-xs text-[#74766E]">{dateDetail}</p>}
     </div>
   );
 }
@@ -737,12 +738,12 @@ function SituationHistory({ situations }: { situations: Situation[] }) {
   }
 
   return (
-    <section className="border-t border-stone-200 pt-4">
+    <section className="border-t border-[#DEDED6] pt-4">
       <div className="mb-2">
-        <h3 className="font-semibold text-stone-900">
+        <h3 className="text-base font-medium tracking-[-0.025em] text-[#252823]">
           Historique des situations
         </h3>
-        <p className="mt-1 text-sm text-stone-500">
+        <p className="mt-1 text-sm text-[#74766E]">
           Consultez le détail de l’avancement par période.
         </p>
       </div>
@@ -775,24 +776,24 @@ function SituationHistoryItem({
 }) {
   const facture = situation.facture;
   return (
-    <div className="overflow-hidden rounded-md border border-stone-200 bg-white">
+    <div className="overflow-hidden rounded-md border border-[#DEDED6] bg-[#FFFEFA]">
       <button
         type="button"
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/70 px-3 py-2 text-left transition-colors hover:bg-orange-50/60"
+        className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-[#DEDED6] bg-[#ECEBE5] px-3 py-2 text-left text-[#252823] transition-colors hover:bg-[#EAE9E3] focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-[#D86E3B]"
       >
         <span className="flex min-w-0 items-center gap-2">
           <ChevronDown
             aria-hidden="true"
-            className={`h-4 w-4 shrink-0 text-stone-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+            className={`h-4 w-4 shrink-0 text-[#74766E] transition-transform ${isOpen ? "rotate-180" : ""}`}
           />
-          <span className="font-semibold capitalize text-stone-800">
+          <span className="font-semibold capitalize text-[#252823]">
             {monthLabel(situation.periode.slice(0, 7))}
           </span>
         </span>
         <span className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm font-medium text-stone-700">
+          <span className="text-sm font-medium text-[#41443D]">
             {euro(situation.montantFacturableHT)} HT
           </span>
           <StatusBadge
@@ -802,31 +803,31 @@ function SituationHistoryItem({
           {facture ? (
             <InvoiceStatusDetails facture={facture} />
           ) : (
-            <span className="text-xs text-stone-400">Sans facture</span>
+            <span className="text-xs text-[#74766E]">Sans facture</span>
           )}
         </span>
       </button>
       {isOpen && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">
-              <tr className="border-b border-stone-100">
+            <thead className="bg-[#ECEBE5] font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#74766E]">
+              <tr className="border-b border-[#DEDED6]">
                 <th className="px-3 py-2">Tâche</th>
                 <th className="w-32 px-3 py-2 text-right">Cumul</th>
                 <th className="w-32 px-3 py-2 text-right">Ce mois</th>
                 <th className="w-36 px-3 py-2 text-right">Facturable HT</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-[#DEDED6]">
               {situation.lignes.map((line) => (
-                <tr key={line.id} className="text-stone-600">
-                  <td className="max-w-0 px-3 py-2 font-medium text-stone-800">
+                <tr key={line.id} className="text-[#41443D]">
+                  <td className="max-w-0 px-3 py-2 font-medium text-[#252823]">
                     {line.tache.libelle}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
                     {line.avancementCumule.toFixed(2)} %
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-orange-700">
+                  <td className="px-3 py-2 text-right tabular-nums text-[#D86E3B]">
                     +{line.avancementMois.toFixed(2)} %
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
@@ -844,7 +845,7 @@ function SituationHistoryItem({
 
 function EmptyState({ label }: { label: string }) {
   return (
-    <p className="rounded-lg border border-dashed border-stone-200 px-4 py-6 text-center text-sm text-stone-500">
+    <p className="rounded-lg border border-dashed border-[#DEDED6] bg-[#FFFEFA] px-4 py-6 text-center text-sm text-[#74766E]">
       {label}
     </p>
   );
@@ -967,9 +968,9 @@ function SituationEditor({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
+      <div className="overflow-x-auto rounded-md border border-[#DEDED6] bg-[#FFFEFA]">
         <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="bg-stone-50 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+          <thead className="bg-[#ECEBE5] font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#74766E]">
             <tr>
               <th className="px-4 py-3">Tâche</th>
               <th className="px-4 py-3 text-right">Vendu HT</th>
@@ -978,17 +979,17 @@ function SituationEditor({
               <th className="px-4 py-3">Commentaire</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-[#DEDED6]">
             {tasks.map((task) => {
               const line = selected?.lignes.find(
                 (item) => item.tacheId === task.id,
               );
               return (
                 <tr key={task.id}>
-                  <td className="px-4 py-3 font-medium text-stone-800">
+                  <td className="px-4 py-3 font-medium text-[#252823]">
                     {task.libelle}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-stone-600">
+                  <td className="px-4 py-3 text-right tabular-nums text-[#74766E]">
                     {euro(task.prixVenduHT ?? 0)}
                   </td>
                   <td className="px-4 py-3">
@@ -1009,15 +1010,15 @@ function SituationEditor({
                             ),
                           })
                         }
-                        className="w-24"
+                        className="h-10 w-24 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
                       />
-                      <span className="text-xs text-stone-400">%</span>
+                      <span className="text-xs text-[#74766E]">%</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-stone-700">
+                  <td className="px-4 py-3 text-right tabular-nums text-[#41443D]">
                     {line ? euro(line.montantFacturableHT) : "-"}
                   </td>
-                  <td className="max-w-64 px-4 py-3 text-stone-500">
+                  <td className="max-w-64 px-4 py-3 text-[#74766E]">
                     {editable ? (
                       <Input
                         value={lineComments[task.id] ?? ""}
@@ -1030,7 +1031,7 @@ function SituationEditor({
                         maxLength={1000}
                         placeholder="Commentaire de la tâche"
                         aria-label={`Commentaire de ${task.libelle}`}
-                        className="min-w-48"
+                        className="h-10 min-w-48 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
                       />
                     ) : (
                       line?.commentaire ?? "-"
@@ -1047,13 +1048,13 @@ function SituationEditor({
           value={comment}
           onChange={(event) => setComment(event.target.value)}
           placeholder="Commentaire de la situation"
-          className="mt-3 bg-white"
+          className="mt-3 h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
         />
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-[#74766E]">
           {selected ? (
-            <span className="font-medium text-stone-800">
+            <span className="font-medium text-[#252823]">
               {situationLabel(selected.statut)}
             </span>
           ) : (
@@ -1064,6 +1065,7 @@ function SituationEditor({
           {canReopen && !isReopening && !isReopeningSaved && (
             <Button
               variant="outline"
+              className="min-h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
               onClick={() => setIsReopening(true)}
             >
               Modifier la situation
@@ -1073,6 +1075,7 @@ function SituationEditor({
             <>
               <Button
                 variant="outline"
+                className="min-h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
                 disabled={actionPending}
                 onClick={() => runWorkflow("save")}
               >
@@ -1081,6 +1084,7 @@ function SituationEditor({
               </Button>
               {canValidate && (
                 <Button
+                  className="min-h-10 rounded-[4px] bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823]"
                   disabled={actionPending}
                   onClick={() => runWorkflow("validate")}
                 >
@@ -1094,6 +1098,7 @@ function SituationEditor({
             selected?.statut === "SOUMISE" &&
             canValidate && (
             <Button
+              className="min-h-10 rounded-[4px] bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823]"
               disabled={actionPending}
               onClick={() =>
                 situationAction.mutate({
@@ -1109,7 +1114,7 @@ function SituationEditor({
         </div>
       </div>
       {(workflowError || mutationError) && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-red-800">
           {workflowError ?? getApiErrorMessage(mutationError)}
         </p>
       )}
@@ -1172,23 +1177,23 @@ function BillingPanel({
         ? `Facture ${factureLabel(facture.statut).toLowerCase()} · ${euro(remaining)} reste à régler`
         : `Montant à facturer : ${euro(montantFacturableHT)} HT`;
   return (
-    <div className="mt-5 rounded-lg border border-orange-200 bg-orange-50/70 p-4">
+    <div className="mt-5 rounded-lg border border-[#DEDED6] bg-[#F5EDE7] p-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <CircleDollarSign className="h-4 w-4 text-orange-700" />
-            <p className="font-semibold text-stone-900">Facturation</p>
+            <CircleDollarSign className="h-4 w-4 text-[#D86E3B]" />
+            <p className="font-medium text-[#252823]">Facturation</p>
           </div>
-          <p className="mt-1 text-sm text-stone-600">{paymentLabel}</p>
+          <p className="mt-1 text-sm text-[#41443D]">{paymentLabel}</p>
           {facture?.dateEnvoi && (
-            <p className="mt-1 text-xs text-stone-500">
+            <p className="mt-1 text-xs text-[#74766E]">
               Envoyée au client le{" "}
               {new Date(facture.dateEnvoi).toLocaleDateString("fr-FR")}
             </p>
           )}
           {facture?.statut === "ENCAISSEE" &&
             facture.dateDernierEncaissement && (
-              <p className="mt-1 text-xs text-stone-500">
+              <p className="mt-1 text-xs text-[#74766E]">
                 Dernier encaissement le{" "}
                 {new Date(
                   facture.dateDernierEncaissement,
@@ -1215,19 +1220,20 @@ function BillingPanel({
             <div className="flex flex-wrap items-end gap-3">
               {canManageBilling && isUnsent && (
                 <>
-                  <label className="text-xs font-medium text-stone-600">
+                  <label className="text-xs font-medium text-[#41443D]">
                     Date d’envoi au client *
                     <input
                       type="date"
                       value={sendDate}
                       onChange={(event) => setSendDate(event.target.value)}
-                      className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                      className="mt-1 block h-10 rounded-[4px] border border-[#DEDED6] bg-[#FFFEFA] px-2 text-sm font-normal text-[#252823] focus-visible:outline-[3px] focus-visible:outline-offset-[2px] focus-visible:outline-[#D86E3B]"
                       required
                     />
                   </label>
                   <Button
                     size="sm"
                     variant="outline"
+                    className="min-h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
                     disabled={pending || !sendDate}
                     onClick={() =>
                       billingAction.mutate({
@@ -1246,19 +1252,20 @@ function BillingPanel({
               )}
               {canManageBilling && isSent && remaining > 0 && (
                 <>
-                  <label className="text-xs font-medium text-stone-600">
+                  <label className="text-xs font-medium text-[#41443D]">
                     Date d’encaissement *
                     <input
                       type="date"
                       value={paymentDate}
                       onChange={(event) => setPaymentDate(event.target.value)}
-                      className="mt-1 block h-9 rounded-md border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                      className="mt-1 block h-10 rounded-[4px] border border-[#DEDED6] bg-[#FFFEFA] px-2 text-sm font-normal text-[#252823] focus-visible:outline-[3px] focus-visible:outline-offset-[2px] focus-visible:outline-[#D86E3B]"
                       required
                     />
                   </label>
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="min-h-10 rounded-[4px] border-[#DEDED6] bg-[#EAE9E3] text-[#252823] hover:bg-[#DEDED6]"
                     disabled={pending || !paymentDate}
                     onClick={() =>
                       billingAction.mutate({
@@ -1281,7 +1288,7 @@ function BillingPanel({
         </div>
       </div>
       {billingAction.isError && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
+        <p role="alert" className="mt-3 text-sm text-red-800">
           {getApiErrorMessage(billingAction.error)}
         </p>
       )}

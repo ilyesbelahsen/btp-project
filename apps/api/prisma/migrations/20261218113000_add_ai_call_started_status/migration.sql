@@ -1,0 +1,1 @@
+ALTER TYPE "DocumentAiUsageStatus" ADD VALUE 'APPEL_EN_COURS';

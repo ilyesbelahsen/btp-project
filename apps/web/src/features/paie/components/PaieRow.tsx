@@ -12,14 +12,14 @@ export function PaieRow({
   indemnites: PaiePreviewIndemnite[];
 }) {
   return (
-    <tr className="border-t border-stone-100 hover:bg-orange-50/30">
+    <tr className="border-t border-[#DEDED6] transition-colors duration-150 hover:bg-[#F6F5F1]">
       <th
         scope="row"
-        className="whitespace-nowrap px-4 py-3 text-left font-semibold text-stone-900"
+        className="whitespace-nowrap px-4 py-3 text-left font-semibold text-[#252823]"
       >
         {row.lastName.toLocaleUpperCase("fr")} {row.firstName}
       </th>
-      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-stone-700">
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-[#41443D]">
         {formatDurationMinutes(Math.round(row.totalHeuresTravaillees * 60))}
       </td>
       {zones.map((zone) => {
@@ -30,7 +30,7 @@ export function PaieRow({
         return (
           <td
             key={zone}
-            className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-stone-800"
+            className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-[#252823]"
           >
             {formatDurationMinutes(Math.round(zoneHours * 60))}
           </td>
@@ -72,14 +72,14 @@ function IndemniteCells({
 
   return (
     <>
-      <td className="whitespace-nowrap border-l border-stone-100 px-3 py-3 text-right tabular-nums text-stone-700">
+      <td className="whitespace-nowrap border-l border-[#DEDED6] px-3 py-3 text-right tabular-nums text-[#41443D]">
         {assigned.length ? quantity.toLocaleString("fr-FR") : "—"}
       </td>
-      <td className="min-w-36 px-3 py-3 text-right text-stone-700">
+      <td className="min-w-36 px-3 py-3 text-right text-[#41443D]">
         {unitPrice !== null ? (
           formatMoney(unitPrice)
         ) : rule ? (
-          <span className="text-xs text-stone-600">{rule}</span>
+          <span className="text-xs text-[#74766E]">{rule}</span>
         ) : assigned.length ? (
           "Variable"
         ) : (

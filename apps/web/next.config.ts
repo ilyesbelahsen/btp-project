@@ -17,6 +17,10 @@ if (!apiOrigin) {
 const nextConfig: NextConfig = {
   transpilePackages: ["@chantier/types", "@chantier/validators"],
 
+  experimental: {
+    proxyTimeout: 420_000,
+  },
+
   async rewrites() {
     return [
       {

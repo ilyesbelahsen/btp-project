@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Pointage } from "@/src/types/pointage.type";
 import { formatTime, elapsedDurationLabel } from "@/src/utils/date.utils";
 import { ErrorBox } from "@/src/components/ui/ErrorBox";
+import { COLORS } from "@/src/constants/theme";
 
 type ActivePointageCardProps = {
   pointage: Pointage;
@@ -27,16 +28,16 @@ export function ActivePointageCard({
   }, [pointage.startTime]);
 
   return (
-    <View className="bg-brand px-5 pt-5 pb-6 border-b-4 border-primary">
+    <View className="bg-brand px-5 pt-5 pb-6 border-b-2 border-primary">
       <View className="flex-row items-center justify-between mb-5">
         <View className="flex-row items-center gap-2">
-          <View className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-          <Text className="text-emerald-400 font-bold text-xs tracking-widest uppercase">
+          <View className="w-2.5 h-2.5 rounded-full bg-success" />
+          <Text className="text-white font-semibold text-xs tracking-widest uppercase">
             Pointage en cours
           </Text>
         </View>
         <View className="flex-row items-center gap-1.5">
-          <Clock size={14} color="#a8a29e" />
+          <Clock size={14} color={COLORS.gray400} />
           <Text className="text-xs text-stone-400">
             depuis {formatTime(pointage.startTime)}
           </Text>
@@ -47,9 +48,9 @@ export function ActivePointageCard({
 
       {pointage.chantier ? (
         <View className="flex-row items-center gap-2 bg-brand-muted px-3 py-3 rounded-lg border border-stone-700">
-          <MapPin size={16} color="#fb923c" />
+          <MapPin size={16} color={COLORS.primary} />
           <View className="flex-1">
-            <Text className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
+            <Text className="text-[10px] font-semibold uppercase tracking-widest text-stone-300">
               Chantier
             </Text>
             <Text className="text-sm text-white font-semibold mt-0.5">

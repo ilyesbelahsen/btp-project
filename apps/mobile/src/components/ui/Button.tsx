@@ -1,5 +1,6 @@
 import { ActivityIndicator, TouchableOpacity, Text } from "react-native";
 import type { TouchableOpacityProps } from "react-native";
+import { COLORS } from "@/src/constants/theme";
 
 type ButtonVariant = "primary" | "danger" | "ghost";
 
@@ -13,16 +14,17 @@ type ButtonProps = TouchableOpacityProps & {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary rounded-lg py-3.5 px-4 items-center flex-row justify-center",
+    "min-h-12 bg-primary rounded-md py-3 px-4 items-center flex-row justify-center",
   danger:
-    "bg-danger rounded-lg py-2.5 px-4 flex-row items-center justify-center gap-1.5",
-  ghost: "bg-white border border-gray-200 rounded-lg py-3.5 px-4 items-center",
+    "min-h-12 bg-danger rounded-md py-3 px-4 flex-row items-center justify-center gap-1.5",
+  ghost:
+    "min-h-12 bg-surface border border-gray-200 rounded-md py-3 px-4 items-center justify-center",
 };
 
 const LABEL_CLASSES: Record<ButtonVariant, string> = {
   primary: "text-white text-base font-semibold",
   danger: "text-white text-sm font-semibold",
-  ghost: "text-gray-700 text-base font-medium",
+  ghost: "text-gray-800 text-base font-semibold",
 };
 
 export function Button({
@@ -41,9 +43,12 @@ export function Button({
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
       {loading ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator
+          color={variant === "ghost" ? COLORS.brand : COLORS.white}
+        />
       ) : (
         <>
           {icon}

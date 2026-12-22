@@ -5,7 +5,9 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
+  Delete,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -15,6 +17,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UsersService } from './users.service';
 import { CreateOuvrierDto } from './dto/create-ouvrier.dto';
+import { UpdateOuvrierDto } from './dto/update-ouvrier.dto';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -49,5 +52,26 @@ export class UsersController {
     @CurrentUser() user: { companyId: string },
   ) {
     return this.usersService.findOuvrierDetail(id, user.companyId);
+  }
+
+  @Patch('ouvriers/:id')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Modifie la fiche d un ouvrier' })
+  updateOuvrier(
+    @Param('id') id: string,
+    @CurrentUser() user: { companyId: string },
+    @Body() dto: UpdateOuvrierDto,
+  ) {
+    return this.usersService.updateOuvrier(id, user.companyId, dto);
+  }
+
+  @Delete('ouvriers/:id')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Supprime un ouvrier sans historique associé' })
+  deleteOuvrier(
+    @Param('id') id: string,
+    @CurrentUser() user: { companyId: string },
+  ) {
+    return this.usersService.deleteOuvrier(id, user.companyId);
   }
 }

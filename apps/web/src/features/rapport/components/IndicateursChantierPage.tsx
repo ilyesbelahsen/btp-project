@@ -9,6 +9,7 @@ import {
 import { useChantiers } from "@/features/chantier/hooks/useChantiers";
 import { SuiviTachesTable } from "@/features/rapport/components/SuiviTachesTable";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { cn } from "@/lib/utils";
 import { KpiRow } from "@/features/rapport/components/KpiRow";
 import { SuiviBudgetaireRow } from "@/features/rapport/components/SuiviBudgetaireRow";
@@ -60,49 +61,47 @@ export function IndicateursChantierPage({ chantierId }: Props) {
         : Minus;
 
   return (
-    <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        {/* Header */}
-        <div className="mb-7 flex items-center gap-3 border-b border-stone-200 pb-5">
-          <Link href="/dashboard/chantiers">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-              Pilotage financier
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-stone-950">
-              Bilan financier
-            </h1>
-            <p className="text-sm text-stone-500">{chantierName}</p>
-          </div>
+    <div className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto max-w-[1160px]">
+        <div className="mb-8">
+          <PageHeader
+            eyebrow="Pilotage financier"
+            title="Bilan financier"
+            description={chantierName}
+            leading={
+              <Link href="/dashboard/chantiers">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 rounded-[4px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#D86E3B]"
+                  aria-label="Retour aux chantiers"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              </Link>
+            }
+          />
         </div>
 
         {isLoading && <IndicateursSkeleton />}
 
         {isError && (
-          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p className="rounded-lg border border-red-200 bg-[#FFFEFA] p-4 text-sm text-red-700">
             Impossible de charger les indicateurs financiers.
           </p>
         )}
 
         {indicateurs && (
           <div className="grid gap-5 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
-            <div className="lg:col-span-2 rounded-lg border border-stone-200 bg-white px-4 py-3 text-xs text-stone-500 shadow-sm">
+            <div className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] px-4 py-3 text-xs text-[#74766E] lg:col-span-2">
               Périmètre : {indicateurs.perimetre} · du{" "}
               {formatDate(indicateurs.periodeDebut)} au{" "}
               {formatDate(indicateurs.periodeFin)}
             </div>
 
             {/* Paramètres économiques */}
-            <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm lg:col-span-2">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5 lg:col-span-2">
+              <h2 className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D86E3B]">
                 Paramètres économiques
               </h2>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -140,8 +139,8 @@ export function IndicateursChantierPage({ chantierId }: Props) {
             </section>
 
             {/* Revenus */}
-            <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+              <h2 className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D86E3B]">
                 Revenus
               </h2>
               <div className="space-y-2">
@@ -153,8 +152,8 @@ export function IndicateursChantierPage({ chantierId }: Props) {
             </section>
 
             {/* Coûts */}
-            <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+              <h2 className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D86E3B]">
                 Coûts
               </h2>
               <div className="space-y-2">
@@ -167,11 +166,11 @@ export function IndicateursChantierPage({ chantierId }: Props) {
                   value={formatEur(indicateurs.coutMainOeuvreMajore)}
                   sublabel="Heures × taux × coefficient de zone"
                 />  
-                <div className="flex items-center justify-between rounded-lg border border-stone-200 bg-stone-50 px-4 py-3">
-                  <p className="text-sm font-semibold text-stone-800">
+                <div className="flex items-center justify-between rounded-md border border-[#DEDED6] bg-[#ECEBE5] px-4 py-3">
+                  <p className="text-sm font-semibold text-[#252823]">
                     Coût total
                   </p>
-                  <span className="text-sm font-bold tabular-nums text-stone-950">
+                  <span className="text-sm font-semibold tabular-nums text-[#252823]">
                     {formatEur(indicateurs.coutTotal)}
                   </span>
                 </div>
@@ -179,8 +178,8 @@ export function IndicateursChantierPage({ chantierId }: Props) {
             </section>
 
             {/* Suivi budgétaire par nature de coût */}
-            <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <section className="rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+              <h2 className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D86E3B]">
                 Suivi budgétaire
               </h2>
               <div className="space-y-2">
@@ -196,20 +195,20 @@ export function IndicateursChantierPage({ chantierId }: Props) {
             </section>
 
             {/* Suivi budgétaire par tâche (US-C005) */}
-            <section className="order-5 rounded-lg border border-stone-200 bg-white p-4 shadow-sm lg:col-span-2">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <section className="order-5 rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5 lg:col-span-2">
+              <h2 className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D86E3B]">
                 Suivi budgétaire par tâche
               </h2>
               {suivisTachesLoading ? (
-                <div className="h-24 animate-pulse rounded-lg bg-stone-100" />
+                <div className="h-24 animate-pulse rounded-lg bg-[#EAE9E3]" />
               ) : (
                 <SuiviTachesTable suivis={suivisTaches ?? []} />
               )}
             </section>
 
             {/* Résultat */}
-            <section className="order-4 rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <section className="order-4 rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5">
+              <h2 className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D86E3B]">
                 Résultat
               </h2>
               <div className="space-y-2">
@@ -224,7 +223,7 @@ export function IndicateursChantierPage({ chantierId }: Props) {
                     className={cn(
                       "flex items-center justify-between rounded-lg border px-4 py-3",
                       indicateurs.tauxRentabilite < 0
-                        ? "border-destructive/30 bg-destructive/5"
+                        ? "border-red-200 bg-red-50"
                         : indicateurs.tauxRentabilite < 15
                           ? "border-amber-200 bg-amber-50"
                           : "border-emerald-200 bg-emerald-50",
@@ -237,7 +236,7 @@ export function IndicateursChantierPage({ chantierId }: Props) {
                           "text-amber-600":
                             indicateurs.tauxRentabilite >= 0 &&
                             indicateurs.tauxRentabilite < 15,
-                          "text-destructive": indicateurs.tauxRentabilite < 0,
+                          "text-red-700": indicateurs.tauxRentabilite < 0,
                         })}
                       />
                       <p className="text-sm font-medium">Taux de rentabilité</p>
@@ -248,7 +247,7 @@ export function IndicateursChantierPage({ chantierId }: Props) {
                         "text-amber-600":
                           indicateurs.tauxRentabilite >= 0 &&
                           indicateurs.tauxRentabilite < 15,
-                        "text-destructive": indicateurs.tauxRentabilite < 0,
+                        "text-red-700": indicateurs.tauxRentabilite < 0,
                       })}
                     >
                       {indicateurs.tauxRentabilite} %

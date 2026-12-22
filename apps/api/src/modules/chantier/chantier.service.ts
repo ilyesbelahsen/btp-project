@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Chantier } from '@prisma/client';
+import { Chantier, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   calculateTaskPriceControl,
@@ -42,33 +42,70 @@ export class ChantierService {
     companyId: string,
     dto: CreateChantierDto,
   ): Promise<ChantierWithPrixVente> {
+    const chantier = await this.prisma.chantier.create({
+      data: this.getCreateData(companyId, dto),
+    });
+    return this.withPrixVente(chantier);
+  }
+
+  async createWithTachesInTransaction(
+    transaction: Prisma.TransactionClient,
+    companyId: string,
+    dto: CreateChantierDto,
+    taches: {
+      libelle: string;
+      prixVenduHT?: number;
+      budgetMainOeuvre?: number;
+      budgetMateriaux?: number;
+    }[],
+  ): Promise<ChantierWithPrixVente> {
+    const chantier = await transaction.chantier.create({
+      data: this.getCreateData(companyId, dto),
+    });
+    if (taches.length > 0) {
+      await transaction.tacheChantier.createMany({
+        data: taches.map((tache) => ({
+          chantierId: chantier.id,
+          companyId,
+          libelle: tache.libelle,
+          prixVenduHT: tache.prixVenduHT ?? null,
+          budgetMainOeuvre: tache.budgetMainOeuvre ?? null,
+          budgetMateriaux: tache.budgetMateriaux ?? null,
+        })),
+      });
+    }
+    return this.withPrixVente({
+      ...chantier,
+      taches: taches.map((tache) => ({
+        prixVenduHT: tache.prixVenduHT ?? null,
+      })),
+    });
+  }
+
+  private getCreateData(companyId: string, dto: CreateChantierDto) {
     const retenueGarantieActive = dto.retenueGarantieActive ?? false;
     const tauxRetenueGarantie = this.validateRetention(
       retenueGarantieActive,
       dto.tauxRetenueGarantie,
     );
-    const chantier = await this.prisma.chantier.create({
-      data: {
-        name: dto.name,
-        address: dto.address,
-        client: dto.client,
-        budgetMainOeuvre: dto.budgetMainOeuvre,
-        budgetMateriaux: dto.budgetMateriaux,
-        // BR-C-001 : budget total = somme des budgets MO + matériaux, calculé côté API
-        budget: dto.budgetMainOeuvre + dto.budgetMateriaux,
-        marge:
-          dto.prixVenteHT -
-          (dto.budgetMainOeuvre + dto.budgetMateriaux) * dto.coefficient,
-        coefficient: dto.coefficient,
-        retenueGarantieActive,
-        tauxRetenueGarantie,
-        zoneCategorie: dto.zoneCategorie,
-        startDate: new Date(dto.startDate),
-        endDate: dto.endDate ? new Date(dto.endDate) : undefined,
-        companyId,
-      },
-    });
-    return this.withPrixVente(chantier);
+    return {
+      name: dto.name,
+      address: dto.address,
+      client: dto.client,
+      budgetMainOeuvre: dto.budgetMainOeuvre,
+      budgetMateriaux: dto.budgetMateriaux,
+      budget: dto.budgetMainOeuvre + dto.budgetMateriaux,
+      marge:
+        dto.prixVenteHT -
+        (dto.budgetMainOeuvre + dto.budgetMateriaux) * dto.coefficient,
+      coefficient: dto.coefficient,
+      retenueGarantieActive,
+      tauxRetenueGarantie,
+      zoneCategorie: dto.zoneCategorie,
+      startDate: new Date(dto.startDate),
+      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+      companyId,
+    };
   }
 
   async findAll(companyId: string): Promise<ChantierWithPrixVente[]> {

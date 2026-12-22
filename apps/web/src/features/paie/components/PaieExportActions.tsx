@@ -16,12 +16,12 @@ export function PaieExportActions({
   isPending: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-stone-200 bg-white px-5 py-4 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#DEDED6] bg-[#FFFEFA] px-5 py-4">
       <div>
-        <p className="text-sm font-semibold text-stone-800">
+        <p className="text-sm font-semibold text-[#252823]">
           Export de la période
         </p>
-        <p className="text-xs text-stone-500">
+        <p className="font-mono text-[11px] text-[#74766E]">
           {periode.dateFrom} → {periode.dateTo} · {rows.length} ouvrier
           {rows.length > 1 ? "s" : ""}
         </p>
@@ -30,7 +30,7 @@ export function PaieExportActions({
         <Button
           variant="outline"
           size="sm"
-          className="gap-2"
+          className="h-11 gap-2 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
           onClick={onCsv}
           disabled={isPending}
         >
@@ -40,7 +40,7 @@ export function PaieExportActions({
         <Button
           variant="outline"
           size="sm"
-          className="gap-2"
+          className="h-11 gap-2 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
           onClick={onExcel}
           disabled={isPending}
         >

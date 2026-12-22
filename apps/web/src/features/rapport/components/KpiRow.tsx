@@ -12,14 +12,14 @@ export function KpiRow({
   sublabel?: string;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-sm">
+    <div className="flex items-center justify-between rounded-md border border-[#DEDED6] bg-[#FFFEFA] px-4 py-3">
       <div>
-        <p className="text-sm font-medium text-stone-700">{label}</p>
-        {sublabel && <p className="text-xs text-stone-400">{sublabel}</p>}
+        <p className="text-sm font-medium text-[#41443D]">{label}</p>
+        {sublabel && <p className="text-xs text-[#74766E]">{sublabel}</p>}
       </div>
       <span
         className={cn("text-sm font-semibold tabular-nums", {
-          "text-stone-950": variant === "default" || variant === "neutral",
+          "text-[#252823]": variant === "default" || variant === "neutral",
           "text-emerald-700": variant === "positive",
           "text-red-700": variant === "negative",
         })}

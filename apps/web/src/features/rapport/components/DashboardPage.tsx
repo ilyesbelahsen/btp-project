@@ -2,8 +2,10 @@
 
 import { Building2, Euro, TrendingDown, TrendingUp } from "lucide-react";
 import { useDashboardStats } from "@/features/rapport/hooks/useDashboardStats";
+import { DocumentAiUsageCard } from "@/features/document-import/components/DocumentAiUsageCard";
 import { KpiCard, KpiCardSkeleton } from "./KpiCard";
 import { ChantierSyntheseList } from "./ChantierSyntheseList";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 function formatEur(value: number): string {
   return new Intl.NumberFormat("fr-FR", {
@@ -26,35 +28,34 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
-        <div className="flex flex-col justify-between gap-3 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
-              Pilotage opérationnel
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-stone-950">
-              Tableau de bord
-            </h1>
-            <p className="mt-1.5 text-sm text-stone-500">
-              Synthèse de l&apos;activité — chantiers actifs
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
-            <span className="size-2 rounded-full bg-emerald-500" />
-            Données à jour
-          </div>
-        </div>
+    <div className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto max-w-[1160px] space-y-8">
+        <PageHeader
+          eyebrow="Pilotage opérationnel"
+          title="Tableau de bord"
+          description="Synthèse de l'activité — chantiers actifs"
+          action={
+            <div className="flex items-center gap-2 text-xs text-[#74766E]">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-emerald-600"
+              />
+              Données à jour
+            </div>
+          }
+        />
 
-        <section aria-labelledby="indicateurs-title" className="space-y-3">
+        <section aria-labelledby="indicateurs-title" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2
               id="indicateurs-title"
-              className="text-sm font-semibold text-stone-800"
+              className="text-base font-medium tracking-[-0.025em] text-[#252823]"
             >
               Indicateurs clés
             </h2>
-            <span className="text-xs text-stone-500">Vue entreprise</span>
+            <span className="font-mono text-[10px] tracking-[0.06em] text-[#74766E]">
+              Vue entreprise
+            </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {isLoading ? (
@@ -105,6 +106,7 @@ export function DashboardPage() {
           </div>
         </section>
 
+        <DocumentAiUsageCard />
         <ChantierSyntheseList />
       </div>
     </div>

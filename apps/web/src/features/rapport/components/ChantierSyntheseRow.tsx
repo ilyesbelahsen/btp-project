@@ -55,7 +55,7 @@ export function ChantierSyntheseRow({
   return (
     <div
       className={cn(
-        "rounded-lg border border-l-4 bg-white p-4 shadow-[0_1px_2px_rgb(28_25_23/0.04)] transition-shadow hover:shadow-md sm:p-5",
+        "rounded-lg border border-[#DEDED6] border-l-4 bg-[#FFFEFA] p-4 sm:p-5",
         config.borderClass,
       )}
     >
@@ -63,24 +63,24 @@ export function ChantierSyntheseRow({
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-center gap-2">
             {config.icon}
-            <span className="truncate text-sm font-semibold text-stone-900">
+            <span className="truncate text-sm font-semibold tracking-[-0.02em] text-[#252823]">
               {chantier.name}
             </span>
             {chantier.zoneCategorie && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-[#EAE9E3] px-1.5 py-0.5 font-mono text-[10px] text-[#41443D]">
                 <MapPin className="size-3" />
                 Zone {chantier.zoneCategorie}
               </span>
             )}
           </div>
           <div className="mt-2">
-            <div className="mb-1 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:gap-3">
+            <div className="mb-2 flex flex-col gap-1 text-xs leading-5 text-[#74766E] sm:flex-row sm:justify-between sm:gap-3">
               <span>Coût réel : {formatEur(chantier.coutTotal)}</span>
               <span className="sm:text-right">
                 Prix de vente HT : {formatEur(chantier.prixVenteHT)}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100">
+            <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[#EAE9E3]">
               <div
                 className={cn(
                   "h-full rounded-full transition-[width] duration-500",
@@ -97,12 +97,15 @@ export function ChantierSyntheseRow({
         </div>
         <div className="shrink-0 text-left sm:text-right">
           <p
-            className={cn("text-lg font-bold tabular-nums", config.margeClass)}
+            className={cn(
+              "text-lg font-semibold tracking-[-0.03em] tabular-nums",
+              config.margeClass,
+            )}
           >
             {formatEur(chantier.marge)}
           </p>
           {chantier.tauxRentabilite !== null && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-[#74766E]">
               {chantier.tauxRentabilite} % marge
             </p>
           )}

@@ -122,34 +122,35 @@ export function PointageDetailsDialog({
       <button
         type="button"
         aria-label="Fermer les détails des pointages"
-        className="absolute inset-0 cursor-default bg-stone-950/45"
+        className="absolute inset-0 cursor-default bg-[#252823]/45"
         onClick={onClose}
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="pointage-details-title"
-        className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-stone-200 bg-stone-50 shadow-2xl"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#DEDED6] bg-[#F6F5F1] shadow-[0_12px_34px_rgba(37,40,35,0.12)]"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-stone-200 bg-white px-5 py-4 sm:px-6">
+        <header className="flex items-start justify-between gap-4 border-b border-[#DEDED6] bg-[#FFFEFA] px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
+            <p className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#74766E]">
+              <span aria-hidden="true" className="h-px w-5 bg-[#D86E3B]" />
               Détail des pointages
             </p>
             <h2
               id="pointage-details-title"
-              className="mt-1 truncate text-xl font-semibold text-stone-950"
+              className="mt-1 truncate text-xl font-medium tracking-[-0.035em] text-[#252823]"
             >
               {worker.lastName.toLocaleUpperCase("fr")} {worker.firstName}
             </h2>
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-orange-50 px-2.5 py-1 font-medium text-orange-800">
+              <span className="rounded-[4px] border border-amber-200 bg-amber-50 px-2 py-1 font-medium text-amber-800">
                 {submittedCount} à valider
               </span>
-              <span className="rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-800">
+              <span className="rounded-[4px] border border-blue-200 bg-blue-50 px-2 py-1 font-medium text-blue-800">
                 {inProgressCount} en cours
               </span>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
+              <span className="rounded-[4px] border border-emerald-200 bg-emerald-50 px-2 py-1 font-medium text-emerald-800">
                 {validatedCount} validé{validatedCount === 1 ? "" : "s"}
               </span>
             </div>
@@ -181,15 +182,15 @@ export function PointageDetailsDialog({
           )}
 
           {orderedPointages.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center">
+            <div className="rounded-md border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-8 text-center">
               <CalendarDays
                 aria-hidden="true"
-                className="mx-auto size-7 text-stone-400"
+                  className="mx-auto size-7 text-[#74766E]"
               />
-              <p className="mt-2 text-sm font-medium text-stone-700">
+                <p className="mt-2 text-sm font-medium text-[#41443D]">
                 Aucun pointage sur cette période
               </p>
-              <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs text-[#74766E]">
                 Modifiez la période pour consulter son historique.
               </p>
             </div>
@@ -203,7 +204,7 @@ export function PointageDetailsDialog({
               return (
                 <article
                   key={pointage.id}
-                  className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm sm:p-5"
+                  className="rounded-md border border-[#DEDED6] bg-[#FFFEFA] p-4 sm:p-5"
                 >
                   {editingId === pointage.id ? (
                     <PointageEditForm
@@ -216,7 +217,7 @@ export function PointageDetailsDialog({
                         <div className="min-w-0 space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[pointage.status]}`}
+                              className={`rounded-[4px] border px-2 py-1 text-xs font-semibold ${STATUS_STYLE[pointage.status]}`}
                             >
                               {POINTAGE_STATUS_LABELS[pointage.status]}
                             </span>
@@ -230,14 +231,14 @@ export function PointageDetailsDialog({
                               </span>
                             )}
                           </div>
-                          <p className="text-sm font-semibold text-stone-900">
+                          <p className="text-sm font-semibold text-[#252823]">
                             {date}
                           </p>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-stone-600">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#41443D]">
                             <span className="inline-flex items-center gap-1.5">
                               <Clock3
                                 aria-hidden="true"
-                                className="size-4 text-orange-700"
+                                className="size-4 text-[#D86E3B]"
                               />
                               {time}
                               {pointage.endTime
@@ -245,21 +246,21 @@ export function PointageDetailsDialog({
                                 : " – pointage ouvert"}
                             </span>
                             {duration !== null && (
-                              <span className="font-semibold text-stone-900">
+                              <span className="font-semibold text-[#252823]">
                                 {formatDurationMinutes(duration)}
                               </span>
                             )}
                           </div>
-                          <p className="inline-flex items-center gap-1.5 text-sm text-stone-600">
+                          <p className="inline-flex items-center gap-1.5 text-sm text-[#41443D]">
                             <Building2
                               aria-hidden="true"
-                              className="size-4 text-stone-400"
+                              className="size-4 text-[#74766E]"
                             />
                             {pointage.chantier.name}
                           </p>
                           {pointage.tachesLibelles &&
                             pointage.tachesLibelles.length > 0 && (
-                              <p className="text-xs text-stone-600">
+                              <p className="text-xs text-[#41443D]">
                                 <span className="font-medium">
                                   Tâches réalisées :
                                 </span>{" "}
@@ -267,7 +268,7 @@ export function PointageDetailsDialog({
                               </p>
                             )}
                           {pointage.comment && (
-                            <p className="flex items-start gap-1.5 text-xs text-stone-600">
+                            <p className="flex items-start gap-1.5 text-xs text-[#41443D]">
                               <MessageSquareText
                                 aria-hidden="true"
                                 className="mt-0.5 size-3.5 shrink-0"
@@ -301,7 +302,7 @@ export function PointageDetailsDialog({
                           {isReviewable && (
                             <input
                               type="checkbox"
-                              className="size-4 rounded border-stone-300 accent-orange-700"
+                              className="size-4 rounded border-[#DEDED6] accent-[#D86E3B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]"
                               checked={selectedIds.has(pointage.id)}
                               onChange={() => onToggleSelect(pointage.id)}
                               aria-label={`Sélectionner le pointage du ${date} pour validation`}
@@ -321,7 +322,7 @@ export function PointageDetailsDialog({
                         </div>
                       </div>
                       {isRejecting && isReviewable && (
-                        <div className="mt-4 border-t border-stone-200 pt-3">
+                        <div className="mt-4 border-t border-[#DEDED6] pt-3">
                           <PointageRejectionForm pointageId={pointage.id} />
                         </div>
                       )}
@@ -333,7 +334,7 @@ export function PointageDetailsDialog({
           )}
         </div>
 
-        <footer className="flex justify-end border-t border-stone-200 bg-white px-5 py-3 sm:px-6">
+        <footer className="flex justify-end border-t border-[#DEDED6] bg-[#FFFEFA] px-5 py-3 sm:px-6">
           <Button type="button" variant="outline" onClick={onClose}>
             Fermer
           </Button>

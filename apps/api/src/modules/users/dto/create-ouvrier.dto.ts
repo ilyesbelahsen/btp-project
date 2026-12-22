@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsNumber,
   IsPositive,
+  Matches,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -13,11 +14,13 @@ export class CreateOuvrierDto {
   @ApiProperty()
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'Le prénom est requis' })
   firstName: string;
 
   @ApiProperty()
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'Le nom est requis' })
   lastName: string;
 
   @ApiProperty()

@@ -20,6 +20,8 @@ export type CreateOuvrierDto = {
   contactUrgence?: string;
 };
 
+export type UpdateOuvrierDto = CreateOuvrierDto;
+
 export type CreatedOuvrier = Ouvrier & { tempPassword: string };
 
 export type PointageResume = {

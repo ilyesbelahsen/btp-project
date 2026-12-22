@@ -1,20 +1,22 @@
 import { Tabs } from "expo-router";
 import { Clock, History, UserCircle } from "lucide-react-native";
+import { COLORS } from "@/src/constants/theme";
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: "#ea580c",
-        tabBarInactiveTintColor: "#a8a29e",
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.muted,
         tabBarStyle: {
-          backgroundColor: "#1c1917",
-          borderTopColor: "#292524",
+          backgroundColor: COLORS.surface,
+          borderTopColor: COLORS.border,
           borderTopWidth: 1,
-          paddingBottom: 10,
-          paddingTop: 6,
+          paddingBottom: 8,
+          paddingTop: 7,
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarItemStyle: { minHeight: 48 },
         headerShown: false,
       }}
     >

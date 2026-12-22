@@ -48,7 +48,7 @@ export function LoginForm() {
       ) : null}
 
       <div className="space-y-1.5">
-        <Label htmlFor="email" className="text-sm font-medium text-stone-700">
+        <Label htmlFor="email" className="text-sm font-medium text-[#41443D]">
           Email
         </Label>
         <Input
@@ -58,7 +58,7 @@ export function LoginForm() {
           placeholder="patron@entreprise.fr"
           aria-invalid={!!errors.email}
           disabled={isPending}
-          className="h-10 border-stone-200 bg-stone-50 focus-visible:border-orange-500 focus-visible:ring-orange-200"
+          className="h-11 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:border-[#B6532F] focus-visible:ring-[#B6532F]/30"
           {...register("email")}
         />
         {errors.email ? (
@@ -69,7 +69,7 @@ export function LoginForm() {
       <div className="space-y-1.5">
         <Label
           htmlFor="password"
-          className="text-sm font-medium text-stone-700"
+          className="text-sm font-medium text-[#41443D]"
         >
           Mot de passe
         </Label>
@@ -80,7 +80,7 @@ export function LoginForm() {
           placeholder="••••••••"
           aria-invalid={!!errors.password}
           disabled={isPending}
-          className="h-10 border-stone-200 bg-stone-50 focus-visible:border-orange-500 focus-visible:ring-orange-200"
+          className="h-11 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:border-[#B6532F] focus-visible:ring-[#B6532F]/30"
           {...register("password")}
         />
         {errors.password ? (
@@ -90,7 +90,7 @@ export function LoginForm() {
 
       <Button
         type="submit"
-        className="h-10 w-full bg-orange-600 text-white hover:bg-orange-700"
+        className="h-11 w-full rounded-[4px] bg-[#B6532F] text-[#FFFEFA] hover:bg-[#252823]"
         size="lg"
         disabled={isPending}
       >

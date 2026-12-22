@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -71,6 +72,15 @@ export class FournisseurDocumentStorage {
         Key: objectKey,
       }),
       { expiresIn: 600 },
+    );
+  }
+
+  async delete(objectKey: string) {
+    await this.getClient().send(
+      new DeleteObjectCommand({
+        Bucket: this.getBucket(),
+        Key: objectKey,
+      }),
     );
   }
 

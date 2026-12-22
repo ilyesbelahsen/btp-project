@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveTachesDevisDto } from './dto/save-taches-devis.dto';
 import { TacheDto } from './dto/tache.dto';
@@ -48,7 +49,7 @@ export class TacheChantierService {
       where: { id: chantierId, companyId },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
-    await this.assertNotFinalized(chantierId, companyId);
+    await this.assertNotFinalized(this.prisma, chantierId, companyId);
 
     // Remplace toutes les tâches existantes importées depuis devis
     await this.prisma.tacheChantier.deleteMany({
@@ -84,7 +85,7 @@ export class TacheChantierService {
       },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
-    await this.assertNotFinalized(chantierId, companyId);
+    await this.assertNotFinalized(this.prisma, chantierId, companyId);
 
     return this.prisma.tacheChantier.create({
       data: {
@@ -95,6 +96,39 @@ export class TacheChantierService {
         budgetMainOeuvre: dto.budgetMainOeuvre ?? null,
         budgetMateriaux: dto.budgetMateriaux ?? null,
       },
+    });
+  }
+
+  async addManyInTransaction(
+    transaction: Prisma.TransactionClient,
+    chantierId: string,
+    companyId: string,
+    taches: TacheDto[],
+    userId?: string,
+    userRole?: string,
+  ) {
+    const chantier = await transaction.chantier.findFirst({
+      where: {
+        id: chantierId,
+        companyId,
+        ...(userRole === 'CONDUCTEUR' && {
+          conducteurs: { some: { id: userId } },
+        }),
+      },
+      select: { id: true },
+    });
+    if (!chantier) throw new NotFoundException('Chantier introuvable');
+    await this.assertNotFinalized(transaction, chantierId, companyId);
+
+    return transaction.tacheChantier.createMany({
+      data: taches.map((tache) => ({
+        chantierId,
+        companyId,
+        libelle: tache.libelle,
+        prixVenduHT: tache.prixVenduHT ?? null,
+        budgetMainOeuvre: tache.budgetMainOeuvre ?? null,
+        budgetMateriaux: tache.budgetMateriaux ?? null,
+      })),
     });
   }
 
@@ -111,7 +145,7 @@ export class TacheChantierService {
     if (tache.companyId !== companyId || tache.chantierId !== chantierId) {
       throw new NotFoundException('Tâche introuvable');
     }
-    await this.assertNotFinalized(chantierId, companyId);
+    await this.assertNotFinalized(this.prisma, chantierId, companyId);
 
     const updated = await this.prisma.tacheChantier.updateMany({
       where: { id: tacheId, chantierId, companyId },
@@ -141,7 +175,7 @@ export class TacheChantierService {
     if (tache.companyId !== companyId || tache.chantierId !== chantierId) {
       throw new NotFoundException('Tâche introuvable');
     }
-    await this.assertNotFinalized(chantierId, companyId);
+    await this.assertNotFinalized(this.prisma, chantierId, companyId);
 
     const deleted = await this.prisma.tacheChantier.deleteMany({
       where: { id: tacheId, chantierId, companyId },
@@ -149,8 +183,12 @@ export class TacheChantierService {
     if (deleted.count === 0) throw new NotFoundException('Tâche introuvable');
   }
 
-  private async assertNotFinalized(chantierId: string, companyId: string) {
-    const factureRetour = await this.prisma.facture.findFirst({
+  private async assertNotFinalized(
+    prisma: Pick<Prisma.TransactionClient, 'facture'>,
+    chantierId: string,
+    companyId: string,
+  ) {
+    const factureRetour = await prisma.facture.findFirst({
       where: {
         chantierId,
         companyId,

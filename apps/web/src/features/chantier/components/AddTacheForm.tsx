@@ -41,9 +41,9 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
   return (
     <form
       onSubmit={handleSubmit(addTask)}
-      className="flex items-start gap-3 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-4"
+      className="flex items-start gap-3 rounded-lg border border-dashed border-[#DEDED6] bg-[#F6F5F1] p-4"
     >
-      <Plus className="mt-2 h-4 w-4 shrink-0 text-primary" />
+      <Plus className="mt-2 h-4 w-4 shrink-0 text-[#D86E3B]" />
       <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:flex-wrap">
         <div className="flex-1 basis-full sm:basis-auto">
           <Label htmlFor="new-libelle" className="sr-only">
@@ -53,7 +53,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             id="new-libelle"
             {...register("libelle")}
             placeholder="Libellé de la nouvelle tâche…"
-            className="h-9"
+            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
           />
           {errors.libelle && (
             <p className="mt-1 text-xs text-destructive">
@@ -72,7 +72,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             step="0.01"
             min="0"
             placeholder="Prix HT (€)"
-            className="h-9"
+            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
           />
           {errors.prixVenduHT && (
             <p className="mt-1 text-xs text-destructive">
@@ -91,7 +91,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             step="0.01"
             min="0"
             placeholder="Budget MO (€)"
-            className="h-9"
+            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
           />
           {errors.budgetMainOeuvre && (
             <p className="mt-1 text-xs text-destructive">
@@ -110,7 +110,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             step="0.01"
             min="0"
             placeholder="Budget matériaux (€)"
-            className="h-9"
+            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
           />
           {errors.budgetMateriaux && (
             <p className="mt-1 text-xs text-destructive">
@@ -120,7 +120,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
         </div>
         <Button
           type="submit"
-          className="h-9 shrink-0"
+          className="h-10 shrink-0 rounded-[4px] bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823]"
           disabled={addMutation.isPending}
         >
           {addMutation.isPending ? "Ajout…" : "Ajouter"}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Search, Users, Plus } from "lucide-react";
 import { EntityDialog } from "@/components/shared/EntityDialog";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ const OuvrierDetailPage = dynamic(
     ),
   {
     loading: () => (
-      <p role="status" className="text-sm text-stone-500">
+      <p role="status" className="text-sm text-[#74766E]">
         Chargement de la fiche…
       </p>
     ),
@@ -61,42 +62,42 @@ export function OuvriersListPage() {
   });
 
   return (
-    <div className="min-h-[calc(100vh-65px)] bg-stone-50/70 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto max-w-6xl space-y-7">
         {/* Header */}
-        <header className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
-              Équipe terrain
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-stone-950">
-              Ouvriers
-            </h1>
-            <p className="mt-1.5 text-sm text-stone-500">
-              {nombreOuvriers
-                ? `${nombreOuvriers} ouvrier${nombreOuvriers > 1 ? "s" : ""}`
-                : "Équipe de l'entreprise"}
-            </p>
-          </div>
-          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-            <Plus className="size-4" />
-            Nouvel ouvrier
-          </Button>
-        </header>
+        <PageHeader
+          eyebrow="Équipe terrain"
+          title="Ouvriers"
+          description={
+            nombreOuvriers
+              ? `${nombreOuvriers} ouvrier${nombreOuvriers > 1 ? "s" : ""}`
+              : "Équipe de l'entreprise"
+          }
+          action={
+            <Button
+              size="sm"
+              className="h-11 rounded-[4px] bg-[#D86E3B] px-4 font-semibold text-[#FFFEFA] hover:bg-[#252823] focus-visible:ring-2 focus-visible:ring-[#D86E3B] focus-visible:ring-offset-2"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus className="size-4" />
+              Nouvel ouvrier
+            </Button>
+          }
+        />
 
         {/* CA2 : recherche */}
         <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#74766E]" />
           <Input
             placeholder="Rechercher par nom ou prénom…"
-            className="h-10 border-stone-200 bg-white pl-9 shadow-sm"
+            className="h-11 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] pl-9 shadow-none focus-visible:ring-[#D86E3B]"
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
           />
         </div>
 
         {/* Liste */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {isLoading && (
             <>
               <OuvrierRowSkeleton />
@@ -106,17 +107,17 @@ export function OuvriersListPage() {
           )}
 
           {isError && (
-            <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <p className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               Impossible de charger les ouvriers.
             </p>
           )}
 
           {!isLoading && !isError && ouvriers?.length === 0 && (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-white py-16 text-center">
-              <div className="rounded-full bg-orange-50 p-3 text-orange-700">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-[#DEDED6] bg-[#FFFEFA] py-16 text-center">
+              <div className="rounded-md bg-[#F5EDE7] p-3 text-[#D86E3B]">
                 <Users className="h-7 w-7" />
               </div>
-              <p className="text-sm font-medium text-stone-600">
+              <p className="text-sm font-medium text-[#41443D]">
                 Aucun ouvrier enregistré
               </p>
             </div>
@@ -126,7 +127,7 @@ export function OuvriersListPage() {
             !isError &&
             nombreOuvriers > 0 &&
             ouvriersFiltres?.length === 0 && (
-              <p className="rounded-lg border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-500">
+              <p className="rounded-lg border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-6 text-center text-sm text-[#74766E]">
                 Aucun ouvrier ne correspond à &quot;{recherche}&quot;.
               </p>
             )}
@@ -145,6 +146,7 @@ export function OuvriersListPage() {
           title="Nouvel ouvrier"
           description="Informations administratives et contrat"
           size="lg"
+          tone="paper"
           onClose={() => setIsCreateOpen(false)}
         >
           <CreateOuvrierPage inDialog onClose={() => setIsCreateOpen(false)} />
@@ -155,9 +157,14 @@ export function OuvriersListPage() {
           title="Fiche ouvrier"
           description={`${selectedWorker.lastName.toLocaleUpperCase("fr")} ${selectedWorker.firstName}`}
           size="xl"
+          tone="paper"
           onClose={() => setSelectedWorkerId(null)}
         >
-          <OuvrierDetailPage ouvrierID={selectedWorker.id} inDialog />
+          <OuvrierDetailPage
+            ouvrierID={selectedWorker.id}
+            inDialog
+            onDeleted={() => setSelectedWorkerId(null)}
+          />
         </EntityDialog>
       )}
     </div>

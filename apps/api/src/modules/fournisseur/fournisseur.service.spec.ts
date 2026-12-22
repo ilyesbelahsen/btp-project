@@ -6,15 +6,32 @@ describe('FournisseurService', () => {
   const findFirst = jest.fn();
   const findMany = jest.fn();
   const create = jest.fn();
+  const update = jest.fn();
+  const deleteFournisseur = jest.fn();
   const createDocument = jest.fn();
+  const findDocument = jest.fn();
+  const updateDocument = jest.fn();
+  const deleteDocument = jest.fn();
   const documentStorage = {
+    delete: jest.fn(),
     getDownloadUrl: jest.fn(),
     upload: jest.fn(),
   };
   const service = new FournisseurService(
     {
-      fournisseur: { findFirst, findMany, create },
-      fournisseurDocument: { create: createDocument },
+      fournisseur: {
+        findFirst,
+        findMany,
+        create,
+        update,
+        delete: deleteFournisseur,
+      },
+      fournisseurDocument: {
+        create: createDocument,
+        findFirst: findDocument,
+        update: updateDocument,
+        delete: deleteDocument,
+      },
     } as unknown as PrismaService,
     documentStorage as unknown as FournisseurDocumentStorage,
   );
@@ -133,6 +150,102 @@ describe('FournisseurService', () => {
     });
   });
 
+  it('updates contact details only within the authenticated company', async () => {
+    findFirst.mockResolvedValue({ id: 'supplier-1', type: 'MATERIAUX' });
+    const updatedSupplier = { id: 'supplier-1', name: 'Matériaux B' };
+    update.mockResolvedValue(updatedSupplier);
+
+    await expect(
+      service.update('supplier-1', 'company-1', {
+        type: 'MATERIAUX',
+        companyName: ' Matériaux B ',
+        commercialFirstName: ' Anne ',
+        commercialLastName: ' Martin ',
+      }),
+    ).resolves.toBe(updatedSupplier);
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'supplier-1', companyId: 'company-1' },
+      select: { id: true, type: true },
+    });
+    expect(update).toHaveBeenCalledWith({
+      where: { id_companyId: { id: 'supplier-1', companyId: 'company-1' } },
+      data: {
+        name: 'Matériaux B',
+        companyName: 'Matériaux B',
+        commercialFirstName: 'Anne',
+        commercialLastName: 'Martin',
+        commercialPhone: null,
+        commercialEmail: null,
+        fonction: null,
+        firstName: null,
+        lastName: null,
+        phone: null,
+        email: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        companyName: true,
+        commercialFirstName: true,
+        commercialLastName: true,
+        commercialPhone: true,
+        commercialEmail: true,
+        fonction: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        email: true,
+      },
+    });
+  });
+
+  it('prevents deleting contacts that are referenced by expenses', async () => {
+    findFirst.mockResolvedValue({
+      id: 'supplier-1',
+      _count: { depenses: 2 },
+      documents: [],
+    });
+
+    await expect(service.delete('supplier-1', 'company-1')).rejects.toThrow(
+      'lié à une ou plusieurs dépenses',
+    );
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'supplier-1', companyId: 'company-1' },
+      select: {
+        id: true,
+        _count: { select: { depenses: true } },
+        documents: { select: { objectKey: true } },
+      },
+    });
+    expect(deleteFournisseur).not.toHaveBeenCalled();
+  });
+
+  it('deletes an unreferenced contact and removes its stored documents', async () => {
+    findFirst.mockResolvedValue({
+      id: 'supplier-1',
+      _count: { depenses: 0 },
+      documents: [
+        { objectKey: 'companies/company-1/fournisseurs/supplier-1/file' },
+      ],
+    });
+    deleteFournisseur.mockResolvedValue({ id: 'supplier-1' });
+    documentStorage.delete.mockResolvedValue(undefined);
+
+    await expect(service.delete('supplier-1', 'company-1')).resolves.toEqual({
+      id: 'supplier-1',
+    });
+
+    expect(deleteFournisseur).toHaveBeenCalledWith({
+      where: { id_companyId: { id: 'supplier-1', companyId: 'company-1' } },
+    });
+    expect(documentStorage.delete).toHaveBeenCalledWith(
+      'companies/company-1/fournisseurs/supplier-1/file',
+    );
+  });
+
   it('uploads subcontractor documents only after tenant-scoped lookup', async () => {
     findFirst.mockResolvedValue({ id: 'supplier-1' });
     documentStorage.upload.mockResolvedValue({
@@ -163,6 +276,7 @@ describe('FournisseurService', () => {
         fournisseurId: 'supplier-1',
         companyId: 'company-1',
         type: 'URSSAF',
+        customType: null,
         fileName: 'urssaf.pdf',
         contentType: 'application/pdf',
         objectKey: 'companies/company-1/fournisseurs/supplier-1/file-id',
@@ -170,10 +284,143 @@ describe('FournisseurService', () => {
       select: {
         id: true,
         type: true,
+        customType: true,
         fileName: true,
         uploadedAt: true,
       },
     });
+  });
+
+  it('stores the custom label for an "other" subcontractor document', async () => {
+    findFirst.mockResolvedValue({ id: 'supplier-1' });
+    documentStorage.upload.mockResolvedValue({
+      objectKey: 'companies/company-1/fournisseurs/supplier-1/file-id',
+      contentType: 'application/pdf',
+      fileName: 'habilitation.pdf',
+    });
+    createDocument.mockResolvedValue({
+      id: 'doc-2',
+      type: 'AUTRE',
+      customType: 'Habilitation électrique',
+    });
+
+    await service.addDocument(
+      'supplier-1',
+      'company-1',
+      'AUTRE',
+      {
+        buffer: Buffer.from('%PDF-'),
+        mimetype: 'application/pdf',
+        originalname: 'habilitation.pdf',
+        size: 5,
+      } as Express.Multer.File,
+      ' Habilitation électrique ',
+    );
+
+    expect(createDocument).toHaveBeenCalledWith({
+      data: {
+        fournisseurId: 'supplier-1',
+        companyId: 'company-1',
+        type: 'AUTRE',
+        customType: 'Habilitation électrique',
+        fileName: 'habilitation.pdf',
+        contentType: 'application/pdf',
+        objectKey: 'companies/company-1/fournisseurs/supplier-1/file-id',
+      },
+      select: {
+        id: true,
+        type: true,
+        customType: true,
+        fileName: true,
+        uploadedAt: true,
+      },
+    });
+  });
+
+  it('updates document metadata and replaces the stored file when supplied', async () => {
+    findDocument.mockResolvedValue({
+      id: 'doc-1',
+      objectKey: 'companies/company-1/fournisseurs/supplier-1/old',
+    });
+    documentStorage.upload.mockResolvedValue({
+      objectKey: 'companies/company-1/fournisseurs/supplier-1/new',
+      contentType: 'application/pdf',
+      fileName: 'habilitation-v2.pdf',
+    });
+    updateDocument.mockResolvedValue({
+      id: 'doc-1',
+      type: 'AUTRE',
+      customType: 'Habilitation électrique',
+      fileName: 'habilitation-v2.pdf',
+      uploadedAt: new Date(),
+    });
+    const file = {
+      buffer: Buffer.from('%PDF-'),
+      mimetype: 'application/pdf',
+      originalname: 'habilitation-v2.pdf',
+      size: 5,
+    } as Express.Multer.File;
+
+    await service.updateDocument(
+      'supplier-1',
+      'doc-1',
+      'company-1',
+      'AUTRE',
+      ' Habilitation électrique ',
+      file,
+    );
+
+    expect(findDocument).toHaveBeenCalledWith({
+      where: {
+        id: 'doc-1',
+        fournisseurId: 'supplier-1',
+        companyId: 'company-1',
+      },
+      select: { id: true, objectKey: true },
+    });
+    expect(updateDocument).toHaveBeenCalledWith({
+      where: { id: 'doc-1' },
+      data: {
+        type: 'AUTRE',
+        customType: 'Habilitation électrique',
+        objectKey: 'companies/company-1/fournisseurs/supplier-1/new',
+        contentType: 'application/pdf',
+        fileName: 'habilitation-v2.pdf',
+      },
+      select: {
+        id: true,
+        type: true,
+        customType: true,
+        fileName: true,
+        uploadedAt: true,
+      },
+    });
+    expect(documentStorage.delete).toHaveBeenCalledWith(
+      'companies/company-1/fournisseurs/supplier-1/old',
+    );
+  });
+
+  it('deletes a document only within its tenant and supplier', async () => {
+    findDocument.mockResolvedValue({
+      id: 'doc-1',
+      objectKey: 'companies/company-1/fournisseurs/supplier-1/file',
+    });
+    deleteDocument.mockResolvedValue({ id: 'doc-1' });
+
+    await service.deleteDocument('supplier-1', 'doc-1', 'company-1');
+
+    expect(findDocument).toHaveBeenCalledWith({
+      where: {
+        id: 'doc-1',
+        fournisseurId: 'supplier-1',
+        companyId: 'company-1',
+      },
+      select: { id: true, objectKey: true },
+    });
+    expect(deleteDocument).toHaveBeenCalledWith({ where: { id: 'doc-1' } });
+    expect(documentStorage.delete).toHaveBeenCalledWith(
+      'companies/company-1/fournisseurs/supplier-1/file',
+    );
   });
 
   it('does not upload a document for a supplier outside the current company', async () => {

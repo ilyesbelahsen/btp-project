@@ -5,5 +5,6 @@ import { DepenseService } from './depense.service';
 @Module({
   controllers: [DepenseController],
   providers: [DepenseService],
+  exports: [DepenseService],
 })
 export class DepenseModule {}

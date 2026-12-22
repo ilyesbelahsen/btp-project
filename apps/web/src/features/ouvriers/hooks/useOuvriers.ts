@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ouvriersService } from "@/features/ouvriers/services/ouvriers.service";
-import type { CreateOuvrierDto } from "@/features/ouvriers/types";
+import type {
+  CreateOuvrierDto,
+  UpdateOuvrierDto,
+} from "@/features/ouvriers/types";
 
 export const ouvrierKeys = {
   all: ["ouvriers"] as const,
@@ -30,5 +33,26 @@ export function useOuvrierDetail(id: string) {
     queryKey: ouvrierKeys.detail(id),
     queryFn: () => ouvriersService.findOne(id),
     enabled: !!id,
+  });
+}
+
+export function useUpdateOuvrier(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: UpdateOuvrierDto) => ouvriersService.update(id, dto),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ouvrierKeys.list() }),
+        queryClient.invalidateQueries({ queryKey: ouvrierKeys.detail(id) }),
+      ]),
+  });
+}
+
+export function useDeleteOuvrier(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => ouvriersService.delete(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ouvrierKeys.all }),
   });
 }

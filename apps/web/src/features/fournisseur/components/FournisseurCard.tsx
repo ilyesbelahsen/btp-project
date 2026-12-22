@@ -31,28 +31,28 @@ export function FournisseurCard({
       type="button"
       onClick={onClick}
       id={`fournisseur-${fournisseur.id}`}
-      className="flex min-h-28 w-full items-center gap-4 rounded-lg border border-stone-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+      className="flex min-h-28 w-full items-center gap-4 rounded-lg border border-[#DEDED6] bg-[#FFFEFA] p-4 text-left transition-colors duration-150 hover:bg-[#EAE9E3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D86E3B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F1]"
     >
-      <div className="rounded-lg bg-orange-50 p-3 text-orange-700">
+      <div className="rounded-md bg-[#F5EDE7] p-3 text-[#D86E3B]">
         <Icon aria-hidden="true" className="size-5" />
       </div>
       <div className="min-w-0">
-        <h3 className="truncate font-semibold text-stone-900">{primaryName}</h3>
-        <p className="mt-1 text-sm text-stone-500">
+        <h3 className="truncate font-semibold text-[#252823]">{primaryName}</h3>
+        <p className="mt-1 text-sm text-[#74766E]">
           {FOURNISSEUR_TYPE_LABELS[fournisseur.type]}
         </p>
         {contactName && (
-          <p className="mt-1 text-xs text-stone-600">
+          <p className="mt-1 text-xs text-[#41443D]">
             Commercial : {contactName}
           </p>
         )}
         {fournisseur.fonction && (
-          <p className="mt-1 text-xs text-stone-600">
+          <p className="mt-1 text-xs text-[#41443D]">
             Fonction : {fournisseur.fonction}
           </p>
         )}
         {(fournisseur.phone || fournisseur.commercialPhone) && (
-          <p className="mt-1 text-xs text-stone-600">
+          <p className="mt-1 text-xs text-[#41443D]">
             {fournisseur.phone ?? fournisseur.commercialPhone}
           </p>
         )}

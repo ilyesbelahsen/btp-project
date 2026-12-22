@@ -31,20 +31,22 @@ export class DepenseService {
     idempotencyKey?: string,
     createdById?: string,
     requesterRole?: string,
+    transaction?: Prisma.TransactionClient,
   ): Promise<DepenseWithTache> {
+    const prisma = transaction ?? this.prisma;
     if (!DEPENSE_CATEGORIE_RULES[dto.categorie].disponibleEnSaisie) {
       throw new BadRequestException(
         'Seules les dépenses de matériaux et de sous-traitance peuvent être saisies',
       );
     }
 
-    const chantier = await this.prisma.chantier.findFirst({
+    const chantier = await prisma.chantier.findFirst({
       where: { id: dto.chantierId, companyId },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
 
     if (requesterRole === 'CONDUCTEUR') {
-      const accessible = await this.prisma.chantier.findFirst({
+      const accessible = await prisma.chantier.findFirst({
         where: {
           id: dto.chantierId,
           companyId,
@@ -55,13 +57,9 @@ export class DepenseService {
       if (!accessible) throw new NotFoundException('Chantier introuvable');
     }
 
-    await assertChantierTaskPriceCoherence(
-      this.prisma,
-      dto.chantierId,
-      companyId,
-    );
+    await assertChantierTaskPriceCoherence(prisma, dto.chantierId, companyId);
 
-    const fournisseur = await this.prisma.fournisseur.findFirst({
+    const fournisseur = await prisma.fournisseur.findFirst({
       where: {
         id: dto.fournisseurId,
         companyId,
@@ -76,13 +74,13 @@ export class DepenseService {
     }
 
     // BR-C-011 : la tâche doit appartenir au même chantier et à la même entreprise
-    const tache = await this.prisma.tacheChantier.findFirst({
+    const tache = await prisma.tacheChantier.findFirst({
       where: { id: dto.tacheId, chantierId: dto.chantierId, companyId },
     });
     if (!tache) throw new NotFoundException('Tâche introuvable');
 
     if (idempotencyKey) {
-      const existingDepense = await this.prisma.depense.findFirst({
+      const existingDepense = await prisma.depense.findFirst({
         where: { companyId, idempotencyKey },
         include: { tache: { select: { libelle: true } } },
       });
@@ -90,7 +88,7 @@ export class DepenseService {
     }
 
     try {
-      const depense = await this.prisma.depense.create({
+      const depense = await prisma.depense.create({
         data: {
           chantierId: dto.chantierId,
           companyId,
@@ -113,7 +111,7 @@ export class DepenseService {
         error.code === 'P2002' &&
         idempotencyKey
       ) {
-        const existingDepense = await this.prisma.depense.findFirst({
+        const existingDepense = await prisma.depense.findFirst({
           where: { companyId, idempotencyKey },
           include: { tache: { select: { libelle: true } } },
         });

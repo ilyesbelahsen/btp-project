@@ -17,6 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TempPasswordBanner } from "@/features/ouvriers/components/TempPasswordBanner";
+import { PageHeader } from "@/components/shared/PageHeader";
+
+const dialogControlClassName =
+  "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]";
 
 type ApiError = {
   response?: { data?: { message?: string } };
@@ -77,7 +81,11 @@ export function CreateOuvrierPage({
   if (createdOuvrier) {
     if (inDialog) {
       return (
-        <TempPasswordBanner ouvrier={createdOuvrier} onContinue={closeForm} />
+        <TempPasswordBanner
+          ouvrier={createdOuvrier}
+          onContinue={closeForm}
+          inDialog
+        />
       );
     }
     return (
@@ -99,27 +107,24 @@ export function CreateOuvrierPage({
     >
       <div className={inDialog ? "w-full" : "mx-auto max-w-4xl"}>
         {!inDialog && (
-          <div className="mb-7 flex items-center gap-3 border-b border-stone-200 pb-5">
-            <Link href="/dashboard/ouvriers">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">
-                Gestion de l&apos;équipe
-              </p>
-              <h1 className="text-2xl font-semibold tracking-tight text-stone-950">
-                Nouvel ouvrier
-              </h1>
-              <p className="text-sm text-stone-500">
-                Informations administratives et contrat
-              </p>
-            </div>
+          <div className="mb-7">
+            <PageHeader
+              eyebrow="Gestion de l'équipe"
+              title="Nouvel ouvrier"
+              description="Informations administratives et contrat"
+              leading={
+                <Link href="/dashboard/ouvriers">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-stone-500 hover:bg-orange-50 hover:text-orange-800"
+                    aria-label="Retour aux ouvriers"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                </Link>
+              }
+            />
           </div>
         )}
 
@@ -141,14 +146,24 @@ export function CreateOuvrierPage({
 
           {/* Identité */}
           <fieldset className="space-y-4">
-            <legend className="border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900">
+            <legend
+              className={
+                inDialog
+                  ? "border-b border-[#DEDED6] pb-2 text-sm font-semibold text-[#252823]"
+                  : "border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900"
+              }
+            >
               Identité
             </legend>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="firstName">Prénom *</Label>
-                <Input id="firstName" {...register("firstName")} />
+                <Input
+                  id="firstName"
+                  className={inDialog ? dialogControlClassName : undefined}
+                  {...register("firstName")}
+                />
                 {errors.firstName && (
                   <p className="text-xs text-destructive">
                     {errors.firstName.message}
@@ -157,7 +172,11 @@ export function CreateOuvrierPage({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="lastName">Nom *</Label>
-                <Input id="lastName" {...register("lastName")} />
+                <Input
+                  id="lastName"
+                  className={inDialog ? dialogControlClassName : undefined}
+                  {...register("lastName")}
+                />
                 {errors.lastName && (
                   <p className="text-xs text-destructive">
                     {errors.lastName.message}
@@ -172,6 +191,7 @@ export function CreateOuvrierPage({
                 id="email"
                 type="email"
                 placeholder="prenom.nom@exemple.fr"
+                className={inDialog ? dialogControlClassName : undefined}
                 {...register("email")}
               />
               {errors.email && (
@@ -186,6 +206,7 @@ export function CreateOuvrierPage({
               <Input
                 id="address"
                 placeholder="12 rue des Chênes, 75001 Paris"
+                className={inDialog ? dialogControlClassName : undefined}
                 {...register("address")}
               />
             </div>
@@ -193,7 +214,13 @@ export function CreateOuvrierPage({
 
           {/* Contact */}
           <fieldset className="space-y-4">
-            <legend className="border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900">
+            <legend
+              className={
+                inDialog
+                  ? "border-b border-[#DEDED6] pb-2 text-sm font-semibold text-[#252823]"
+                  : "border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900"
+              }
+            >
               Contact
             </legend>
 
@@ -204,6 +231,7 @@ export function CreateOuvrierPage({
                   id="phone"
                   type="tel"
                   placeholder="06 00 00 00 00"
+                  className={inDialog ? dialogControlClassName : undefined}
                   {...register("phone")}
                 />
               </div>
@@ -212,6 +240,7 @@ export function CreateOuvrierPage({
                 <Input
                   id="contactUrgence"
                   placeholder="Marie Dupont — 06 99 99 99 99"
+                  className={inDialog ? dialogControlClassName : undefined}
                   {...register("contactUrgence")}
                 />
               </div>
@@ -220,7 +249,13 @@ export function CreateOuvrierPage({
 
           {/* Administratif */}
           <fieldset className="space-y-4">
-            <legend className="border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900">
+            <legend
+              className={
+                inDialog
+                  ? "border-b border-[#DEDED6] pb-2 text-sm font-semibold text-[#252823]"
+                  : "border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900"
+              }
+            >
               Administratif
             </legend>
 
@@ -230,6 +265,7 @@ export function CreateOuvrierPage({
                 <Input
                   id="numeroCv"
                   placeholder="1 80 01 75 …"
+                  className={inDialog ? dialogControlClassName : undefined}
                   {...register("numeroCv")}
                 />
               </div>
@@ -238,6 +274,7 @@ export function CreateOuvrierPage({
                 <Input
                   id="mutuelle"
                   placeholder="Nom de la mutuelle"
+                  className={inDialog ? dialogControlClassName : undefined}
                   {...register("mutuelle")}
                 />
               </div>
@@ -246,7 +283,13 @@ export function CreateOuvrierPage({
 
           {/* Rémunération */}
           <fieldset className="space-y-4">
-            <legend className="border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900">
+            <legend
+              className={
+                inDialog
+                  ? "border-b border-[#DEDED6] pb-2 text-sm font-semibold text-[#252823]"
+                  : "border-b border-stone-200 pb-2 text-sm font-semibold text-stone-900"
+              }
+            >
               Rémunération
             </legend>
 
@@ -258,6 +301,7 @@ export function CreateOuvrierPage({
                 step="0.01"
                 min="0.01"
                 placeholder="15.50"
+                className={inDialog ? dialogControlClassName : undefined}
                 {...register("tauxHoraire")}
               />
               {errors.tauxHoraire && (
@@ -265,14 +309,20 @@ export function CreateOuvrierPage({
                   {errors.tauxHoraire.message}
                 </p>
               )}
-              <p className="text-xs text-stone-500">
+              <p className={inDialog ? "text-xs text-[#74766E]" : "text-xs text-stone-500"}>
                 Utilisé pour le calcul du coût main d&apos;œuvre sur les
                 chantiers
               </p>
             </div>
           </fieldset>
 
-          <div className="flex flex-col-reverse justify-end gap-3 border-t border-stone-200 pt-5 sm:flex-row">
+          <div
+            className={
+              inDialog
+                ? "flex flex-col-reverse justify-end gap-3 border-t border-[#DEDED6] pt-5 sm:flex-row"
+                : "flex flex-col-reverse justify-end gap-3 border-t border-stone-200 pt-5 sm:flex-row"
+            }
+          >
             <Button type="button" variant="outline" onClick={closeForm}>
               Annuler
             </Button>

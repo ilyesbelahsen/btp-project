@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PanResponder, Text, TouchableOpacity, View } from "react-native";
 
 import type { TacheChantier } from "@/src/types/chantier.type";
+import { COLORS } from "@/src/constants/theme";
 
 type TacheChecklistProps = {
   taches: TacheChantier[] | undefined;
@@ -22,15 +23,6 @@ type AllocationTask = {
   label: string;
   minutes: number;
 };
-
-const SEGMENT_COLORS = [
-  "#ea580c",
-  "#2563eb",
-  "#059669",
-  "#ca8a04",
-  "#db2777",
-  "#7c3aed",
-];
 
 type AllocationBoundaryProps = {
   leftTaskId: string;
@@ -117,7 +109,8 @@ function TaskAllocationBar({
                 totalMinutes > 0
                   ? `${(task.minutes / totalMinutes) * 100}%`
                   : "0%",
-              backgroundColor: SEGMENT_COLORS[index % SEGMENT_COLORS.length],
+              backgroundColor:
+                COLORS.allocation[index % COLORS.allocation.length],
             }}
           >
             {task.minutes >= 15 ? (
@@ -178,8 +171,8 @@ export function TacheChecklist({
     }));
 
   return (
-    <View className="mx-4 mb-3 rounded-xl border border-stone-200 bg-white p-4">
-      <Text className="mb-3 text-xs font-bold uppercase tracking-widest text-gray-500">
+    <View className="mx-4 mb-3 rounded-lg border border-stone-200 bg-surface p-4">
+      <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-600">
         {mode === "repartition" ? "Répartir les heures" : "Tâches du chantier"}
       </Text>
 
@@ -205,7 +198,7 @@ export function TacheChecklist({
                   className="h-3 w-3 rounded-full"
                   style={{
                     backgroundColor:
-                      SEGMENT_COLORS[index % SEGMENT_COLORS.length],
+                      COLORS.allocation[index % COLORS.allocation.length],
                   }}
                 />
                 <Text className="flex-1 text-sm text-gray-700">
@@ -226,10 +219,10 @@ export function TacheChecklist({
             return (
               <TouchableOpacity
                 key={tache.id}
-                className={`rounded-lg border px-3 py-1.5 ${
+                className={`min-h-11 justify-center rounded-md border px-3 py-2 ${
                   isActive
                     ? "border-primary bg-primary"
-                    : "border-gray-300 bg-white"
+                    : "border-gray-300 bg-surface"
                 }`}
                 onPress={() => onToggle(tache.id)}
                 accessibilityRole="checkbox"
@@ -237,7 +230,7 @@ export function TacheChecklist({
                 accessibilityLabel={tache.libelle}
               >
                 <Text
-                  className={`text-xs font-medium ${isActive ? "text-white" : "text-gray-600"}`}
+                  className={`text-sm font-medium ${isActive ? "text-white" : "text-gray-700"}`}
                 >
                   {tache.libelle}
                 </Text>

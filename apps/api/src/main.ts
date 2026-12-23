@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { getAllowedBackofficeOrigins } from './common/backoffice-origin';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,9 +19,12 @@ async function bootstrap() {
     }),
   );
 
-  const configuredOrigins = process.env.WEB_APP_ORIGIN
-    ? process.env.WEB_APP_ORIGIN.split(',').map((o) => o.trim())
-    : [];
+  const configuredOrigins = [
+    process.env.WEB_APP_ORIGIN,
+    ...getAllowedBackofficeOrigins(),
+  ]
+    .filter(Boolean)
+    .flatMap((origins) => origins?.split(',').map((origin) => origin.trim()) ?? []);
 
   app.enableCors({
     origin: [

@@ -7,10 +7,12 @@ type ErrorBoxProps = {
 export function ErrorBox({ message }: ErrorBoxProps) {
   return (
     <View
-      className="bg-danger-light rounded-md border border-danger px-3 py-3 mb-4"
+      className="mb-4 rounded-md border border-danger bg-danger-light px-3 py-3"
       accessibilityRole="alert"
     >
-      <Text className="text-danger text-sm font-medium">{message}</Text>
+      <Text className="text-sm font-medium leading-5 text-danger">
+        {message}
+      </Text>
     </View>
   );
 }

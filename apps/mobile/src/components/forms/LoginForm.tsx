@@ -36,7 +36,7 @@ export function LoginForm() {
         name="email"
         render={({ field: { onChange, value } }) => (
           <View>
-            <Text className="text-sm font-medium text-gray-800 mb-1">
+            <Text className="mb-1 text-sm font-medium text-brand-muted">
               Adresse email
             </Text>
             <Input
@@ -57,7 +57,7 @@ export function LoginForm() {
         name="password"
         render={({ field: { onChange, value } }) => (
           <View>
-            <Text className="text-sm font-medium text-gray-800 mb-1">
+            <Text className="mb-1 text-sm font-medium text-brand-muted">
               Mot de passe
             </Text>
             <Input

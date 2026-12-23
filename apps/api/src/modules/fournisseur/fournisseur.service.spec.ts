@@ -54,6 +54,7 @@ describe('FournisseurService', () => {
         type: true,
         companyName: true,
         commercialEmail: true,
+        domaine: true,
       }),
     });
   });
@@ -67,7 +68,7 @@ describe('FournisseurService', () => {
       commercialFirstName: ' Anne ',
       commercialLastName: ' Martin ',
       commercialEmail: ' anne@example.fr ',
-      fonction: 'Responsable commercial',
+      domaine: 'Matériaux',
     });
 
     expect(create).toHaveBeenCalledWith({
@@ -80,7 +81,8 @@ describe('FournisseurService', () => {
         commercialLastName: 'Martin',
         commercialPhone: undefined,
         commercialEmail: 'anne@example.fr',
-        fonction: 'Responsable commercial',
+        domaine: 'Matériaux',
+        fonction: undefined,
         firstName: undefined,
         lastName: undefined,
         phone: undefined,
@@ -117,6 +119,7 @@ describe('FournisseurService', () => {
           commercialLastName: undefined,
           commercialPhone: undefined,
           commercialEmail: undefined,
+          domaine: undefined,
           fonction: 'Chef de chantier',
           firstName: 'Jean',
           lastName: 'Dupont',
@@ -177,6 +180,7 @@ describe('FournisseurService', () => {
         commercialLastName: 'Martin',
         commercialPhone: null,
         commercialEmail: null,
+        domaine: null,
         fonction: null,
         firstName: null,
         lastName: null,
@@ -192,6 +196,7 @@ describe('FournisseurService', () => {
         commercialLastName: true,
         commercialPhone: true,
         commercialEmail: true,
+        domaine: true,
         fonction: true,
         firstName: true,
         lastName: true,

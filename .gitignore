@@ -6,6 +6,7 @@ node_modules/
 apps/api/dist/
 apps/mobile/.expo/
 apps/mobile/dist/
+apps/backoffice/dist/
 
 # Prisma generated client
 apps/api/src/generated/

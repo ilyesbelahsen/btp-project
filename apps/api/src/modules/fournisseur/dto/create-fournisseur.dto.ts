@@ -66,6 +66,12 @@ export class CreateFournisseurDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  domaine?: string;
+
+  @ApiProperty({ required: false, maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
   fonction?: string;
 
   @ApiProperty({ required: false, maxLength: 80 })

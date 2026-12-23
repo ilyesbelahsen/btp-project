@@ -7,16 +7,17 @@ module.exports = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#b6532f",
-          light: "#f5ede7",
-          dark: "#8a3f25",
+          DEFAULT: "#D86E3B",
+          light: "#F5EDE7",
+          dark: "#A84F2C",
         },
         brand: {
           DEFAULT: "#252823",
           muted: "#41443d",
+          secondary: "#B9BAB2",
         },
-        paper: "#f6f5f1",
-        surface: "#fffefa",
+        paper: "#F6F5F1",
+        surface: "#FFFEFA",
         stone: {
           50: "#f6f5f1",
           100: "#ecebe5",
@@ -30,30 +31,23 @@ module.exports = {
           900: "#252823",
           950: "#252823",
         },
-        gray: {
-          50: "#f6f5f1",
-          100: "#ecebe5",
-          200: "#deded6",
-          300: "#d5d4cd",
-          400: "#a7a89f",
-          500: "#74766e",
-          600: "#5a5d55",
-          700: "#41443d",
-          800: "#33362f",
-          900: "#252823",
-        },
         success: {
           DEFAULT: "#356345",
-          light: "#e8f0e9",
+          light: "#E8F0E9",
         },
         danger: {
           DEFAULT: "#b42318",
-          light: "#fcebea",
+          light: "#FCEBEA",
         },
         warning: {
           DEFAULT: "#8a5a00",
-          light: "#f7efd9",
+          light: "#F7EFD9",
         },
+      },
+      borderRadius: {
+        md: "4px",
+        lg: "8px",
+        xl: "10px",
       },
     },
   },

@@ -27,6 +27,7 @@ export function canAccessDesktopPath(
   pathname: string,
 ): boolean {
   if (!canReadBusiness(role)) return pathname.endsWith("/forbidden");
+  if (pathname.startsWith("/dashboard/entreprise")) return true;
   if (
     role === "CONDUCTEUR" &&
     (pathname.includes("/ouvriers") ||
@@ -34,6 +35,7 @@ export function canAccessDesktopPath(
       pathname.includes("/nouveau") ||
       pathname.includes("/modifier") ||
       (!pathname.startsWith("/dashboard/chantiers") &&
+        !pathname.startsWith("/dashboard/notes-de-frais") &&
         !pathname.endsWith("/forbidden")))
   ) {
     return false;

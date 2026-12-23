@@ -18,7 +18,20 @@ type RetryableRequest = {
   url?: string;
 };
 
-let refreshRequest: Promise<void> | null = null;
+let refreshRequest: Promise<unknown> | null = null;
+
+export function refreshWebSession(): Promise<unknown> {
+  if (!refreshRequest) {
+    refreshRequest = api
+      .post("/auth/web/refresh")
+      .then(({ data }) => data)
+      .finally(() => {
+        refreshRequest = null;
+      });
+  }
+
+  return refreshRequest;
+}
 
 api.interceptors.response.use(
   (response) => response,
@@ -35,10 +48,8 @@ api.interceptors.response.use(
     }
 
     request._retry = true;
-    refreshRequest ??= api.post("/auth/web/refresh").then(() => undefined);
-
     try {
-      await refreshRequest;
+      await refreshWebSession();
       return api.request(request);
     } catch {
       useAuthStore.getState().clearAuth();

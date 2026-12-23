@@ -242,7 +242,7 @@ export class PaieService {
       ),
       details: [...entry.details.values()].map((detail) => ({
         ...detail,
-        heuresValidees: roundMoney(detail.heuresValidees),
+        heuresValidees: detail.heuresValidees,
         heuresMajorees: roundMoney(detail.heuresMajorees),
         coutHeuresNormales: roundMoney(detail.coutHeuresNormales),
         coutMajoration: roundMoney(detail.coutMajoration),

@@ -33,10 +33,17 @@ function formatDate(value: string | null) {
     : new Intl.DateTimeFormat("fr-FR").format(parsedDate);
 }
 
-export function FactureDetailPage({ factureId }: { factureId: string }) {
-  const { data: facture, isLoading, isError } = useFacture(factureId);
+export function FactureDetailPage({
+  factureId,
+  returnPeriod,
+}: {
+  factureId: string;
+  returnPeriod?: string;
+}) {
+  const { data: facture, isLoading, isFetching, isError } =
+    useFacture(factureId);
 
-  if (isLoading) {
+  if (isLoading || isFetching) {
     return (
       <p className="m-6 rounded-lg border border-stone-200 bg-white p-5 text-sm text-stone-500">
         Chargement de la facture…
@@ -53,6 +60,17 @@ export function FactureDetailPage({ factureId }: { factureId: string }) {
 
   const chantier =
     facture.situation?.chantier ?? facture.chantier ?? null;
+  const period =
+    facture.situation?.periode.slice(0, 7) ??
+    (/^\d{4}-(0[1-9]|1[0-2])$/.test(returnPeriod ?? "")
+      ? returnPeriod
+      : undefined);
+  const returnHref = chantier
+    ? `/dashboard/chantiers/${chantier.id}/situations${period ? `?periode=${period}` : ""}`
+    : "/dashboard/reporting";
+  const returnLabel = chantier
+    ? "Retour à la situation du chantier"
+    : "Retour au reporting";
   const resteAPayer = Math.max(
     0,
     facture.montantNetAPayer - facture.montantEncaisse,
@@ -66,7 +84,7 @@ export function FactureDetailPage({ factureId }: { factureId: string }) {
           title={`Facture ${facture.numero ?? facture.id}`}
           description={chantier?.name ?? "Chantier non renseigné"}
           leading={
-            <Link href="/dashboard/reporting" aria-label="Retour au reporting">
+            <Link href={returnHref} aria-label={returnLabel}>
               <Button variant="ghost" size="icon">
                 <ArrowLeft aria-hidden="true" className="size-4" />
               </Button>

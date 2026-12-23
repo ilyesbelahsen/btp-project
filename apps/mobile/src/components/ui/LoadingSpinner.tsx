@@ -11,7 +11,7 @@ export function LoadingSpinner({
   color = COLORS.primary,
 }: LoadingSpinnerProps) {
   return (
-    <View className="flex-1 justify-center items-center">
+    <View className="flex-1 items-center justify-center bg-paper">
       <ActivityIndicator size={size} color={color} />
     </View>
   );

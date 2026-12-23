@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { useState } from "react";
-import { Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { usePaieExport, usePaiePreview } from "@/features/paie/hooks/usePaie";
 import { exportCsv, exportExcel } from "@/features/paie/utils/export";
@@ -69,6 +69,14 @@ export function PaiePreviewPage() {
         .map((indemnite) => [indemnite.id, indemnite]),
     ).values(),
   ].sort((left, right) => left.libelle.localeCompare(right.libelle, "fr"));
+  const [collapsedZones, setCollapsedZones] = useState<number[]>([]);
+  const [expandedIndemnites, setExpandedIndemnites] = useState<string[]>([]);
+  const collapsedIndemnites = indemnites
+    .filter(({ id }) => !expandedIndemnites.includes(id))
+    .map(({ id }) => id);
+  const hasExpandedIndemnites = indemnites.some(
+    ({ id }) => expandedIndemnites.includes(id),
+  );
   const runExport = (kind: "csv" | "excel") =>
     exportMutation.mutate(undefined, {
       onSuccess: (exportRows) =>
@@ -83,7 +91,7 @@ export function PaiePreviewPage() {
         <PageHeader
           eyebrow="Préparation comptable"
           title="Prévisualisation paie"
-          description="Heures validées, majorations par zone et indemnités par ouvrier"
+          description="Heures validées totales, heures pointées par zone et indemnités par ouvrier"
         />
         <section
           className="grid max-w-5xl gap-3 md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)]"
@@ -164,46 +172,147 @@ export function PaiePreviewPage() {
               <table className="w-full min-w-max text-sm">
                 <thead className="bg-[#ECEBE5] text-xs font-semibold uppercase tracking-[0.08em] text-[#41443D]">
                   <tr>
-                    <th rowSpan={2} className="px-4 py-3 text-left">
+                    <th
+                      rowSpan={hasExpandedIndemnites ? 2 : 1}
+                      className="px-4 py-3 text-left"
+                    >
                       Ouvrier
                     </th>
-                    <th rowSpan={2} className="px-4 py-3 text-right">
-                      Heures validées
+                    <th
+                      rowSpan={hasExpandedIndemnites ? 2 : 1}
+                      className="min-w-40 whitespace-nowrap px-4 py-3 text-right"
+                    >
+                      Heures validées totales
                     </th>
-                    {zones.map((zone) => (
-                      <th
-                        key={zone}
-                        rowSpan={2}
-                        className="px-4 py-3 text-right"
-                      >
-                        Zone {zone}
-                        <span className="mt-1 block font-normal normal-case tracking-normal text-[#74766E]">
-                          Heures majorées
-                        </span>
-                      </th>
-                    ))}
-                    {indemnites.map((indemnite) => (
-                      <Fragment key={indemnite.id}>
+                    {zones.map((zone) => {
+                      const isCollapsed = collapsedZones.includes(zone);
+                      return (
                         <th
-                          colSpan={2}
-                          className="min-w-52 border-l border-[#DEDED6] px-4 py-3 text-center"
+                          key={zone}
+                          rowSpan={hasExpandedIndemnites ? 2 : 1}
+                          className={
+                            isCollapsed
+                              ? "w-[76px] min-w-[76px] border-l border-[#DEDED6] px-1.5 py-2 text-center"
+                              : "min-w-36 border-l border-[#DEDED6] px-4 py-3 text-right"
+                          }
                         >
-                          {indemnite.libelle}
+                          <button
+                            type="button"
+                            aria-expanded={!isCollapsed}
+                            aria-label={`${isCollapsed ? "Développer" : "Réduire"} la colonne Zone ${zone}`}
+                            title={`${isCollapsed ? "Développer" : "Réduire"} la colonne Zone ${zone}`}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-[4px] px-1.5 text-inherit transition-colors hover:bg-[#F6F5F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]"
+                            onClick={() =>
+                              setCollapsedZones((current) =>
+                                isCollapsed
+                                  ? current.filter((value) => value !== zone)
+                                  : [...current, zone],
+                              )
+                            }
+                          >
+                            {isCollapsed ? (
+                              <>
+                                <span className="font-mono text-[10px]">
+                                  Z{zone}
+                                </span>
+                                <ChevronRight
+                                  aria-hidden="true"
+                                  className="size-3"
+                                />
+                              </>
+                            ) : (
+                              <>
+                                <span>Zone {zone}</span>
+                                <ChevronLeft
+                                  aria-hidden="true"
+                                  className="size-3"
+                                />
+                              </>
+                            )}
+                          </button>
+                          {!isCollapsed && (
+                            <span className="mt-1 block font-normal normal-case tracking-normal text-[#74766E]">
+                              Heures pointées
+                            </span>
+                          )}
                         </th>
-                      </Fragment>
-                    ))}
+                      );
+                    })}
+                    {indemnites.map((indemnite, index) => {
+                      const isCollapsed = !expandedIndemnites.includes(
+                        indemnite.id,
+                      );
+                      return (
+                        <th
+                          key={indemnite.id}
+                          colSpan={isCollapsed ? 1 : 2}
+                          rowSpan={
+                            isCollapsed && hasExpandedIndemnites ? 2 : 1
+                          }
+                          title={indemnite.libelle}
+                          className={
+                            isCollapsed
+                              ? "w-[76px] min-w-[76px] border-l border-[#DEDED6] px-1.5 py-2 text-center"
+                              : "min-w-52 border-l border-[#DEDED6] px-4 py-3 text-center"
+                          }
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={!isCollapsed}
+                            aria-label={`${isCollapsed ? "Développer" : "Réduire"} la colonne ${indemnite.libelle}`}
+                            title={`${isCollapsed ? "Développer" : "Réduire"} ${indemnite.libelle}`}
+                            className="inline-flex min-h-8 max-w-full items-center justify-center gap-1 rounded-[4px] px-1.5 text-inherit transition-colors hover:bg-[#F6F5F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]"
+                            onClick={() =>
+                              setExpandedIndemnites((current) =>
+                                isCollapsed
+                                  ? [...current, indemnite.id]
+                                  : current.filter(
+                                      (value) => value !== indemnite.id,
+                                    ),
+                              )
+                            }
+                          >
+                            {isCollapsed ? (
+                              <>
+                                <span className="font-mono text-[10px]">
+                                  I{index + 1}
+                                </span>
+                                <ChevronRight
+                                  aria-hidden="true"
+                                  className="size-3"
+                                />
+                              </>
+                            ) : (
+                              <>
+                                <span className="truncate">
+                                  {indemnite.libelle}
+                                </span>
+                                <ChevronLeft
+                                  aria-hidden="true"
+                                  className="size-3 shrink-0"
+                                />
+                              </>
+                            )}
+                          </button>
+                        </th>
+                      );
+                    })}
                   </tr>
-                  {indemnites.length > 0 && (
+                  {hasExpandedIndemnites && (
                     <tr className="border-t border-[#DEDED6] bg-[#F6F5F1] text-[11px]">
-                      {indemnites.map((indemnite) => (
-                        <Fragment key={indemnite.id}>
-                          <th className="border-l border-[#DEDED6] px-3 py-2 text-right font-medium text-[#74766E]">
-                            Quantité
-                          </th>
-                          <th className="px-3 py-2 text-right font-medium text-[#74766E]">
-                            Prix unitaire
-                          </th>
-                        </Fragment>
+                      {indemnites
+                        .filter(
+                          ({ id }) => expandedIndemnites.includes(id),
+                        )
+                        .map((indemnite) => (
+                          <Fragment key={indemnite.id}>
+                            <th className="border-l border-[#DEDED6] px-3 py-2 text-right font-medium text-[#74766E]">
+                              Quantité
+                            </th>
+                            <th className="px-3 py-2 text-right font-medium text-[#74766E]">
+                              Prix unitaire
+                            </th>
+                          </Fragment>
                       ))}
                     </tr>
                   )}
@@ -214,7 +323,9 @@ export function PaiePreviewPage() {
                       key={row.userId}
                       row={row}
                       zones={zones}
+                      collapsedZones={collapsedZones}
                       indemnites={indemnites}
+                      collapsedIndemnites={collapsedIndemnites}
                     />
                   ))}
                 </tbody>

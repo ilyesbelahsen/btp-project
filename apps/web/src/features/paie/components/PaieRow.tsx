@@ -5,11 +5,15 @@ import { formatDurationMinutes, formatMoney } from "@/lib/precision";
 export function PaieRow({
   row,
   zones,
+  collapsedZones,
   indemnites,
+  collapsedIndemnites,
 }: {
   row: PaiePreviewRow;
   zones: number[];
+  collapsedZones: number[];
   indemnites: PaiePreviewIndemnite[];
+  collapsedIndemnites: string[];
 }) {
   return (
     <tr className="border-t border-[#DEDED6] transition-colors duration-150 hover:bg-[#F6F5F1]">
@@ -23,14 +27,20 @@ export function PaieRow({
         {formatDurationMinutes(Math.round(row.totalHeuresTravaillees * 60))}
       </td>
       {zones.map((zone) => {
+        const isCollapsed = collapsedZones.includes(zone);
         const zoneHours = row.details
           .filter((detail) => detail.zoneCategorie === zone)
-          .reduce((total, detail) => total + detail.heuresMajorees, 0);
+          .reduce((total, detail) => total + detail.heuresValidees, 0);
 
         return (
           <td
             key={zone}
-            className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-[#252823]"
+            title={`${formatDurationMinutes(Math.round(zoneHours * 60))} pointées en Zone ${zone}`}
+            className={
+              isCollapsed
+                ? "w-[76px] min-w-[76px] whitespace-nowrap border-l border-[#DEDED6] px-1.5 py-3 text-center text-xs font-medium tabular-nums text-[#252823]"
+                : "whitespace-nowrap border-l border-[#DEDED6] px-4 py-3 text-right font-medium tabular-nums text-[#252823]"
+            }
           >
             {formatDurationMinutes(Math.round(zoneHours * 60))}
           </td>
@@ -44,6 +54,19 @@ export function PaieRow({
           (total, indemnite) => total + indemnite.quantite,
           0,
         );
+        const isCollapsed = collapsedIndemnites.includes(column.id);
+
+        if (isCollapsed) {
+          return (
+            <td
+              key={column.id}
+              title={`${assigned.length ? quantity.toLocaleString("fr-FR") : "Aucune"} unité(s) de ${column.libelle}`}
+              className="w-[76px] min-w-[76px] whitespace-nowrap border-l border-[#DEDED6] px-1.5 py-3 text-center text-xs tabular-nums text-[#41443D]"
+            >
+              {assigned.length ? quantity.toLocaleString("fr-FR") : "—"}
+            </td>
+          );
+        }
 
         return (
           <IndemniteCells

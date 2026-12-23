@@ -61,7 +61,7 @@ export default function PointageScreen() {
           <ActivePointageCard pointage={activePointage} errorMsg={errorMsg} />
           <View className="px-4 pt-5 pb-1 flex-row items-center gap-2">
             <ClipboardCheck size={17} color={COLORS.muted} />
-            <Text className="text-xs font-semibold uppercase tracking-widest text-stone-600">
+            <Text className="text-[10px] font-semibold uppercase tracking-widest text-stone-600">
               Activité du jour
             </Text>
           </View>
@@ -79,10 +79,10 @@ export default function PointageScreen() {
         <View className="px-4 pt-3 pb-8 bg-surface border-t border-stone-200">
           {showConfirm ? (
             <View className="gap-3">
-              <Text className="text-base text-gray-900 font-bold text-center">
+              <Text className="text-base font-semibold text-brand text-center">
                 Confirmer la fin de journée ?
               </Text>
-              <Text className="text-sm text-gray-500 text-center">
+              <Text className="text-sm leading-5 text-stone-500 text-center">
                 Vos activités et votre commentaire seront conservés.
               </Text>
               <View className="flex-row gap-3">
@@ -105,10 +105,10 @@ export default function PointageScreen() {
             </View>
           ) : showCancelConfirm ? (
             <View className="gap-3">
-              <Text className="text-base text-gray-900 font-bold text-center">
+              <Text className="text-base font-semibold text-brand text-center">
                 Annuler le pointage ?
               </Text>
-              <Text className="text-sm text-gray-500 text-center">
+              <Text className="text-sm leading-5 text-stone-500 text-center">
                 Le pointage, les tâches et le commentaire seront supprimés.
               </Text>
               <View className="flex-row gap-3">
@@ -177,10 +177,10 @@ export default function PointageScreen() {
                 <CheckCircle size={24} color={COLORS.success} />
               </View>
               <View className="flex-1">
-                <Text className="text-xl font-bold text-white">
+                <Text className="text-xl font-semibold text-surface">
                   Journée terminée
                 </Text>
-                <Text className="text-sm text-stone-300 mt-1">
+                <Text className="mt-1 text-sm text-brand-secondary">
                   Vérifiez vos informations avant l'envoi.
                 </Text>
               </View>
@@ -202,7 +202,7 @@ export default function PointageScreen() {
             />
           ) : null}
           {errorMsg ? (
-            <Text className="text-sm text-danger text-center mb-4">
+            <Text className="mb-4 text-sm text-danger text-center">
               {errorMsg}
             </Text>
           ) : null}
@@ -238,11 +238,11 @@ export default function PointageScreen() {
         errorMsg={errorMsg}
       />
       {successMsg ? (
-        <View className="absolute bottom-28 left-4 right-4 bg-brand rounded-lg px-5 py-4 flex-row items-center gap-3 border border-primary">
-          <View className="w-8 h-8 rounded-lg bg-primary items-center justify-center">
+        <View className="absolute bottom-28 left-4 right-4 flex-row items-center gap-3 rounded-md border border-primary bg-brand px-5 py-4">
+          <View className="w-8 h-8 rounded-md bg-primary items-center justify-center">
             <CheckCircle size={19} color={COLORS.white} />
           </View>
-          <Text className="text-white font-semibold text-base flex-1">
+          <Text className="flex-1 text-base font-semibold text-surface">
             {successMsg}
           </Text>
         </View>

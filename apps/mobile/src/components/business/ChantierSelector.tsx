@@ -10,6 +10,7 @@ import type { Chantier } from "@/src/types/chantier.type";
 import { Button } from "@/src/components/ui/Button";
 import { ErrorBox } from "@/src/components/ui/ErrorBox";
 import { COLORS } from "@/src/constants/theme";
+import { PageHeading } from "@/src/components/ui/PageHeading";
 
 type ChantierSelectorProps = {
   chantiers: Chantier[] | undefined;
@@ -32,7 +33,7 @@ export function ChantierSelector({
 }: ChantierSelectorProps) {
   if (loading) {
     return (
-      <View className="flex-1 justify-center items-center">
+      <View className="flex-1 items-center justify-center bg-paper">
         <ActivityIndicator color={COLORS.primary} />
       </View>
     );
@@ -40,10 +41,12 @@ export function ChantierSelector({
 
   if (!chantiers?.length) {
     return (
-      <View className="flex-1 justify-center items-center px-6">
-        <Text className="text-gray-500 text-base text-center">
-          Aucun chantier actif affecté
-        </Text>
+      <View className="flex-1 bg-paper">
+        <PageHeading
+          eyebrow="Pointage quotidien"
+          title="Aucun chantier"
+          description="Aucun chantier actif ne vous est actuellement affecté."
+        />
       </View>
     );
   }
@@ -52,24 +55,20 @@ export function ChantierSelector({
     <View className="flex-1 bg-paper">
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 10 }}
+        contentContainerStyle={{ paddingBottom: 24, gap: 10 }}
       >
-        <Text className="text-xs font-semibold uppercase tracking-widest text-primary mb-1">
-          Nouveau pointage
-        </Text>
-        <Text className="text-2xl font-semibold text-gray-900 mb-1">
-          Quel chantier aujourd'hui ?
-        </Text>
-        <Text className="text-sm text-stone-500 mb-4">
-          Sélectionnez votre lieu de travail pour commencer.
-        </Text>
+        <PageHeading
+          eyebrow="Nouveau pointage"
+          title="Quel chantier aujourd'hui ?"
+          description="Sélectionnez votre lieu de travail pour commencer."
+        />
 
         {chantiers.map((item) => {
           const isSelected = selectedId === item.id;
           return (
             <TouchableOpacity
               key={item.id}
-              className={`min-h-16 flex-row items-center gap-3 p-4 rounded-lg border ${
+              className={`mx-4 min-h-16 flex-row items-center gap-3 rounded-md border p-4 ${
                 isSelected
                   ? "border-primary bg-primary-light"
                   : "border-stone-200 bg-surface"
@@ -85,17 +84,17 @@ export function ChantierSelector({
               />
               <View className="flex-1">
                 <Text
-                  className={`text-base font-semibold ${isSelected ? "text-primary-dark" : "text-gray-800"}`}
+                  className={`text-base font-semibold ${isSelected ? "text-primary-dark" : "text-brand"}`}
                 >
                   {item.name}
                 </Text>
-                <Text className="text-sm text-gray-500 mt-0.5">
+                <Text className="mt-0.5 text-sm text-stone-500">
                   {item.address}
                 </Text>
               </View>
               {isSelected ? (
                 <View className="w-5 h-5 rounded-full bg-primary items-center justify-center">
-                  <View className="w-2 h-2 rounded-full bg-white" />
+                  <View className="h-2 w-2 rounded-full bg-surface" />
                 </View>
               ) : null}
             </TouchableOpacity>

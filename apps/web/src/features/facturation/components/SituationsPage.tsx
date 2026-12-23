@@ -10,7 +10,13 @@ import {
 } from "@/features/chantier/hooks/useChantiers";
 import { SituationsSection } from "@/features/facturation/components/SituationsSection";
 
-export function SituationsPage({ chantierId }: { chantierId: string }) {
+export function SituationsPage({
+  chantierId,
+  initialPeriod,
+}: {
+  chantierId: string;
+  initialPeriod?: string;
+}) {
   const { data: chantiers } = useChantiers();
   const {
     data: chantier,
@@ -66,7 +72,10 @@ export function SituationsPage({ chantierId }: { chantierId: string }) {
           </div>
         )}
         {chantier?.montantsTachesCoherents && (
-          <SituationsSection chantierId={chantierId} />
+          <SituationsSection
+            chantierId={chantierId}
+            initialPeriod={initialPeriod}
+          />
         )}
       </div>
     </div>

@@ -9,6 +9,7 @@ export type Fournisseur = {
   commercialLastName: string | null;
   commercialPhone: string | null;
   commercialEmail: string | null;
+  domaine: string | null;
   fonction: string | null;
   firstName: string | null;
   lastName: string | null;
@@ -24,6 +25,7 @@ export type CreateFournisseurDto = {
   commercialLastName?: string;
   commercialPhone?: string;
   commercialEmail?: string;
+  domaine?: string;
   fonction?: string;
   firstName?: string;
   lastName?: string;

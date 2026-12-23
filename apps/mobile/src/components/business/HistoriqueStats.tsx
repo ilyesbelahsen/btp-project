@@ -1,7 +1,6 @@
-import { View, Text } from "react-native";
+import { ActivityIndicator, View, Text } from "react-native";
 import { Clock, BarChart2, Calendar } from "lucide-react-native";
 import type { PointageStats } from "@/src/types/pointage.type";
-import { LoadingSpinner } from "@/src/components/ui/LoadingSpinner";
 import { formatDuration } from "@/src/utils/date.utils";
 import { COLORS } from "@/src/constants/theme";
 
@@ -14,7 +13,7 @@ export function HistoriqueStats({ stats, isLoading }: HistoriqueStatsProps) {
   if (isLoading) {
     return (
       <View className="h-16 justify-center items-center">
-        <LoadingSpinner size="small" />
+        <ActivityIndicator size="small" color={COLORS.primary} />
       </View>
     );
   }
@@ -27,33 +26,33 @@ export function HistoriqueStats({ stats, isLoading }: HistoriqueStatsProps) {
     : "—";
 
   return (
-    <View className="flex-row items-center justify-around py-3.5 px-2 bg-surface border-b border-gray-200">
+    <View className="flex-row items-center justify-around border-b border-stone-200 bg-surface px-2 py-4">
       <View className="items-center gap-1.5">
         <Clock size={14} color={COLORS.muted} />
-        <Text className="text-sm font-bold text-gray-900">
+        <Text className="text-sm font-semibold text-brand">
           {stats ? formatDuration(stats.totalHeures) : "—"}
         </Text>
-        <Text className="text-[11px] text-gray-500">Total heures</Text>
+        <Text className="text-[11px] text-stone-500">Total heures</Text>
       </View>
 
-      <View className="w-px h-8 bg-gray-200" />
+      <View className="h-8 w-px bg-stone-200" />
 
       <View className="items-center gap-1.5">
         <BarChart2 size={14} color={COLORS.muted} />
-        <Text className="text-sm font-bold text-gray-900">
+        <Text className="text-sm font-semibold text-brand">
           {stats?.totalJours ?? "—"}
         </Text>
-        <Text className="text-[11px] text-gray-500">Jours travaillés</Text>
+        <Text className="text-[11px] text-stone-500">Jours travaillés</Text>
       </View>
 
-      <View className="w-px h-8 bg-gray-200" />
+      <View className="h-8 w-px bg-stone-200" />
 
       <View className="items-center gap-1.5">
         <Calendar size={14} color={COLORS.muted} />
-        <Text className="text-sm font-bold text-gray-900">
+        <Text className="text-sm font-semibold text-brand">
           {dernierPointageLabel}
         </Text>
-        <Text className="text-[11px] text-gray-500">Dernier pointage</Text>
+        <Text className="text-[11px] text-stone-500">Dernier pointage</Text>
       </View>
     </View>
   );

@@ -28,32 +28,34 @@ export function ActivePointageCard({
   }, [pointage.startTime]);
 
   return (
-    <View className="bg-brand px-5 pt-5 pb-6 border-b-2 border-primary">
+    <View className="border-b border-primary bg-brand px-5 pt-5 pb-6">
       <View className="flex-row items-center justify-between mb-5">
         <View className="flex-row items-center gap-2">
           <View className="w-2.5 h-2.5 rounded-full bg-success" />
-          <Text className="text-white font-semibold text-xs tracking-widest uppercase">
+          <Text className="text-surface text-xs font-semibold uppercase tracking-widest">
             Pointage en cours
           </Text>
         </View>
         <View className="flex-row items-center gap-1.5">
-          <Clock size={14} color={COLORS.gray400} />
-          <Text className="text-xs text-stone-400">
+          <Clock size={14} color={COLORS.brandSecondary} />
+          <Text className="text-xs text-brand-secondary">
             depuis {formatTime(pointage.startTime)}
           </Text>
         </View>
       </View>
 
-      <Text className="text-6xl font-bold text-white mb-5">{elapsed}</Text>
+      <Text className="mb-5 text-5xl font-medium tracking-tight text-surface">
+        {elapsed}
+      </Text>
 
       {pointage.chantier ? (
-        <View className="flex-row items-center gap-2 bg-brand-muted px-3 py-3 rounded-lg border border-stone-700">
+        <View className="flex-row items-center gap-2 rounded-md border border-stone-700 bg-brand-muted px-3 py-3">
           <MapPin size={16} color={COLORS.primary} />
           <View className="flex-1">
-            <Text className="text-[10px] font-semibold uppercase tracking-widest text-stone-300">
+            <Text className="text-[10px] font-semibold uppercase tracking-widest text-brand-secondary">
               Chantier
             </Text>
-            <Text className="text-sm text-white font-semibold mt-0.5">
+            <Text className="mt-0.5 text-sm font-semibold text-surface">
               {pointage.chantier.name}
             </Text>
           </View>

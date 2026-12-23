@@ -41,7 +41,7 @@ export function exportCsv(rows: PaiePreviewRow[], periode: PeriodePaie): void {
   const headers = [
     "Nom",
     "Prénom",
-    "Heures travaillées",
+    "Heures validées totales",
     "Heures majorées",
     "Indemnités",
     "Chantiers",
@@ -86,9 +86,9 @@ export function exportExcel(
   const titleRow = `<Row><Cell ss:StyleID="title" ss:MergeAcross="${columnCount - 1}"><Data ss:Type="String">Prévisualisation de paie — ${escapeXml(periode.dateFrom)} au ${escapeXml(periode.dateTo)}</Data></Cell></Row>`;
   const groupedHeader = [
     headerCell("Ouvrier", { mergeDown: true }),
-    headerCell("Heures validées", { mergeDown: true }),
+    headerCell("Heures validées totales", { mergeDown: true }),
     ...zones.map((zone) =>
-      headerCell(`Zone ${zone} — heures majorées`, { mergeDown: true }),
+      headerCell(`Zone ${zone} — heures pointées`, { mergeDown: true }),
     ),
     ...indemnites.map((indemnite) =>
       headerCell(indemnite.libelle, { mergeAcross: 1 }),
@@ -111,7 +111,7 @@ export function exportExcel(
         const minutes = row.details
           .filter((detail) => detail.zoneCategorie === zone)
           .reduce(
-            (total, detail) => total + Math.round(detail.heuresMajorees * 60),
+            (total, detail) => total + Math.round(detail.heuresValidees * 60),
             0,
           );
         return numberCell(minutes / 1440, "hours");

@@ -9,6 +9,7 @@ export const FournisseurSchema = z.object({
   commercialLastName: z.string().nullable(),
   commercialPhone: z.string().nullable(),
   commercialEmail: z.string().nullable(),
+  domaine: z.string().nullable(),
   fonction: z.string().nullable(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -48,6 +49,7 @@ export const CreateFournisseurSchema = z
       .max(254)
       .email("Adresse email invalide")
       .or(z.literal("")),
+    domaine: z.string().trim().max(100),
     fonction: z.string().trim().max(100),
     firstName: z.string().trim().max(80),
     lastName: z.string().trim().max(80),

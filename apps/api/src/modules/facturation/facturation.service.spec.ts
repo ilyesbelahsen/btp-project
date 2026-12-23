@@ -28,7 +28,7 @@ type SituationInvoiceCreateArgs = {
   data: {
     situationId: string;
     companyId: string;
-    numero: null;
+    numero: string;
     statut: 'ETABLIE';
     dateEmission: Date;
     dateEcheance: null;
@@ -62,7 +62,7 @@ describe('FacturationService', () => {
     });
     const situation = {
       findFirst: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn(),
     };
     const situationLigne = { deleteMany: jest.fn() };
@@ -75,11 +75,16 @@ describe('FacturationService', () => {
     const transactionFacture = {
       create: jest.fn(
         (args: ReturnInvoiceCreateArgs | SituationInvoiceCreateArgs) => {
-        void args;
-        return Promise.resolve({ id: 'facture-retour-1' });
+          void args;
+          return Promise.resolve({ id: 'facture-retour-1' });
         },
       ),
+      findFirst: jest.fn().mockResolvedValue(null),
       findUniqueOrThrow: jest.fn(),
+    };
+    const transactionFactureNumeroSequence = {
+      upsert: jest.fn().mockResolvedValue({ lastNumber: 1 }),
+      update: jest.fn().mockResolvedValue({ lastNumber: 2 }),
     };
     const transactionEncaissement = {
       create: jest.fn((args: EncaissementCreateArgs) => {
@@ -111,6 +116,7 @@ describe('FacturationService', () => {
             ...transactionFacture,
             ...transactionFactureUpdates,
           },
+          factureNumeroSequence: transactionFactureNumeroSequence,
           encaissement: transactionEncaissement,
           situation: transactionSituation,
           situationLigne: transactionSituationLigne,
@@ -124,6 +130,7 @@ describe('FacturationService', () => {
       tacheChantier,
       facture,
       transactionFacture,
+      transactionFactureNumeroSequence,
       transactionEncaissement,
       transactionSituation,
       transactionSituationLigne,
@@ -208,6 +215,9 @@ describe('FacturationService', () => {
           montantNetAPayer: 50,
         }),
       }),
+    );
+    expect(transactionFacture.create.mock.calls[0]?.[0].data.numero).toMatch(
+      /^FAC-\d{4}-00001$/,
     );
   });
 
@@ -321,6 +331,11 @@ describe('FacturationService', () => {
       .mockResolvedValueOnce({
         retenueGarantieActive: true,
         tauxRetenueGarantie: 5,
+        taches: [{ id: 'task-1' }],
+      })
+      .mockResolvedValueOnce({
+        retenueGarantieActive: true,
+        tauxRetenueGarantie: 5,
       });
     facture.findUnique.mockResolvedValue(null);
     situation.findFirst.mockResolvedValue(null);
@@ -334,8 +349,86 @@ describe('FacturationService', () => {
         periode: '2026-10',
         lignes: [{ tacheId: 'task-1', avancementCumule: 96 }],
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow(
+      "L'avancement de Gros œuvre ne peut pas dépasser 95 % en raison de la retenue de garantie. Si la tâche est terminée, indiquez 95 %.",
+    );
     expect(situation.create).not.toHaveBeenCalled();
+  });
+
+  it('blocks later situations after every task reaches the progress ceiling', async () => {
+    const { service, chantier, situation } = createService();
+    chantier.findFirst
+      .mockResolvedValueOnce({
+        id: 'chantier-1',
+        budget: 100,
+        coefficient: 1,
+        marge: 0,
+        taches: [{ prixVenduHT: 100 }],
+      })
+      .mockResolvedValueOnce({
+        retenueGarantieActive: true,
+        tauxRetenueGarantie: 5,
+        taches: [{ id: 'task-1' }],
+      });
+    situation.findMany.mockResolvedValue([
+      {
+        periode: new Date("2026-06-01T00:00:00.000Z"),
+        lignes: [{ tacheId: 'task-1', avancementCumule: 95 }],
+      },
+    ]);
+
+    await expect(
+      service.create('chantier-1', 'company-1', 'user-1', 'PATRON', {
+        periode: '2026-07',
+        lignes: [{ tacheId: 'task-1', avancementCumule: 95 }],
+      }),
+    ).rejects.toThrow(
+      /Toutes les tâches ont atteint 95 % en juin 2026\. Le plafond des situations est atteint/,
+    );
+    expect(situation.create).not.toHaveBeenCalled();
+  });
+
+  it('marks retained progress complete only after the return invoice is paid', async () => {
+    const { service, chantier, situation } = createService();
+    const chantierWithReturnInvoice = {
+      id: 'chantier-1',
+      budget: 100,
+      coefficient: 1,
+      marge: 0,
+      retenueGarantieActive: true,
+      tauxRetenueGarantie: 5,
+      taches: [{ id: 'task-1', libelle: 'Gros œuvre', prixVenduHT: 100 }],
+    };
+    chantier.findFirst
+      .mockResolvedValueOnce({
+        ...chantierWithReturnInvoice,
+        factureRetourGarantie: { id: 'facture-retour-1', statut: 'ENVOYEE' },
+      })
+      .mockResolvedValueOnce({
+        ...chantierWithReturnInvoice,
+        factureRetourGarantie: { id: 'facture-retour-1', statut: 'ENCAISSEE' },
+      });
+    situation.findMany.mockResolvedValue([
+      { lignes: [{ tacheId: 'task-1', avancementCumule: 95 }] },
+    ]);
+
+    const unpaidStatus = await service.getRetourGarantie(
+      'chantier-1',
+      'company-1',
+      'patron-1',
+      'PATRON',
+    );
+    const paidStatus = await service.getRetourGarantie(
+      'chantier-1',
+      'company-1',
+      'patron-1',
+      'PATRON',
+    );
+
+    expect(unpaidStatus.avancementGlobal).toBe(95);
+    expect(unpaidStatus.taches[0]?.avancementCumule).toBe(95);
+    expect(paidStatus.avancementGlobal).toBe(100);
+    expect(paidStatus.taches[0]?.avancementCumule).toBe(100);
   });
 
   it('creates a sent return invoice with the supplied send date', async () => {
@@ -386,8 +479,41 @@ describe('FacturationService', () => {
       montantEncaisse: 0,
       createdById: 'user-1',
     });
+    expect(invoiceData.numero).toMatch(/^FAC-\d{4}-00001$/);
+
     expect(transactionEncaissement.create).not.toHaveBeenCalled();
     expect(facture.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('creates a situation invoice with a generated number when none is supplied', async () => {
+    const {
+      service,
+      situation,
+      transactionFacture,
+      transactionFactureNumeroSequence,
+    } = createService();
+    situation.findFirst.mockResolvedValue({
+      id: 'situation-1',
+      chantierId: 'chantier-1',
+      companyId: 'company-1',
+      statut: 'VALIDEE',
+      lignes: [{ montantFacturableHT: 125 }],
+      facture: null,
+    });
+    transactionFacture.create.mockResolvedValue({
+      id: 'facture-1',
+      numero: 'FAC-2026-00001',
+    });
+
+    await service.createFacture('situation-1', 'company-1', {
+      tauxTva: 0,
+      retenueGarantie: 0,
+    });
+
+    expect(transactionFactureNumeroSequence.upsert).toHaveBeenCalledTimes(1);
+    expect(transactionFacture.create.mock.calls[0]?.[0].data.numero).toMatch(
+      /^FAC-\d{4}-00001$/,
+    );
   });
 
   it('does not establish the return invoice before every task reaches the ceiling', async () => {
@@ -420,13 +546,14 @@ describe('FacturationService', () => {
     expect(transactionFacture.create).not.toHaveBeenCalled();
   });
 
-  it('records the client-send date for an invoice in the current company', async () => {
+  it('sets a one-month deadline from the client-send date', async () => {
     const { service, facture } = createService();
-    const dateEnvoi = '2026-12-10T12:00:00.000Z';
+    const dateEnvoi = '2026-01-31T12:00:00.000Z';
     facture.findFirst.mockResolvedValue({
       id: 'facture-1',
       companyId: 'company-1',
       statut: 'ETABLIE',
+      dateEcheance: null,
       situation: { chantierId: 'chantier-1' },
     });
     facture.update.mockResolvedValue({
@@ -453,6 +580,28 @@ describe('FacturationService', () => {
     expect(facture.update.mock.calls[0]?.[0].data.dateEnvoi).toEqual(
       new Date(dateEnvoi),
     );
+    expect(facture.update.mock.calls[0]?.[0].data.dateEcheance).toEqual(
+      new Date('2026-02-28T12:00:00.000Z'),
+    );
+  });
+
+  it('preserves a manually configured deadline when sending an invoice', async () => {
+    const { service, facture } = createService();
+    const dateEcheance = new Date('2027-02-01T12:00:00.000Z');
+    facture.findFirst.mockResolvedValue({
+      id: 'facture-1',
+      companyId: 'company-1',
+      statut: 'ETABLIE',
+      dateEcheance,
+      situation: { chantierId: 'chantier-1' },
+    });
+
+    await service.updateFactureStatus('facture-1', 'company-1', {
+      statut: 'ENVOYEE',
+      dateEnvoi: '2026-12-10T12:00:00.000Z',
+    });
+
+    expect(facture.update.mock.calls[0]?.[0].data.dateEcheance).toBeUndefined();
   });
 
   it('requires an explicit client-send date', async () => {

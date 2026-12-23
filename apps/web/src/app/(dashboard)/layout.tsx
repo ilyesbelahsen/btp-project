@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import axios from "axios";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,6 +15,7 @@ import {
   TrendingUp,
   Settings2,
   ContactRound,
+  Receipt,
   Menu,
   X,
 } from "lucide-react";
@@ -21,8 +23,17 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { cn } from "@/lib/utils";
 import { authService } from "@/features/auth/services/auth.service";
+import { useCompanyProfile } from "@/features/company/hooks/useCompanyProfile";
 import { canAccessDesktopPath, hasRole } from "@/lib/permissions";
 import type { UserRole } from "@/features/auth/types";
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  ADMIN: "Administrateur",
+  PATRON: "Patron",
+  COMPTABLE: "Comptable",
+  CONDUCTEUR: "Conducteur de travaux",
+  OUVRIER: "Ouvrier",
+};
 
 const NAV_ITEMS = [
   {
@@ -56,6 +67,12 @@ const NAV_ITEMS = [
     roles: ["ADMIN", "PATRON", "COMPTABLE"],
   },
   {
+    href: "/dashboard/notes-de-frais",
+    label: "Notes de frais",
+    icon: Receipt,
+    roles: ["ADMIN", "PATRON", "COMPTABLE", "CONDUCTEUR"],
+  },
+  {
     href: "/dashboard/pointages",
     label: "Pointages",
     icon: Clock,
@@ -86,16 +103,52 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, clearAuth } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
+  const setAuth = useAuthStore((state) => state.setAuth);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
   const router = useRouter();
   const pathname = usePathname();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [sessionStatus, setSessionStatus] = useState<
+    "checking" | "authenticated" | "unauthenticated" | "error"
+  >("checking");
+  const companyId =
+    sessionStatus === "authenticated" ? user?.companyId : undefined;
+  const { data: companyProfile } = useCompanyProfile(companyId);
+
+  const verifySession = useCallback(
+    () =>
+      authService
+        .refresh()
+        .then(({ user: verifiedUser }) => {
+          setAuth(verifiedUser);
+          setSessionStatus("authenticated");
+        })
+        .catch((error: unknown) => {
+          clearAuth();
+
+          if (axios.isAxiosError(error) && error.response?.status === 401) {
+            setSessionStatus("unauthenticated");
+            router.replace("/login");
+            return;
+          }
+
+          setSessionStatus("error");
+        }),
+    [clearAuth, router, setAuth],
+  );
 
   useEffect(() => {
-    const redirectToLogin = () => router.push("/login");
+    const redirectToLogin = () => {
+      clearAuth();
+      setSessionStatus("unauthenticated");
+      router.replace("/login");
+    };
     window.addEventListener("auth:expired", redirectToLogin);
+    void verifySession();
+
     return () => window.removeEventListener("auth:expired", redirectToLogin);
-  }, [router]);
+  }, [clearAuth, router, verifySession]);
 
   useEffect(() => {
     if (user?.role === "CONDUCTEUR" && pathname === "/dashboard") {
@@ -116,11 +169,37 @@ export default function DashboardLayout({
     void authService.logout().finally(() => router.push("/login"));
   };
 
+  if (sessionStatus !== "authenticated") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#F6F5F1] p-6">
+        <div className="space-y-4 text-center">
+          <p role="status" className="text-sm text-[#41443D]">
+            {sessionStatus === "checking"
+              ? "Vérification de votre session..."
+              : sessionStatus === "error"
+                ? "Impossible de vérifier votre session."
+                : "Redirection vers la connexion..."}
+          </p>
+          {sessionStatus === "error" && (
+            <Button
+              onClick={() => {
+                setSessionStatus("checking");
+                void verifySession();
+              }}
+            >
+              Réessayer
+            </Button>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <header className="relative border-b border-[#DEDED6] bg-[#F6F5F1]/95 px-4 py-3 text-[#252823] backdrop-blur-md sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1296px] items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-4 lg:gap-6">
+      <header className="relative border-b border-[#DEDED6] bg-[#F6F5F1]/95 px-4 text-[#252823] backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 py-3">
+          <div className="flex min-w-0 items-center">
             <div className="flex items-center gap-2.5">
               <div className="grid size-[34px] shrink-0 place-items-center rounded-[9px_9px_9px_2px] bg-[#252823] text-[#FFFEFA]">
                 <HardHat className="size-5" />
@@ -129,43 +208,48 @@ export default function DashboardLayout({
                 BTP <strong className="font-bold">Manager</strong>
               </span>
             </div>
-            <nav className="hidden items-center gap-1 lg:flex">
-              {NAV_ITEMS.filter(({ roles }) =>
-                hasRole(user?.role, roles as readonly UserRole[]),
-              ).map(({ href, label, icon: Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={cn(
-                    "flex min-h-10 items-center gap-2 rounded-[4px] px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]",
-                    pathname === href
-                      ? "bg-[#EAE9E3] text-[#252823]"
-                      : "text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823]",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-4 shrink-0",
-                      pathname === href
-                        ? "text-[#D86E3B]"
-                        : "text-[#74766E]",
-                    )}
-                  />
-                  {label}
-                </Link>
-              ))}
-            </nav>
           </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            {user ? (
-              <span className="hidden max-w-40 truncate text-xs text-[#74766E] sm:block">
-                {user.firstName} {user.lastName}
-              </span>
-            ) : null}
+          <div className="ml-auto flex min-w-0 items-center gap-2 xl:gap-5">
+            <div className="hidden min-w-0 items-center gap-4 xl:flex">
+              <Link
+                href="/dashboard/entreprise"
+                aria-label={`Consulter les informations de ${companyProfile?.name ?? "l’entreprise"}`}
+                aria-current={
+                  pathname === "/dashboard/entreprise" ? "page" : undefined
+                }
+                className="group flex min-w-0 max-w-64 items-center gap-2.5 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]"
+              >
+                <Building2
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-[#D86E3B]"
+                />
+                <span className="min-w-0">
+                  <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#74766E]">
+                    Entreprise
+                  </span>
+                  <span className="block truncate text-xs font-semibold text-[#252823] group-hover:text-[#B65326]">
+                    {companyProfile?.name ?? "Mon entreprise"}
+                  </span>
+                </span>
+              </Link>
+              {user && (
+                <>
+                  <span aria-hidden="true" className="h-8 w-px bg-[#DEDED6]" />
+                  <div className="min-w-0">
+                    <p className="max-w-52 truncate text-xs font-semibold text-[#252823]">
+                      {user.firstName} {user.lastName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#74766E]">
+                      {ROLE_LABELS[user.role]}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
             <Button
               variant="ghost"
               size="icon"
-              className="size-10 rounded-[4px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B] lg:hidden"
+              className="size-10 rounded-[4px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B] xl:hidden"
               aria-label={isMobileNavOpen ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={isMobileNavOpen}
               onClick={() => setIsMobileNavOpen((open) => !open)}
@@ -179,7 +263,7 @@ export default function DashboardLayout({
             <Button
               variant="ghost"
               size="sm"
-              className="hidden min-h-10 rounded-[4px] px-3 text-[13px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B] sm:inline-flex"
+              className="hidden min-h-10 rounded-[4px] px-3 text-[13px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B] xl:inline-flex"
               onClick={handleLogout}
             >
               <LogOut className="size-4" />
@@ -187,8 +271,63 @@ export default function DashboardLayout({
             </Button>
           </div>
         </div>
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 border-t border-[#DEDED6] py-2.5 xl:hidden">
+          <Link
+            href="/dashboard/entreprise"
+            aria-label={`Consulter les informations de ${companyProfile?.name ?? "l’entreprise"}`}
+            aria-current={
+              pathname === "/dashboard/entreprise" ? "page" : undefined
+            }
+            className="flex min-w-0 items-center gap-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]"
+          >
+            <Building2
+              aria-hidden="true"
+              className="size-4 shrink-0 text-[#D86E3B]"
+            />
+            <span className="truncate text-xs font-semibold text-[#252823]">
+              {companyProfile?.name ?? "Mon entreprise"}
+            </span>
+          </Link>
+          {user && (
+            <div className="min-w-0 shrink-0 text-right">
+              <p className="max-w-40 truncate text-xs font-semibold text-[#252823]">
+                {user.firstName} {user.lastName}
+              </p>
+              <p className="mt-0.5 text-[10px] text-[#74766E]">
+                {ROLE_LABELS[user.role]}
+              </p>
+            </div>
+          )}
+        </div>
+        <nav
+          aria-label="Navigation principale"
+          className="mx-auto hidden max-w-[1600px] items-center gap-1 border-t border-[#DEDED6] py-2 xl:flex"
+        >
+          {NAV_ITEMS.filter(({ roles }) =>
+            hasRole(user?.role, roles as readonly UserRole[]),
+          ).map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                "flex min-h-10 shrink-0 items-center gap-2 rounded-[4px] px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D86E3B]",
+                pathname === href
+                  ? "bg-[#EAE9E3] text-[#252823]"
+                  : "text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823]",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "size-4 shrink-0",
+                  pathname === href ? "text-[#D86E3B]" : "text-[#74766E]",
+                )}
+              />
+              {label}
+            </Link>
+          ))}
+        </nav>
         {isMobileNavOpen && (
-          <div className="mx-auto max-w-[1296px] border-t border-[#DEDED6] bg-[#F6F5F1] pb-1 pt-3 lg:hidden">
+          <div className="mx-auto max-w-[1600px] border-t border-[#DEDED6] bg-[#F6F5F1] pb-1 pt-3 xl:hidden">
             <nav className="grid gap-1" aria-label="Navigation principale">
               {NAV_ITEMS.filter(({ roles }) =>
                 hasRole(user?.role, roles as readonly UserRole[]),
@@ -206,9 +345,7 @@ export default function DashboardLayout({
                   <Icon
                     className={cn(
                       "size-4 shrink-0",
-                      pathname === href
-                        ? "text-[#D86E3B]"
-                        : "text-[#74766E]",
+                      pathname === href ? "text-[#D86E3B]" : "text-[#74766E]",
                     )}
                   />
                   {label}

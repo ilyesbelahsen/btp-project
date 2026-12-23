@@ -15,7 +15,7 @@ export function MonthSelector({
   onNext,
 }: MonthSelectorProps) {
   return (
-    <View className="flex-row items-center justify-between px-4 py-2 bg-surface border-b border-gray-200">
+    <View className="flex-row items-center justify-between border-b border-stone-200 bg-surface px-4 py-2">
       <TouchableOpacity
         className="min-h-11 min-w-11 items-center justify-center"
         onPress={onPrevious}
@@ -27,7 +27,7 @@ export function MonthSelector({
 
       <View className="flex-row items-center gap-1.5">
         <Calendar size={15} color={COLORS.primary} />
-        <Text className="text-sm font-semibold text-gray-900 capitalize">
+        <Text className="text-sm font-semibold capitalize text-brand">
           {moisLabel(mois)}
         </Text>
       </View>

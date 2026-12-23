@@ -25,6 +25,12 @@ export function FournisseurCard({
           .filter(Boolean)
           .join(" ")
       : null;
+  const specialization =
+    fournisseur.type === "MATERIAUX"
+      ? fournisseur.domaine
+      : fournisseur.fonction;
+  const specializationLabel =
+    fournisseur.type === "MATERIAUX" ? "Domaine" : "Fonction";
 
   return (
     <button
@@ -46,9 +52,9 @@ export function FournisseurCard({
             Commercial : {contactName}
           </p>
         )}
-        {fournisseur.fonction && (
+        {specialization && (
           <p className="mt-1 text-xs text-[#41443D]">
-            Fonction : {fournisseur.fonction}
+            {specializationLabel} : {specialization}
           </p>
         )}
         {(fournisseur.phone || fournisseur.commercialPhone) && (

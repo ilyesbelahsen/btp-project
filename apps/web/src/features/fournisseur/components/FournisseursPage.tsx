@@ -53,21 +53,23 @@ export function FournisseursPage() {
   const [selectedContactId, setSelectedContactId] = useState<string | null>(
     null,
   );
-  const [fonctionQuery, setFonctionQuery] = useState("");
+  const [domaineQuery, setDomaineQuery] = useState("");
   const selectedContact = [
     ...(materiaux.data ?? []),
     ...(sousTraitance.data ?? []),
   ].find((contact) => contact.id === selectedContactId);
-  const normalizedFonctionQuery = normalizeSearchText(fonctionQuery.trim());
+  const normalizedDomaineQuery = normalizeSearchText(domaineQuery.trim());
   const totalContacts =
     (materiaux.data?.length ?? 0) + (sousTraitance.data?.length ?? 0);
-  const filteredMateriaux = filterByFonction(
+  const filteredMateriaux = filterByValue(
     materiaux.data ?? [],
-    normalizedFonctionQuery,
+    normalizedDomaineQuery,
+    (fournisseur) => fournisseur.domaine,
   );
-  const filteredSousTraitance = filterByFonction(
+  const filteredSousTraitance = filterByValue(
     sousTraitance.data ?? [],
-    normalizedFonctionQuery,
+    normalizedDomaineQuery,
+    (fournisseur) => fournisseur.fonction,
   );
 
   return (
@@ -96,8 +98,8 @@ export function FournisseursPage() {
         />
 
         <div className="relative max-w-md">
-          <label htmlFor="contact-fonction-search" className="sr-only">
-            Rechercher par fonction
+          <label htmlFor="contact-domaine-search" className="sr-only">
+            Rechercher par domaine ou fonction
           </label>
           <div className="relative">
             <Search
@@ -105,11 +107,11 @@ export function FournisseursPage() {
               className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#74766E]"
             />
             <Input
-              id="contact-fonction-search"
+              id="contact-domaine-search"
               type="search"
-              value={fonctionQuery}
-              onChange={(event) => setFonctionQuery(event.target.value)}
-              placeholder="Rechercher par fonction…"
+              value={domaineQuery}
+              onChange={(event) => setDomaineQuery(event.target.value)}
+              placeholder="Rechercher par domaine ou fonction…"
               className="h-11 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] pl-9 shadow-none focus-visible:ring-[#D86E3B]"
             />
           </div>
@@ -124,7 +126,7 @@ export function FournisseursPage() {
             onSelect={setSelectedContactId}
             isLoading={materiaux.isLoading}
             isError={materiaux.isError}
-            hasFonctionFilter={normalizedFonctionQuery.length > 0}
+            hasSearchFilter={normalizedDomaineQuery.length > 0}
           />
           <FournisseurSection
             title="Sous-traitants"
@@ -134,7 +136,7 @@ export function FournisseursPage() {
             onSelect={setSelectedContactId}
             isLoading={sousTraitance.isLoading}
             isError={sousTraitance.isError}
-            hasFonctionFilter={normalizedFonctionQuery.length > 0}
+            hasSearchFilter={normalizedDomaineQuery.length > 0}
           />
         </div>
       </div>
@@ -179,7 +181,7 @@ function FournisseurSection({
   onSelect,
   isLoading,
   isError,
-  hasFonctionFilter,
+  hasSearchFilter,
 }: {
   title: string;
   type: FournisseurType;
@@ -188,7 +190,7 @@ function FournisseurSection({
   onSelect: (id: string) => void;
   isLoading: boolean;
   isError: boolean;
-  hasFonctionFilter: boolean;
+  hasSearchFilter: boolean;
 }) {
   return (
     <section
@@ -219,8 +221,8 @@ function FournisseurSection({
         </p>
       ) : fournisseurs.length === 0 ? (
         <p className="rounded-md border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-6 text-center text-sm text-[#74766E]">
-          {hasFonctionFilter
-            ? "Aucun contact ne correspond à cette fonction."
+          {hasSearchFilter
+            ? "Aucun contact ne correspond à cette recherche."
             : "Aucun contact dans cette catégorie."}
         </p>
       ) : (
@@ -238,13 +240,16 @@ function FournisseurSection({
   );
 }
 
-function filterByFonction(
+function filterByValue(
   fournisseurs: Fournisseur[],
   normalizedQuery: string,
+  getSearchValue: (fournisseur: Fournisseur) => string | null,
 ) {
   if (!normalizedQuery) return fournisseurs;
   return fournisseurs.filter((fournisseur) =>
-    normalizeSearchText(fournisseur.fonction ?? "").includes(normalizedQuery),
+    normalizeSearchText(getSearchValue(fournisseur) ?? "").includes(
+      normalizedQuery,
+    ),
   );
 }
 

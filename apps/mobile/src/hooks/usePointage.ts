@@ -12,6 +12,7 @@ type ApiError = {
 };
 
 const MIN_POINTAGE_MINUTES = 3;
+const SUCCESS_NOTIFICATION_DURATION = 3_000;
 
 function distributeEvenly(taskIds: string[], totalMinutes: number) {
   if (taskIds.length === 0) return {};
@@ -97,6 +98,16 @@ export function usePointage() {
     return () => clearInterval(timer);
   }, [activePointage?.startTime]);
 
+  useEffect(() => {
+    if (!successMsg) return;
+
+    const timeoutId = setTimeout(
+      () => setSuccessMsg(null),
+      SUCCESS_NOTIFICATION_DURATION,
+    );
+    return () => clearTimeout(timeoutId);
+  }, [successMsg]);
+
   useFocusEffect(
     useCallback(() => {
       refetchActive();
@@ -161,7 +172,6 @@ export function usePointage() {
       queryClient.invalidateQueries({ queryKey: queryKeys.mesChantiers() });
       queryClient.invalidateQueries({ queryKey: ["historique"] });
       queryClient.invalidateQueries({ queryKey: ["mes-stats"] });
-      setTimeout(() => setSuccessMsg(null), 3000);
     },
     onError: (err: ApiError) => {
       setShowConfirm(false);

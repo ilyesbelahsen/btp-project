@@ -14,10 +14,10 @@ export function PointageCommentInput({
   onChange,
 }: PointageCommentInputProps) {
   return (
-    <View className="bg-surface mx-4 mt-4 rounded-lg p-4 border border-stone-200">
+    <View className="mx-4 mt-4 rounded-lg border border-stone-200 bg-surface p-4">
       <View className="flex-row items-center gap-2 mb-2">
         <MessageSquare size={16} color={COLORS.primary} />
-        <Text className="text-sm font-semibold text-gray-800">
+        <Text className="text-sm font-semibold text-brand">
           Commentaire terrain
         </Text>
       </View>
@@ -29,11 +29,11 @@ export function PointageCommentInput({
         multiline
         maxLength={COMMENT_MAX_LENGTH}
         textAlignVertical="top"
-        className="min-h-[88px] rounded-md border border-stone-300 bg-paper px-3 py-2 text-base text-gray-800"
+        className="min-h-[88px] rounded-md border border-stone-300 bg-paper px-3 py-2 text-base text-brand"
         accessibilityLabel="Commentaire terrain"
       />
       <View className="flex-row items-center justify-between mt-2">
-        <Text className="text-xs text-gray-600">
+        <Text className="text-xs text-stone-600">
           {value.length}/{COMMENT_MAX_LENGTH}
         </Text>
       </View>

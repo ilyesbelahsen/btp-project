@@ -77,7 +77,7 @@ function AllocationBoundary({
       accessibilityLabel="Séparateur de répartition"
       accessibilityValue={{ min: 0, max: pairTotalMinutes }}
     >
-      <View className="h-7 w-1 rounded-full border border-white bg-stone-700" />
+      <View className="h-7 w-1 rounded-full border border-surface bg-stone-700" />
     </View>
   );
 }
@@ -99,7 +99,7 @@ function TaskAllocationBar({
       className="h-12 justify-center"
       onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
     >
-      <View className="h-6 flex-row overflow-hidden rounded-lg bg-stone-200">
+      <View className="h-6 flex-row overflow-hidden rounded-md bg-stone-200">
         {tasks.map((task, index) => (
           <View
             key={task.id}
@@ -114,7 +114,7 @@ function TaskAllocationBar({
             }}
           >
             {task.minutes >= 15 ? (
-              <Text className="text-[10px] font-bold text-white">
+              <Text className="text-[10px] font-bold text-surface">
                 {formatMinutes(task.minutes)}
               </Text>
             ) : null}
@@ -172,17 +172,17 @@ export function TacheChecklist({
 
   return (
     <View className="mx-4 mb-3 rounded-lg border border-stone-200 bg-surface p-4">
-      <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-600">
+      <Text className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-stone-600">
         {mode === "repartition" ? "Répartir les heures" : "Tâches du chantier"}
       </Text>
 
       {mode === "repartition" ? (
         <View className="gap-3">
           <View className="gap-1">
-            <Text className="text-xs text-gray-600">
+            <Text className="text-xs text-stone-600">
               Total pointé : {formatMinutes(actualMinutes)}
             </Text>
-            <Text className="text-xs text-gray-500">
+            <Text className="text-xs text-stone-500">
               Faites glisser les séparateurs entre les tâches.
             </Text>
           </View>
@@ -193,7 +193,10 @@ export function TacheChecklist({
           />
           <View className="gap-2">
             {allocationTasks.map((task, index) => (
-              <View key={task.id} className="flex-row items-center gap-2">
+              <View
+                key={task.id}
+                className="min-w-0 flex-row items-center gap-2"
+              >
                 <View
                   className="h-3 w-3 rounded-full"
                   style={{
@@ -201,10 +204,10 @@ export function TacheChecklist({
                       COLORS.allocation[index % COLORS.allocation.length],
                   }}
                 />
-                <Text className="flex-1 text-sm text-gray-700">
+                <Text className="min-w-0 flex-1 text-sm text-brand-muted">
                   {task.label}
                 </Text>
-                <Text className="text-sm font-semibold text-gray-800">
+                <Text className="shrink-0 text-sm font-semibold text-brand">
                   {formatMinutes(task.minutes)}
                 </Text>
               </View>
@@ -219,10 +222,10 @@ export function TacheChecklist({
             return (
               <TouchableOpacity
                 key={tache.id}
-                className={`min-h-11 justify-center rounded-md border px-3 py-2 ${
+                className={`min-h-11 max-w-full justify-center rounded-md border px-3 py-2 ${
                   isActive
-                    ? "border-primary bg-primary"
-                    : "border-gray-300 bg-surface"
+                    ? "border-primary bg-primary-light"
+                    : "border-stone-300 bg-surface"
                 }`}
                 onPress={() => onToggle(tache.id)}
                 accessibilityRole="checkbox"
@@ -230,7 +233,7 @@ export function TacheChecklist({
                 accessibilityLabel={tache.libelle}
               >
                 <Text
-                  className={`text-sm font-medium ${isActive ? "text-white" : "text-gray-700"}`}
+                  className={`max-w-full shrink text-sm font-medium ${isActive ? "text-primary-dark" : "text-brand-muted"}`}
                 >
                   {tache.libelle}
                 </Text>
@@ -239,7 +242,7 @@ export function TacheChecklist({
           })}
         </View>
       ) : (
-        <Text className="text-sm text-gray-500">
+        <Text className="text-sm text-stone-500">
           Aucune tâche disponible pour ce chantier.
         </Text>
       )}

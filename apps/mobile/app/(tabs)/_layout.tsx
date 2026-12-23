@@ -1,8 +1,12 @@
 import { Tabs } from "expo-router";
 import { Clock, History, UserCircle } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "@/src/constants/theme";
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 8);
+
   return (
     <Tabs
       screenOptions={{
@@ -12,11 +16,20 @@ export default function TabsLayout() {
           backgroundColor: COLORS.surface,
           borderTopColor: COLORS.border,
           borderTopWidth: 1,
-          paddingBottom: 8,
-          paddingTop: 7,
+          height: 70 + insets.bottom,
+          paddingBottom: bottomPadding,
+          paddingTop: 6,
+          elevation: 0,
+          shadowOpacity: 0,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
-        tabBarItemStyle: { minHeight: 48 },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          lineHeight: 16,
+          fontWeight: "600",
+          marginTop: 2,
+          textAlign: "center",
+        },
+        tabBarItemStyle: { minHeight: 54 },
         headerShown: false,
       }}
     >

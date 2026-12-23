@@ -14,17 +14,17 @@ type ButtonProps = TouchableOpacityProps & {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "min-h-12 bg-primary rounded-md py-3 px-4 items-center flex-row justify-center",
+    "min-h-11 bg-primary rounded-md py-2.5 px-4 items-center flex-row justify-center",
   danger:
-    "min-h-12 bg-danger rounded-md py-3 px-4 flex-row items-center justify-center gap-1.5",
+    "min-h-11 bg-danger rounded-md py-2.5 px-4 flex-row items-center justify-center gap-1.5",
   ghost:
-    "min-h-12 bg-surface border border-gray-200 rounded-md py-3 px-4 items-center justify-center",
+    "min-h-11 bg-surface border border-stone-200 rounded-md py-2.5 px-4 items-center justify-center",
 };
 
 const LABEL_CLASSES: Record<ButtonVariant, string> = {
-  primary: "text-white text-base font-semibold",
-  danger: "text-white text-sm font-semibold",
-  ghost: "text-gray-800 text-base font-semibold",
+  primary: "text-surface text-sm font-semibold",
+  danger: "text-surface text-sm font-semibold",
+  ghost: "text-brand text-sm font-semibold",
 };
 
 export function Button({
@@ -39,6 +39,7 @@ export function Button({
   return (
     <TouchableOpacity
       {...props}
+      activeOpacity={0.82}
       className={`${VARIANT_CLASSES[variant]} ${disabled || loading ? "opacity-60" : ""} ${className ?? ""}`.trim()}
       disabled={disabled || loading}
       accessibilityRole="button"

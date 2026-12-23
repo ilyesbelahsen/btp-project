@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsNumber,
@@ -10,6 +11,11 @@ import {
 } from 'class-validator';
 
 export class CreateFactureDto {
+  @ApiPropertyOptional({
+    maxLength: 80,
+    description: 'Généré automatiquement si absent.',
+    example: 'FAC-2026-00001',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(80)

@@ -18,6 +18,8 @@ import { ZoneModule } from './modules/zone/zone.module';
 import { FacturationModule } from './modules/facturation/facturation.module';
 import { FournisseurModule } from './modules/fournisseur/fournisseur.module';
 import { DocumentImportModule } from './modules/document-import/document-import.module';
+import { NoteFraisModule } from './modules/note-frais/note-frais.module';
+import { PlatformAdminModule } from './modules/platform-admin/platform-admin.module';
 
 @Module({
   imports: [
@@ -38,6 +40,8 @@ import { DocumentImportModule } from './modules/document-import/document-import.
     FacturationModule,
     FournisseurModule,
     DocumentImportModule,
+    NoteFraisModule,
+    PlatformAdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

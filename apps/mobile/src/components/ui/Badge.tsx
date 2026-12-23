@@ -14,7 +14,7 @@ export function Badge({
 }: BadgeProps) {
   return (
     <View
-      className="rounded-md px-3 py-1.5"
+      className="rounded-md border border-stone-200 px-3 py-1.5"
       style={{ backgroundColor }}
       accessibilityRole="text"
     >

@@ -40,6 +40,7 @@ export function CreateFournisseurForm({
       commercialLastName: "",
       commercialPhone: "",
       commercialEmail: "",
+      domaine: "",
       fonction: "",
       firstName: "",
       lastName: "",
@@ -60,7 +61,7 @@ export function CreateFournisseurForm({
             commercialLastName: values.commercialLastName,
             commercialPhone: values.commercialPhone || undefined,
             commercialEmail: values.commercialEmail || undefined,
-            fonction: values.fonction || undefined,
+            domaine: values.domaine || undefined,
           }
         : {
             type: values.type,
@@ -159,11 +160,10 @@ export function CreateFournisseurForm({
               embedded={embedded}
             />
             <ContactField
-              label="Fonction"
-              name="fonction"
+              label="Domaine"
+              name="domaine"
               register={register}
-              error={errors.fonction?.message}
-              autoComplete="organization-title"
+              error={errors.domaine?.message}
               embedded={embedded}
             />
           </>
@@ -190,7 +190,6 @@ export function CreateFournisseurForm({
               name="fonction"
               register={register}
               error={errors.fonction?.message}
-              autoComplete="organization-title"
               embedded={embedded}
             />
             <ContactField

@@ -55,6 +55,8 @@ export function useFacture(factureId: string) {
     queryKey: situationKeys.facture(factureId),
     queryFn: () => facturationService.findOneFacture(factureId),
     enabled: !!factureId,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

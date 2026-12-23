@@ -35,6 +35,7 @@ export class FournisseurService {
         commercialLastName: true,
         commercialPhone: true,
         commercialEmail: true,
+        domaine: true,
         fonction: true,
         firstName: true,
         lastName: true,
@@ -56,6 +57,7 @@ export class FournisseurService {
         commercialLastName: true,
         commercialPhone: true,
         commercialEmail: true,
+        domaine: true,
         fonction: true,
         firstName: true,
         lastName: true,
@@ -108,7 +110,10 @@ export class FournisseurService {
         commercialEmail: isSubcontractor
           ? undefined
           : dto.commercialEmail?.trim(),
-        fonction: dto.fonction?.trim() || undefined,
+        domaine: isSubcontractor ? undefined : dto.domaine?.trim() || undefined,
+        fonction: isSubcontractor
+          ? dto.fonction?.trim() || undefined
+          : undefined,
         firstName,
         lastName,
         phone: isSubcontractor ? dto.phone?.trim() : undefined,
@@ -123,6 +128,7 @@ export class FournisseurService {
         commercialLastName: true,
         commercialPhone: true,
         commercialEmail: true,
+        domaine: true,
         fonction: true,
         firstName: true,
         lastName: true,
@@ -170,7 +176,8 @@ export class FournisseurService {
         commercialEmail: isSubcontractor
           ? null
           : dto.commercialEmail?.trim() || null,
-        fonction: dto.fonction?.trim() || null,
+        domaine: isSubcontractor ? null : dto.domaine?.trim() || null,
+        fonction: isSubcontractor ? dto.fonction?.trim() || null : null,
         firstName,
         lastName,
         phone: isSubcontractor ? dto.phone?.trim() || null : null,
@@ -185,6 +192,7 @@ export class FournisseurService {
         commercialLastName: true,
         commercialPhone: true,
         commercialEmail: true,
+        domaine: true,
         fonction: true,
         firstName: true,
         lastName: true,

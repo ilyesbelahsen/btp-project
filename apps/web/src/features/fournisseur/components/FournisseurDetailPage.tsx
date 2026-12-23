@@ -257,6 +257,13 @@ export function FournisseurDetailPage({
                     error={contactErrors.commercialEmail?.message}
                     inDialog={inDialog}
                   />
+                  <ContactEditField
+                    label="Domaine"
+                    name="domaine"
+                    register={registerContact}
+                    error={contactErrors.domaine?.message}
+                    inDialog={inDialog}
+                  />
                 </>
               ) : (
                 <>
@@ -290,15 +297,15 @@ export function FournisseurDetailPage({
                     error={contactErrors.email?.message}
                     inDialog={inDialog}
                   />
+                  <ContactEditField
+                    label="Fonction"
+                    name="fonction"
+                    register={registerContact}
+                    error={contactErrors.fonction?.message}
+                    inDialog={inDialog}
+                  />
                 </>
               )}
-              <ContactEditField
-                label="Fonction"
-                name="fonction"
-                register={registerContact}
-                error={contactErrors.fonction?.message}
-                inDialog={inDialog}
-              />
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button type="submit" disabled={updateMutation.isPending}>
                   <Save aria-hidden="true" className="size-4" />
@@ -406,8 +413,8 @@ export function FournisseurDetailPage({
               )}
               {fournisseur.type === "MATERIAUX" && (
                 <ContactDetail
-                  label="Fonction"
-                  value={fournisseur.fonction}
+                  label="Domaine"
+                  value={fournisseur.domaine}
                   inDialog={inDialog}
                 />
               )}
@@ -682,6 +689,7 @@ function emptyContactForm(): CreateFournisseurFormInput {
     commercialLastName: "",
     commercialPhone: "",
     commercialEmail: "",
+    domaine: "",
     fonction: "",
     firstName: "",
     lastName: "",
@@ -700,6 +708,7 @@ function getContactFormValues(
     commercialLastName: fournisseur.commercialLastName ?? "",
     commercialPhone: fournisseur.commercialPhone ?? "",
     commercialEmail: fournisseur.commercialEmail ?? "",
+    domaine: fournisseur.domaine ?? "",
     fonction: fournisseur.fonction ?? "",
     firstName: fournisseur.firstName ?? "",
     lastName: fournisseur.lastName ?? "",
@@ -720,7 +729,7 @@ function toFournisseurDto(
       commercialLastName: values.commercialLastName,
       commercialPhone: values.commercialPhone || undefined,
       commercialEmail: values.commercialEmail || undefined,
-      fonction: values.fonction || undefined,
+      domaine: values.domaine || undefined,
     };
   }
   return {

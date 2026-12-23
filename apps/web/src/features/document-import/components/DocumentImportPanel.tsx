@@ -12,6 +12,7 @@ import type {
   DocumentImportDraft,
 } from "@/features/document-import/schemas";
 import { Button } from "@/components/ui/button";
+import { Sparkles } from "lucide-react";
 
 type DocumentImportPanelProps = {
   context: DocumentImportContext;
@@ -196,15 +197,20 @@ export function DocumentImportPanel({
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
-          variant="outline"
+          variant="default"
+          className="ai-document-button h-11 gap-2 px-4 text-white shadow-md"
           disabled={Boolean(importId) || isImportPending}
           onClick={() => inputRef.current?.click()}
         >
-          {isImportPending
-            ? "Analyse en cours…"
-            : allowMultiple
-              ? "Choisir des documents"
-              : "Choisir un document"}
+          <Sparkles aria-hidden="true" className="size-4" />
+          <span>
+            {isImportPending
+              ? "Analyse en cours…"
+              : allowMultiple
+                ? "Choisir des documents"
+                : "Choisir un document"}
+          </span>
+          <span className="ai-document-button__badge">IA</span>
         </Button>
         {fileNames.length > 0 && (
           <span className="max-w-full truncate text-xs text-stone-600">

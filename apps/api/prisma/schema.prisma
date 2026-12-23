@@ -54,20 +54,50 @@ enum DocumentAiUsageStatus {
   NON_FACTURE
 }
 
+enum CompanySubscriptionStatus {
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+}
+
+enum InvitationDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  MANUAL
+}
+
 // ─── Company (tenant) ─────────────────────────────────────────────────────────
 
 model Company {
-  id                    String   @id @default(uuid())
-  name                  String
-  aiMonthlyBudgetMicros BigInt   @default(5000000)
-  aiMonthlyAnalysisLimit Int    @default(30)
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id                     String   @id @default(uuid())
+  name                   String
+  legalName              String?
+  legalForm              String?
+  siret                  String?
+  vatNumber              String?
+  address                String?
+  addressComplement      String?
+  postalCode             String?
+  city                   String?
+  phone                  String?
+  email                  String?
+  website                String?
+  aiMonthlyBudgetMicros  BigInt   @default(5000000)
+  aiMonthlyAnalysisLimit Int      @default(30)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   users                  User[]
+  subscriptions          CompanySubscription[]
+  invitations            UserInvitation[]
+  platformAuditLogs      PlatformAdminAuditLog[]
   chantiers              Chantier[]
   pointages              Pointage[]
   depenses               Depense[]
+  notesFrais             NoteFrais[]
+  historiqueNotesFrais   NoteFraisHistorique[]
   tachesChantier         TacheChantier[]
   repartitionsPointage   PointageTache[]
   correctionsPaie        PaieCorrection[]
@@ -79,9 +109,29 @@ model Company {
   situations             Situation[]
   lignesSituation        SituationLigne[]
   factures               Facture[]
+  sequencesFacture       FactureNumeroSequence[]
   encaissements          Encaissement[]
   importsDocuments       DocumentImport[]
   periodesUsageIA        CompanyAiUsagePeriod[]
+}
+
+model CompanySubscription {
+  id                       String                   @id @default(uuid())
+  companyId                String
+  offerName                String
+  contractReference        String?
+  status                   CompanySubscriptionStatus @default(ACTIVE)
+  startsAt                 DateTime
+  endsAt                   DateTime?
+  createdByPlatformAdminId String
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy     PlatformAdmin @relation(fields: [createdByPlatformAdminId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, status])
+  @@index([endsAt])
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
@@ -98,6 +148,7 @@ model User {
   id             String   @id @default(uuid())
   email          String   @unique
   password       String
+  isActive       Boolean  @default(true)
   firstName      String
   lastName       String
   role           Role     @default(OUVRIER)
@@ -112,12 +163,17 @@ model User {
   updatedAt      DateTime @updatedAt
 
   company                    Company                     @relation(fields: [companyId], references: [id])
+  invitation                 UserInvitation?
   pointages                  Pointage[]
   chantiers                  Chantier[]                  @relation("UserAssignedChantiers")
   chantiersConduits          Chantier[]                  @relation("UserAssignedConducteurs")
   depensesCreees             Depense[]                   @relation("DepensesCreees")
   depensesControlees         Depense[]                   @relation("DepensesControlees")
   historiqueControleDepenses DepenseControleHistorique[] @relation("HistoriqueControleDepenses")
+  notesFraisDeclarees        NoteFrais[]                 @relation("NotesFraisDeclarees")
+  notesFraisTraitees         NoteFrais[]                 @relation("NotesFraisTraitees")
+  notesFraisRemboursees      NoteFrais[]                 @relation("NotesFraisRemboursees")
+  historiqueNotesFrais       NoteFraisHistorique[]       @relation("HistoriqueNotesFrais")
   correctionsPaieCible       PaieCorrection[]            @relation("CorrectionsPaieCible")
   correctionsPaieCreees      PaieCorrection[]            @relation("CorrectionsPaieCreees")
   correctionsPaieValidees    PaieCorrection[]            @relation("CorrectionsPaieValidees")
@@ -128,6 +184,60 @@ model User {
   situationsValidees         Situation[]                 @relation("SituationsValidees")
   facturesCreees             Facture[]                   @relation("FacturesCreees")
   importsDocumentsCrees      DocumentImport[]            @relation("DocumentImportsCrees")
+}
+
+model PlatformAdmin {
+  id                  String   @id @default(uuid())
+  email               String   @unique
+  password            String
+  firstName           String
+  lastName            String
+  isActive            Boolean  @default(true)
+  failedLoginAttempts Int      @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  subscriptionsCreated CompanySubscription[]
+  invitationsCreated   UserInvitation[]
+  auditLogs             PlatformAdminAuditLog[]
+}
+
+model PlatformAdminAuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  companyId String?
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  actor   PlatformAdmin @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  company Company?      @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model UserInvitation {
+  id                       String                  @id @default(uuid())
+  companyId                String
+  userId                   String                  @unique
+  tokenHash                String                  @unique
+  expiresAt                DateTime
+  acceptedAt               DateTime?
+  deliveryStatus           InvitationDeliveryStatus @default(PENDING)
+  emailSentAt              DateTime?
+  createdByPlatformAdminId String
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+
+  company   Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdBy PlatformAdmin @relation(fields: [createdByPlatformAdminId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, createdAt])
+  @@index([expiresAt, acceptedAt])
 }
 
 // ─── Chantier ─────────────────────────────────────────────────────────────────
@@ -162,6 +272,7 @@ model Chantier {
   company               Company          @relation(fields: [companyId], references: [id])
   pointages             Pointage[]
   depenses              Depense[]
+  notesFrais            NoteFrais[]
   ouvriers              User[]           @relation("UserAssignedChantiers")
   conducteurs           User[]           @relation("UserAssignedConducteurs")
   taches                TacheChantier[]
@@ -244,6 +355,21 @@ enum DepenseStatutPaiement {
   NON_PAYEE
 }
 
+enum NoteFraisCategorie {
+  TRANSPORT
+  REPAS
+  HEBERGEMENT
+  MATERIEL
+  AUTRE
+}
+
+enum NoteFraisStatut {
+  EN_ATTENTE
+  ACCEPTEE
+  REJETEE
+  REMBOURSEE
+}
+
 model Depense {
   id             String                @id @default(uuid())
   chantierId     String
@@ -277,6 +403,53 @@ model Depense {
   @@unique([companyId, idempotencyKey])
 }
 
+model NoteFrais {
+  id                String             @id @default(uuid())
+  companyId         String
+  chantierId        String
+  declarantId       String
+  categorie         NoteFraisCategorie
+  montant           Float
+  description       String
+  date              DateTime           @db.Date
+  statut            NoteFraisStatut    @default(EN_ATTENTE)
+  motifRejet        String?
+  traiteeParId      String?
+  traiteeAt         DateTime?
+  dateRemboursement DateTime?          @db.Date
+  rembourseeParId   String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  company       Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  chantier      Chantier              @relation(fields: [chantierId], references: [id], onDelete: Restrict)
+  declarant     User                  @relation("NotesFraisDeclarees", fields: [declarantId], references: [id], onDelete: Restrict)
+  traiteePar    User?                 @relation("NotesFraisTraitees", fields: [traiteeParId], references: [id], onDelete: SetNull)
+  rembourseePar User?                 @relation("NotesFraisRemboursees", fields: [rembourseeParId], references: [id], onDelete: SetNull)
+  historique    NoteFraisHistorique[]
+
+  @@index([companyId, statut, date])
+  @@index([companyId, chantierId, date])
+  @@index([companyId, declarantId, date])
+}
+
+model NoteFraisHistorique {
+  id          String          @id @default(uuid())
+  noteFraisId String
+  companyId   String
+  statut      NoteFraisStatut
+  motif       String?
+  auteurId    String
+  createdAt   DateTime        @default(now())
+
+  noteFrais NoteFrais @relation(fields: [noteFraisId], references: [id], onDelete: Cascade)
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  auteur    User      @relation("HistoriqueNotesFrais", fields: [auteurId], references: [id], onDelete: Restrict)
+
+  @@index([noteFraisId, createdAt])
+  @@index([companyId, createdAt])
+}
+
 model Fournisseur {
   id                  String          @id @default(uuid())
   companyId           String
@@ -287,6 +460,7 @@ model Fournisseur {
   commercialLastName  String?
   commercialPhone     String?
   commercialEmail     String?
+  domaine             String?
   fonction            String?
   firstName           String?
   lastName            String?
@@ -611,6 +785,16 @@ model Facture {
   @@unique([companyId, numero])
   @@index([companyId, statut, dateEcheance])
   @@index([companyId, type, chantierId])
+}
+
+model FactureNumeroSequence {
+  companyId  String
+  year       Int
+  lastNumber Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, year])
 }
 
 model Encaissement {

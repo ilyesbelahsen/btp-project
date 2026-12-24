@@ -1,18 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  useAbandonDocumentImport,
-  useCreateDocumentImport,
-  useCreateDocumentImportBatch,
-} from "@/features/document-import/hooks/useDocumentImports";
+import { Button } from "@/components/ui/button";
+import { DocumentImportPicker } from "@/features/document-import/components/DocumentImportPicker";
+import { DocumentImportProgress } from "@/features/document-import/components/DocumentImportProgress";
+import { useDocumentImportPanel } from "@/features/document-import/hooks/useDocumentImportPanel";
 import type {
   DocumentImport,
   DocumentImportContext,
   DocumentImportDraft,
 } from "@/features/document-import/schemas";
-import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
+import { formatElapsedTime } from "@/features/document-import/utils";
 import { getApiErrorMessage } from "@/lib/api-error";
 
 type DocumentImportPanelProps = {
@@ -26,27 +23,6 @@ type DocumentImportPanelProps = {
   onAbandoned: () => void;
 };
 
-function formatElapsedTime(milliseconds: number) {
-  const totalSeconds = Math.floor(milliseconds / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  return [
-    hours > 0 ? `${hours} h` : null,
-    minutes > 0 ? `${minutes} min` : null,
-    `${seconds} s`,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function getUploadCompleteLabel(fileCount: number) {
-  return fileCount > 1
-    ? `${fileCount} documents envoyés — analyse et synchronisation en cours`
-    : "Document envoyé — analyse IA en cours";
-}
-
 export function DocumentImportPanel({
   context,
   chantierId,
@@ -55,92 +31,14 @@ export function DocumentImportPanel({
   onAnalyzed,
   onAbandoned,
 }: DocumentImportPanelProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [fileNames, setFileNames] = useState<string[]>([]);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [analysisStartedAt, setAnalysisStartedAt] = useState<number | null>(
-    null,
-  );
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const createImport = useCreateDocumentImport(context, chantierId);
-  const createBatch = useCreateDocumentImportBatch();
-  const abandonImport = useAbandonDocumentImport();
-  const isImportPending = createImport.isPending || createBatch.isPending;
-  const isImportError = createImport.isError || createBatch.isError;
-  const importError = createImport.error ?? createBatch.error;
-
-  useEffect(() => {
-    if (!isImportPending || analysisStartedAt === null) return;
-
-    const updateElapsedTime = () => {
-      setElapsedMs(Date.now() - analysisStartedAt);
-    };
-    updateElapsedTime();
-    const intervalId = window.setInterval(updateElapsedTime, 1000);
-
-    return () => window.clearInterval(intervalId);
-  }, [analysisStartedAt, isImportPending]);
-
-  async function handleFiles(files: File[]) {
-    if (files.length === 0) return;
-    if (files.length > 5) {
-      setLocalError("Vous pouvez sélectionner au maximum 5 documents.");
-      return;
-    }
-    if (files.some((file) => file.size > 10 * 1024 * 1024)) {
-      setLocalError("Chaque fichier doit faire 10 Mo maximum.");
-      return;
-    }
-    if (
-      allowMultiple &&
-      files.reduce((total, file) => total + file.size, 0) > 50 * 1024 * 1024
-    ) {
-      setLocalError(
-        "La taille totale des documents ne doit pas dépasser 50 Mo.",
-      );
-      return;
-    }
-    setLocalError(null);
-    setFileNames(files.map((file) => file.name));
-    const startedAt = Date.now();
-    setAnalysisStartedAt(startedAt);
-    setElapsedMs(0);
-    setUploadProgress(null);
-    try {
-      if (files.length > 1) {
-        const documentImport = await createBatch.mutateAsync({
-          files,
-          onUploadProgress: setUploadProgress,
-        });
-        onAnalyzed(documentImport);
-      } else {
-        const file = files[0];
-        if (!file) return;
-        const documentImport = await createImport.mutateAsync({
-          file,
-          onUploadProgress: setUploadProgress,
-        });
-        onAnalyzed(documentImport);
-      }
-    } catch {
-      return;
-    } finally {
-      setElapsedMs(Date.now() - startedAt);
-      setAnalysisStartedAt(null);
-    }
-  }
-
-  async function handleAbandon() {
-    if (!importId) return;
-    try {
-      await abandonImport.mutateAsync(importId);
-      onAbandoned();
-      setFileNames([]);
-    } catch {
-      return;
-    }
-  }
+  const form = useDocumentImportPanel({
+    context,
+    chantierId,
+    allowMultiple,
+    importId,
+    onAnalyzed,
+    onAbandoned,
+  });
 
   return (
     <section className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-4">
@@ -154,122 +52,48 @@ export function DocumentImportPanel({
             : "PDF ou Excel .xlsx, 10 Mo maximum et 1 000 lignes par feuille. Les propositions restent un brouillon à vérifier."}
         </p>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        multiple={allowMultiple}
-        accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        className="sr-only"
-        aria-label={
-          allowMultiple
-            ? "Choisir plusieurs fichiers PDF ou Excel"
-            : "Choisir un fichier PDF ou Excel"
-        }
-        disabled={Boolean(importId) || isImportPending}
-        onChange={(event) => {
-          void handleFiles(Array.from(event.currentTarget.files ?? []));
-          event.currentTarget.value = "";
-        }}
+      <DocumentImportPicker
+        inputRef={form.inputRef}
+        allowMultiple={allowMultiple}
+        disabled={Boolean(importId) || form.isImportPending}
+        isPending={form.isImportPending}
+        fileNames={form.fileNames}
+        onFiles={(files) => void form.handleFiles(files)}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant="default"
-          className="ai-document-button h-11 gap-2 px-4 text-white shadow-md"
-          disabled={Boolean(importId) || isImportPending}
-          onClick={() => inputRef.current?.click()}
-        >
-          <Sparkles aria-hidden="true" className="size-4" />
-          <span>
-            {isImportPending
-              ? "Analyse en cours…"
-              : allowMultiple
-                ? "Choisir des documents"
-                : "Choisir un document"}
-          </span>
-          <span className="ai-document-button__badge">IA</span>
-        </Button>
-        {fileNames.length > 0 && (
-          <span className="max-w-full truncate text-xs text-stone-600">
-            {fileNames.join(", ")}
-          </span>
-        )}
-      </div>
-      {localError && (
+      {form.localError && (
         <p role="alert" className="text-sm text-destructive">
-          {localError}
+          {form.localError}
         </p>
       )}
-      {isImportError && (
+      {form.isImportError && (
         <div role="alert" className="space-y-1 text-sm text-destructive">
           <p>
             {getApiErrorMessage(
-              importError,
+              form.importError,
               "L’analyse a échoué. Vous pouvez saisir les informations manuellement.",
             )}
           </p>
-          {elapsedMs > 0 && <p>Échec après {formatElapsedTime(elapsedMs)}.</p>}
+          {form.elapsedMs > 0 && (
+            <p>Échec après {formatElapsedTime(form.elapsedMs)}.</p>
+          )}
         </div>
       )}
-      {isImportPending && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-start gap-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-3 text-sm text-blue-950"
-        >
-          <span
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-blue-700 border-r-transparent"
-          />
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="font-medium">
-              {uploadProgress !== null && uploadProgress >= 100
-                ? getUploadCompleteLabel(fileNames.length)
-                : fileNames.length > 1
-                  ? `Envoi de ${fileNames.length} documents`
-                  : "Envoi du document"}
-            </p>
-            {uploadProgress !== null && uploadProgress < 100 && (
-              <div
-                role="progressbar"
-                aria-label="Envoi du fichier"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={uploadProgress}
-                className="h-1.5 overflow-hidden rounded-full bg-blue-200"
-              >
-                <div
-                  className="h-full rounded-full bg-blue-700 transition-[width]"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
-            )}
-            <p className="text-xs text-blue-900">
-              {uploadProgress !== null && uploadProgress >= 100
-                ? fileNames.length > 1
-                  ? "L’IA analyse chaque document, puis rapproche les informations et signale les conflits. La progression détaillée n’est pas disponible pendant cette étape."
-                  : fileNames[0]?.toLowerCase().endsWith(".pdf")
-                    ? "L’IA lit les pages du PDF puis structure le brouillon. La progression détaillée n’est pas disponible pendant cette étape."
-                    : "L’IA analyse le tableau et prépare le brouillon. La progression détaillée n’est pas disponible pendant cette étape."
-                : uploadProgress === null
-                  ? "Transmission du fichier au service d’analyse…"
-                  : `Transmission du fichier : ${uploadProgress} %`}
-            </p>
-            <p className="text-xs font-medium text-blue-900">
-              Temps écoulé : {formatElapsedTime(elapsedMs)}
-            </p>
-          </div>
-        </div>
+      {form.isImportPending && (
+        <DocumentImportProgress
+          fileNames={form.fileNames}
+          uploadProgress={form.uploadProgress}
+          elapsedMs={form.elapsedMs}
+        />
       )}
       {importId && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2">
           <p className="text-sm text-emerald-900">
-            {fileNames.length > 1
+            {form.fileNames.length > 1
               ? "Documents analysés et synchronisés. Vérifiez et corrigez chaque proposition avant l’enregistrement."
               : "Document analysé. Vérifiez et corrigez chaque proposition avant l’enregistrement."}
-            {elapsedMs > 0 && (
+            {form.elapsedMs > 0 && (
               <span className="ml-1">
-                Analyse terminée en {formatElapsedTime(elapsedMs)}.
+                Analyse terminée en {formatElapsedTime(form.elapsedMs)}.
               </span>
             )}
           </p>
@@ -277,14 +101,16 @@ export function DocumentImportPanel({
             type="button"
             variant="ghost"
             size="sm"
-            disabled={abandonImport.isPending}
-            onClick={() => void handleAbandon()}
+            disabled={form.abandonImport.isPending}
+            onClick={() => void form.handleAbandon()}
           >
-            {abandonImport.isPending ? "Suppression…" : "Abandonner l’import"}
+            {form.abandonImport.isPending
+              ? "Suppression…"
+              : "Abandonner l’import"}
           </Button>
         </div>
       )}
-      {abandonImport.isError && (
+      {form.abandonImport.isError && (
         <p role="alert" className="text-sm text-destructive">
           Impossible de supprimer le document temporaire.
         </p>

@@ -5,13 +5,12 @@ import type {
 } from "@/features/chantier/imported-task.types";
 import type { TacheDevisInput } from "@/features/chantier/types";
 
-type ImportedChantierTask = Extract<
-  DocumentImportDraft,
-  { context: "CREATION_CHANTIER" }
->["taches"][number];
+type ImportedTaskDraft =
+  | Extract<DocumentImportDraft, { context: "CREATION_CHANTIER" }>["taches"][number]
+  | Extract<DocumentImportDraft, { context: "TACHES" }>["taches"][number];
 
 export function toImportedTask(
-  task: ImportedChantierTask,
+  task: ImportedTaskDraft,
   review?: ImportedTask["review"],
 ): ImportedTask {
   return {

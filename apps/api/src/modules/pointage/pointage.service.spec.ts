@@ -12,6 +12,7 @@ type PrismaPointageMock = {
   findUnique: jest.Mock;
   findFirst: jest.Mock;
   findMany: jest.Mock;
+  count: jest.Mock;
   create: jest.Mock;
   updateMany: jest.Mock;
   findUniqueOrThrow: jest.Mock;
@@ -26,6 +27,7 @@ describe('PointageService', () => {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
@@ -36,7 +38,12 @@ describe('PointageService', () => {
       createMany: jest.fn(),
       findMany: jest.fn(),
     };
-    const transaction = { pointage, tacheChantier, pointageTache };
+    const transaction = {
+      chantier: pointage.chantier,
+      pointage,
+      tacheChantier,
+      pointageTache,
+    };
     return {
       service: new PointageService({
         chantier: pointage.chantier,
@@ -189,9 +196,30 @@ describe('PointageService', () => {
 
     expect(pointage.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'pointage-1', companyId: 'company-a' },
+        where: {
+          id: 'pointage-1',
+          userId: 'user-1',
+          companyId: 'company-a',
+          status: 'EN_COURS',
+        },
       }),
     );
+  });
+
+  it('does not stop a pointage if it changed after the initial read', async () => {
+    const { service, pointage } = createService();
+    pointage.findUnique.mockResolvedValue({
+      id: 'pointage-1',
+      companyId: 'company-a',
+      userId: 'user-1',
+      status: 'EN_COURS',
+      startTime: new Date(Date.now() - 3_600_000),
+    });
+    pointage.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.stopPointage('pointage-1', 'user-1', 'company-a'),
+    ).rejects.toThrow(ConflictException);
   });
 
   it('only lets a worker save tasks while their pointage is active or completed', async () => {
@@ -334,6 +362,7 @@ describe('PointageService', () => {
       id: 'pointage-1',
       companyId: 'company-a',
       userId: 'user-1',
+      chantierId: 'chantier-1',
       status: 'REJETE',
       startTime: new Date('2026-09-01T08:00:00.000Z'),
       endTime: new Date('2026-09-01T16:00:00.000Z'),
@@ -374,6 +403,128 @@ describe('PointageService', () => {
     );
   });
 
+  it('rejects foreign chantier tasks when correcting a rejected pointage', async () => {
+    const { service, pointage, tacheChantier } = createService();
+    pointage.findUnique.mockResolvedValue({
+      id: 'pointage-1',
+      companyId: 'company-a',
+      userId: 'user-1',
+      chantierId: 'chantier-1',
+      status: 'REJETE',
+      startTime: new Date('2026-09-01T08:00:00.000Z'),
+      endTime: new Date('2026-09-01T16:00:00.000Z'),
+    });
+    tacheChantier.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.corrigerEtResoumettre('pointage-1', 'user-1', 'company-a', {
+        taches: ['task-from-another-company'],
+      }),
+    ).rejects.toThrow('ne correspond pas à ce chantier');
+    expect(pointage.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not correct a pointage after concurrent validation', async () => {
+    const { service, pointage } = createService();
+    pointage.findFirst.mockResolvedValue({
+      id: 'pointage-1',
+      companyId: 'company-a',
+      status: 'SOUMIS',
+      startTime: new Date('2026-09-01T08:00:00.000Z'),
+      endTime: new Date('2026-09-01T16:00:00.000Z'),
+    });
+    pointage.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.corrigerPointage('pointage-1', 'company-a', 'manager-1', {}),
+    ).rejects.toThrow(ConflictException);
+    expect(pointage.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'pointage-1',
+          companyId: 'company-a',
+          status: { not: 'VALIDE' },
+        },
+      }),
+    );
+  });
+
+  it('rejects foreign chantier tasks in a patron pointage correction', async () => {
+    const { service, pointage, tacheChantier } = createService();
+    pointage.findFirst.mockResolvedValue({
+      id: 'pointage-1',
+      companyId: 'company-a',
+      chantierId: 'chantier-1',
+      status: 'SOUMIS',
+      startTime: new Date('2026-09-01T08:00:00.000Z'),
+      endTime: new Date('2026-09-01T16:00:00.000Z'),
+    });
+    tacheChantier.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.corrigerPointage('pointage-1', 'company-a', 'manager-1', {
+        taches: ['task-from-another-company'],
+      }),
+    ).rejects.toThrow('ne correspond pas à ce chantier');
+    expect(pointage.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('uses UTC month boundaries for worker history', async () => {
+    const { service, pointage } = createService();
+    pointage.findMany.mockResolvedValue([]);
+    pointage.count.mockResolvedValue(0);
+
+    await service.findHistorique('user-1', 'company-a', {
+      mois: '2026-03',
+    });
+
+    const where = {
+      userId: 'user-1',
+      companyId: 'company-a',
+      startTime: {
+        gte: new Date('2026-03-01T00:00:00.000Z'),
+        lt: new Date('2026-04-01T00:00:00.000Z'),
+      },
+    };
+    expect(pointage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where }),
+    );
+    expect(pointage.count).toHaveBeenCalledWith({ where });
+  });
+
+  it('uses UTC month boundaries when calculating worker statistics', async () => {
+    const { service, pointage } = createService();
+    pointage.findMany.mockResolvedValue([
+      {
+        startTime: new Date('2026-03-15T10:00:00.000Z'),
+        totalMinutes: 60,
+        totalHours: 1,
+      },
+    ]);
+
+    await expect(
+      service.findMesStats('user-1', 'company-a', '2026-03'),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        totalHeures: 1,
+        mois: '2026-03',
+      }),
+    );
+    expect(pointage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'user-1',
+          companyId: 'company-a',
+          status: { in: ['TERMINE', 'VALIDE'] },
+          startTime: {
+            gte: new Date('2026-03-01T00:00:00.000Z'),
+            lt: new Date('2026-04-01T00:00:00.000Z'),
+          },
+        },
+      }),
+    );
+  });
+
   it('stores the exact duration for a single task allocation', async () => {
     const { service, pointage, tacheChantier, pointageTache } = createService();
     pointage.findFirst.mockResolvedValue({
@@ -405,6 +556,29 @@ describe('PointageService', () => {
       where: { pointageId: 'pointage-1', companyId: 'company-a' },
     });
   });
+
+  it.each(['SOUMIS', 'VALIDE'])(
+    'does not change task allocations for a pointage in status %s',
+    async (status) => {
+      const { service, pointage, pointageTache } = createService();
+      pointage.findFirst.mockResolvedValue({
+        id: 'pointage-1',
+        userId: 'user-1',
+        companyId: 'company-a',
+        chantierId: 'chantier-1',
+        status,
+        totalMinutes: 70,
+        totalHours: 70 / 60,
+      });
+
+      await expect(
+        service.saveRepartition('pointage-1', 'user-1', 'company-a', {
+          repartitions: [{ tacheId: 'tache-1', minutes: 70 }],
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(pointageTache.deleteMany).not.toHaveBeenCalled();
+    },
+  );
 
   it('requires multiple task allocations to match the exact duration', async () => {
     const { service, pointage, tacheChantier, pointageTache } = createService();

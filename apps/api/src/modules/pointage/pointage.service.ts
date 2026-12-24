@@ -19,6 +19,16 @@ import { RejeterPointageDto } from './dto/rejeter-pointage.dto';
 import { TACHE_TYPES } from './tache-types.constants';
 import { durationMinutes } from '../../common/precision';
 
+const LEGACY_TASK_TYPES = new Set<string>(TACHE_TYPES);
+
+function utcMonthRange(mois: string) {
+  const [year, month] = mois.split('-').map(Number);
+  return {
+    gte: new Date(Date.UTC(year, month - 1, 1)),
+    lt: new Date(Date.UTC(year, month, 1)),
+  };
+}
+
 @Injectable()
 export class PointageService {
   constructor(private readonly prisma: PrismaService) {}
@@ -28,50 +38,65 @@ export class PointageService {
     companyId: string,
     dto: StartPointageDto,
   ) {
-    // BR-020 : le chantier doit être actif et affecté à l ouvrier courant.
-    const chantier = await this.prisma.chantier.findFirst({
-      where: {
-        id: dto.chantierId,
-        companyId,
-        status: 'EN_COURS',
-        ouvriers: { some: { id: userId } },
-      },
-    });
+    const startTime = new Date();
+    const { startOfDay, startOfNextDay } = this.utcDayRange(startTime);
 
-    if (!chantier) {
-      throw new NotFoundException(
-        'Chantier introuvable ou non autorisé. Sélectionnez un chantier actif qui vous est affecté.',
+    try {
+      return await this.prisma.$transaction(
+        async (transaction) => {
+          // BR-020 : le chantier doit être actif et affecté à l ouvrier courant.
+          const chantier = await transaction.chantier.findFirst({
+            where: {
+              id: dto.chantierId,
+              companyId,
+              status: 'EN_COURS',
+              ouvriers: { some: { id: userId } },
+            },
+          });
+
+          if (!chantier) {
+            throw new NotFoundException(
+              'Chantier introuvable ou non autorisé. Sélectionnez un chantier actif qui vous est affecté.',
+            );
+          }
+
+          const existing = await transaction.pointage.findFirst({
+            where: {
+              userId,
+              companyId,
+              status: 'EN_COURS',
+              startTime: { gte: startOfDay, lt: startOfNextDay },
+            },
+            select: { id: true },
+          });
+
+          if (existing) {
+            throw new ConflictException(
+              'Un pointage est déjà en cours pour ce jour',
+            );
+          }
+
+          return transaction.pointage.create({
+            data: {
+              userId,
+              chantierId: dto.chantierId,
+              companyId,
+              startTime,
+              status: 'EN_COURS',
+            },
+            include: { chantier: { select: { id: true, name: true } } },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+    } catch (error) {
+      if (this.isSerializationConflict(error)) {
+        throw new ConflictException(
+          'Un pointage est déjà en cours ou a été modifié simultanément',
+        );
+      }
+      throw error;
     }
-
-    // BR-006 : un seul pointage ouvert par jour
-    const startOfDay = new Date();
-    startOfDay.setUTCHours(0, 0, 0, 0);
-
-    const existing = await this.prisma.pointage.findFirst({
-      where: {
-        userId,
-        companyId,
-        status: 'EN_COURS',
-        startTime: { gte: startOfDay },
-      },
-    });
-
-    if (existing) {
-      throw new ConflictException('Un pointage est déjà en cours pour ce jour');
-    }
-
-    // BR-007 : horodatage UTC côté serveur
-    return this.prisma.pointage.create({
-      data: {
-        userId,
-        chantierId: dto.chantierId,
-        companyId,
-        startTime: new Date(),
-        status: 'EN_COURS',
-      },
-      include: { chantier: { select: { id: true, name: true } } },
-    });
   }
 
   async stopPointage(id: string, userId: string, companyId: string) {
@@ -103,7 +128,7 @@ export class PointageService {
     const totalHours = totalMinutes / 60;
 
     const updated = await this.prisma.pointage.updateMany({
-      where: { id, companyId },
+      where: { id, userId, companyId, status: 'EN_COURS' },
       data: {
         endTime,
         totalMinutes,
@@ -112,8 +137,9 @@ export class PointageService {
       },
     });
 
-    if (updated.count === 0)
-      throw new NotFoundException('Pointage introuvable');
+    if (updated.count === 0) {
+      throw new ConflictException('Ce pointage a déjà été modifié');
+    }
 
     return this.prisma.pointage.findUniqueOrThrow({
       where: { id, companyId },
@@ -132,15 +158,14 @@ export class PointageService {
   }
 
   findTodayActive(userId: string, companyId: string) {
-    const startOfDay = new Date();
-    startOfDay.setUTCHours(0, 0, 0, 0);
+    const { startOfDay, startOfNextDay } = this.utcDayRange();
 
     return this.prisma.pointage.findFirst({
       where: {
         userId,
         companyId,
         status: 'EN_COURS',
-        startTime: { gte: startOfDay },
+        startTime: { gte: startOfDay, lt: startOfNextDay },
       },
       include: { chantier: { select: { id: true, name: true } } },
     });
@@ -240,6 +265,11 @@ export class PointageService {
               'La répartition est disponible lorsque le pointage est terminé',
             );
           }
+          if (!['TERMINE', 'REJETE'].includes(pointage.status)) {
+            throw new ConflictException(
+              'La répartition ne peut plus être modifiée pour ce pointage',
+            );
+          }
 
           const taskIds = dto.repartitions.map((item) => item.tacheId);
           if (new Set(taskIds).size !== taskIds.length) {
@@ -293,10 +323,7 @@ export class PointageService {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034'
-      ) {
+      if (this.isSerializationConflict(error)) {
         throw new ConflictException(
           'Le pointage a été modifié simultanément, veuillez réessayer',
         );
@@ -398,6 +425,13 @@ export class PointageService {
     if (pointage.status !== 'REJETE') {
       throw new ConflictException('Seul un pointage rejeté peut être corrigé');
     }
+    if (dto.taches !== undefined) {
+      await this.assertTachesForChantier(
+        dto.taches,
+        pointage.chantierId,
+        companyId,
+      );
+    }
 
     const newStart = dto.startTime
       ? new Date(dto.startTime)
@@ -449,14 +483,7 @@ export class PointageService {
     const skip = (page - 1) * limit;
 
     // Filtre optionnel par mois (CA4)
-    let dateFilter: { gte?: Date; lt?: Date } | undefined;
-    if (query.mois) {
-      const [year, month] = query.mois.split('-').map(Number);
-      dateFilter = {
-        gte: new Date(year, month - 1, 1),
-        lt: new Date(year, month, 1),
-      };
-    }
+    const dateFilter = query.mois ? utcMonthRange(query.mois) : undefined;
 
     const where = {
       userId,
@@ -485,22 +512,11 @@ export class PointageService {
   }
 
   async findMesStats(userId: string, companyId: string, mois?: string) {
-    let dateFilter: { gte: Date; lt: Date } | undefined;
-
-    if (mois) {
-      const [year, month] = mois.split('-').map(Number);
-      dateFilter = {
-        gte: new Date(year, month - 1, 1),
-        lt: new Date(year, month, 1),
-      };
-    } else {
-      // Mois courant par défaut
-      const now = new Date();
-      dateFilter = {
-        gte: new Date(now.getFullYear(), now.getMonth(), 1),
-        lt: new Date(now.getFullYear(), now.getMonth() + 1, 1),
-      };
-    }
+    const now = new Date();
+    const dateFilter = utcMonthRange(
+      mois ??
+        `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`,
+    );
 
     // BR-018 : isolation userId + companyId ; BR-020 : calcul côté API
     const pointages = await this.prisma.pointage.findMany({
@@ -537,7 +553,7 @@ export class PointageService {
       dernierPointage,
       mois:
         mois ??
-        `${dateFilter.gte.getFullYear()}-${String(dateFilter.gte.getMonth() + 1).padStart(2, '0')}`,
+        `${dateFilter.gte.getUTCFullYear()}-${String(dateFilter.gte.getUTCMonth() + 1).padStart(2, '0')}`,
     };
   }
 
@@ -605,6 +621,13 @@ export class PointageService {
         'Un pointage validé ne peut pas être modifié',
       );
     }
+    if (dto.taches !== undefined) {
+      await this.assertTachesForChantier(
+        dto.taches,
+        pointage.chantierId,
+        companyId,
+      );
+    }
 
     const newStart = dto.startTime
       ? new Date(dto.startTime)
@@ -626,7 +649,7 @@ export class PointageService {
     const totalHours = totalMinutes === null ? null : totalMinutes / 60;
 
     const updated = await this.prisma.pointage.updateMany({
-      where: { id, companyId },
+      where: { id, companyId, status: { not: 'VALIDE' } },
       data: {
         startTime: newStart,
         endTime: newEnd,
@@ -639,8 +662,9 @@ export class PointageService {
       },
     });
 
-    if (updated.count === 0)
-      throw new NotFoundException('Pointage introuvable');
+    if (updated.count === 0) {
+      throw new ConflictException('Le pointage a été validé simultanément');
+    }
 
     return this.prisma.pointage.findUniqueOrThrow({
       where: { id, companyId },
@@ -686,5 +710,39 @@ export class PointageService {
       data: { status: 'VALIDE' },
     });
     return { validated: result.count };
+  }
+
+  private utcDayRange(referenceDate = new Date()) {
+    const startOfDay = new Date(referenceDate);
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const startOfNextDay = new Date(startOfDay);
+    startOfNextDay.setUTCDate(startOfNextDay.getUTCDate() + 1);
+    return { startOfDay, startOfNextDay };
+  }
+
+  private isSerializationConflict(error: unknown) {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2034'
+    );
+  }
+
+  private async assertTachesForChantier(
+    taches: string[],
+    chantierId: string,
+    companyId: string,
+  ) {
+    const taskIds = taches.filter((tache) => !LEGACY_TASK_TYPES.has(tache));
+    if (taskIds.length === 0) return;
+
+    const chantierTasks = await this.prisma.tacheChantier.findMany({
+      where: { id: { in: taskIds }, chantierId, companyId },
+      select: { id: true },
+    });
+    if (chantierTasks.length !== taskIds.length) {
+      throw new BadRequestException(
+        'Une tâche sélectionnée ne correspond pas à ce chantier',
+      );
+    }
   }
 }

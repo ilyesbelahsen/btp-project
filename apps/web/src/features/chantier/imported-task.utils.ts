@@ -3,6 +3,7 @@ import type {
   EditableImportedTaskField,
   ImportedTask,
 } from "@/features/chantier/imported-task.types";
+import type { TacheDevisInput } from "@/features/chantier/types";
 
 type ImportedChantierTask = Extract<
   DocumentImportDraft,
@@ -70,4 +71,42 @@ export function updateImportedTask(
         }
       : task,
   );
+}
+
+export function prepareImportedTasks(
+  importedTasks: ImportedTask[],
+): { tasks: TacheDevisInput[] } | { error: string } {
+  const tasks = importedTasks.map<TacheDevisInput>((task) => ({
+    libelle: task.libelle.trim(),
+    prixVenduHT: task.prixVenduHT ? Number(task.prixVenduHT) : null,
+    budgetMainOeuvre: task.budgetMainOeuvre
+      ? Number(task.budgetMainOeuvre)
+      : null,
+    budgetMateriaux: task.budgetMateriaux
+      ? Number(task.budgetMateriaux)
+      : null,
+  }));
+  if (tasks.some((task) => !task.libelle)) {
+    return { error: "Chaque tâche doit avoir un libellé." };
+  }
+  if (
+    importedTasks.some((task) =>
+      [
+        [task.prixVenduHT, true],
+        [task.budgetMainOeuvre, false],
+        [task.budgetMateriaux, false],
+      ].some(([amount, mustBePositive]) => {
+        if (typeof amount !== "string" || amount === "") return false;
+        const parsed = Number(amount);
+        return (
+          !Number.isFinite(parsed) ||
+          parsed < 0 ||
+          (mustBePositive === true && parsed === 0)
+        );
+      }),
+    )
+  ) {
+    return { error: "Vérifiez les montants des tâches." };
+  }
+  return { tasks };
 }

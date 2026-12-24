@@ -1,15 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { facturationService } from "@/features/facturation/services/facturation.service";
 import { reportingKeys } from "@/features/rapport/reporting.hooks";
+import { situationKeys } from "@/features/facturation/situation-query-keys";
 
-export const situationKeys = {
-  all: ["facturation", "situations"] as const,
-  chantier: (chantierId: string) => [...situationKeys.all, chantierId] as const,
-  retourGarantie: (chantierId: string) =>
-    ["facturation", "retour-garantie", chantierId] as const,
-  facture: (factureId: string) =>
-    ["facturation", "facture", factureId] as const,
-};
+export { situationKeys } from "@/features/facturation/situation-query-keys";
+export {
+  useFacture,
+  useRetourGarantie,
+  useSituations,
+} from "@/features/facturation/hooks/useSituationQueries";
 
 function invalidate(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -20,14 +19,6 @@ function invalidate(
   });
   return queryClient.invalidateQueries({
     queryKey: situationKeys.retourGarantie(chantierId),
-  });
-}
-
-export function useRetourGarantie(chantierId: string) {
-  return useQuery({
-    queryKey: situationKeys.retourGarantie(chantierId),
-    queryFn: () => facturationService.getRetourGarantie(chantierId),
-    enabled: !!chantierId,
   });
 }
 
@@ -42,24 +33,6 @@ export function useCreateFactureRetourGarantie(chantierId: string) {
     },
   });
 }
-export function useSituations(chantierId: string) {
-  return useQuery({
-    queryKey: situationKeys.chantier(chantierId),
-    queryFn: () => facturationService.findByChantier(chantierId),
-    enabled: !!chantierId,
-  });
-}
-
-export function useFacture(factureId: string) {
-  return useQuery({
-    queryKey: situationKeys.facture(factureId),
-    queryFn: () => facturationService.findOneFacture(factureId),
-    enabled: !!factureId,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-}
-
 export function useCreateSituation(chantierId: string) {
   const queryClient = useQueryClient();
   return useMutation({

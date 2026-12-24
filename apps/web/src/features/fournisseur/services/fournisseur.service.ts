@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { api } from "@/services/api";
 import {
-  FournisseurDocumentUploadSchema,
   FournisseurSchema,
 } from "@/features/fournisseur/schemas";
+import { FournisseurDocumentUploadSchema } from "@/features/fournisseur/document-schemas";
 import type {
   CreateFournisseurDocumentDto,
   CreateFournisseurDto,

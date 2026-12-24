@@ -10,7 +10,7 @@ import {
 import {
   UpdateFournisseurDocumentSchema,
   type UpdateFournisseurDocumentFormData,
-} from "@/features/fournisseur/schemas";
+} from "@/features/fournisseur/document-schemas";
 import type { FournisseurDocument } from "@/features/fournisseur/types";
 
 export function useFournisseurDocumentRow(

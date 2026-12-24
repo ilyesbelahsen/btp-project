@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { Search, Users, Plus } from "lucide-react";
-import { EntityDialog } from "@/components/shared/EntityDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
 import { Input } from "@/components/ui/input";
@@ -12,36 +10,7 @@ import { OuvrierRow } from "@/features/ouvriers/components/OuvrierRow";
 import { OuvrierRowSkeleton } from "@/features/ouvriers/components/OuvrierRowSkeleton";
 import { useCompanyPlan } from "@/features/company/hooks/useCompanyProfile";
 import { PlanCapacityNotice } from "@/features/company/components/PlanCapacityNotice";
-
-const CreateOuvrierPage = dynamic(
-  () =>
-    import("@/features/ouvriers/components/CreateOuvrierPage").then(
-      (module) => module.CreateOuvrierPage,
-    ),
-  {
-    loading: () => (
-      <p role="status" className="text-sm text-stone-500">
-        Chargement du formulaire…
-      </p>
-    ),
-  },
-);
-
-const OuvrierDetailPage = dynamic(
-  () =>
-    import("@/features/ouvriers/components/OuvrierDetailPage").then(
-      (module) => module.OuvrierDetailPage,
-    ),
-  {
-    loading: () => (
-      <p role="status" className="text-sm text-[#74766E]">
-        Chargement de la fiche…
-      </p>
-    ),
-  },
-);
-
-// ── Main page ──────────────────────────────────────────────────────────────
+import { OuvrierListDialogs } from "@/features/ouvriers/components/OuvrierListDialogs";
 
 export function OuvriersListPage() {
   const { data: ouvriers, isLoading, isError } = useOuvriers();
@@ -165,32 +134,12 @@ export function OuvriersListPage() {
           ))}
         </div>
       </div>
-      {isCreateOpen && (
-        <EntityDialog
-          title="Nouvel ouvrier"
-          description="Informations administratives et contrat"
-          size="lg"
-          tone="paper"
-          onClose={() => setIsCreateOpen(false)}
-        >
-          <CreateOuvrierPage inDialog onClose={() => setIsCreateOpen(false)} />
-        </EntityDialog>
-      )}
-      {selectedWorker && (
-        <EntityDialog
-          title="Fiche ouvrier"
-          description={`${selectedWorker.lastName.toLocaleUpperCase("fr")} ${selectedWorker.firstName}`}
-          size="xl"
-          tone="paper"
-          onClose={() => setSelectedWorkerId(null)}
-        >
-          <OuvrierDetailPage
-            ouvrierID={selectedWorker.id}
-            inDialog
-            onDeleted={() => setSelectedWorkerId(null)}
-          />
-        </EntityDialog>
-      )}
+      <OuvrierListDialogs
+        isCreateOpen={isCreateOpen}
+        selectedWorker={selectedWorker}
+        onCloseCreate={() => setIsCreateOpen(false)}
+        onCloseDetail={() => setSelectedWorkerId(null)}
+      />
     </div>
   );
 }

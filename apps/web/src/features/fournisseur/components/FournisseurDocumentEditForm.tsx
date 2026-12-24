@@ -9,7 +9,7 @@ import { Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { UpdateFournisseurDocumentFormData } from "@/features/fournisseur/schemas";
+import type { UpdateFournisseurDocumentFormData } from "@/features/fournisseur/document-schemas";
 import { formControlClassName } from "@/lib/form-styles";
 
 export function FournisseurDocumentEditForm({

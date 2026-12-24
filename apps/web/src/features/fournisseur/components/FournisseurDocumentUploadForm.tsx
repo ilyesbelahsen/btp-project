@@ -11,7 +11,7 @@ import { useUploadFournisseurDocument } from "@/features/fournisseur/hooks/useFo
 import {
   CreateFournisseurDocumentSchema,
   type CreateFournisseurDocumentFormData,
-} from "@/features/fournisseur/schemas";
+} from "@/features/fournisseur/document-schemas";
 import { formControlClassName } from "@/lib/form-styles";
 
 export function FournisseurDocumentUploadForm({

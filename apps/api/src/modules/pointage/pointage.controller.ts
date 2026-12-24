@@ -28,6 +28,7 @@ import { SaveRepartitionDto } from './dto/save-repartition.dto';
 import { SoumettrePointageDto } from './dto/soumettre-pointage.dto';
 import { HistoriqueQueryDto } from './dto/historique-query.dto';
 import { FindPointagesQueryDto } from './dto/find-pointages-query.dto';
+import { PointageStatsQueryDto } from './dto/pointage-stats-query.dto';
 import { CorrigerPointageDto } from './dto/corriger-pointage.dto';
 import { ValiderBatchDto } from './dto/valider-batch.dto';
 import { RejeterPointageDto } from './dto/rejeter-pointage.dto';
@@ -195,9 +196,13 @@ export class PointageController {
   @ApiResponse({ status: 200, description: 'Statistiques du mois demandé' })
   findMesStats(
     @CurrentUser() user: CurrentUserPayload,
-    @Query('mois') mois?: string,
+    @Query() query: PointageStatsQueryDto,
   ) {
-    return this.pointageService.findMesStats(user.id, user.companyId, mois);
+    return this.pointageService.findMesStats(
+      user.id,
+      user.companyId,
+      query.mois,
+    );
   }
 
   @Patch(':id/corriger')

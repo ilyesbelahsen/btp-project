@@ -70,7 +70,11 @@ describe('FacturationService', () => {
     const facture = {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
-      update: jest.fn<Promise<unknown>, [Prisma.FactureUpdateArgs]>(),
+      findFirstOrThrow: jest.fn(),
+      updateMany: jest.fn<
+        Promise<{ count: number }>,
+        [Prisma.FactureUpdateManyArgs]
+      >(),
     };
     const transactionFacture = {
       create: jest.fn(
@@ -555,9 +559,11 @@ describe('FacturationService', () => {
       companyId: 'company-1',
       statut: 'ETABLIE',
       dateEcheance: null,
+      montantEncaisse: 0,
       situation: { chantierId: 'chantier-1' },
     });
-    facture.update.mockResolvedValue({
+    facture.updateMany.mockResolvedValue({ count: 1 });
+    facture.findFirstOrThrow.mockResolvedValue({
       id: 'facture-1',
       statut: 'ENVOYEE',
       dateEnvoi: new Date(),
@@ -573,15 +579,20 @@ describe('FacturationService', () => {
         where: { id: 'facture-1', companyId: 'company-1' },
       }),
     );
-    expect(facture.update).toHaveBeenCalledTimes(1);
-    expect(facture.update.mock.calls[0]?.[0]).toMatchObject({
-      where: { id: 'facture-1' },
+    expect(facture.updateMany).toHaveBeenCalledTimes(1);
+    expect(facture.updateMany.mock.calls[0]?.[0]).toMatchObject({
+      where: {
+        id: 'facture-1',
+        companyId: 'company-1',
+        statut: 'ETABLIE',
+        montantEncaisse: 0,
+      },
       data: { statut: 'ENVOYEE' },
     });
-    expect(facture.update.mock.calls[0]?.[0].data.dateEnvoi).toEqual(
+    expect(facture.updateMany.mock.calls[0]?.[0].data.dateEnvoi).toEqual(
       new Date(dateEnvoi),
     );
-    expect(facture.update.mock.calls[0]?.[0].data.dateEcheance).toEqual(
+    expect(facture.updateMany.mock.calls[0]?.[0].data.dateEcheance).toEqual(
       new Date('2026-02-28T12:00:00.000Z'),
     );
   });
@@ -594,15 +605,20 @@ describe('FacturationService', () => {
       companyId: 'company-1',
       statut: 'ETABLIE',
       dateEcheance,
+      montantEncaisse: 0,
       situation: { chantierId: 'chantier-1' },
     });
+    facture.updateMany.mockResolvedValue({ count: 1 });
+    facture.findFirstOrThrow.mockResolvedValue({ id: 'facture-1' });
 
     await service.updateFactureStatus('facture-1', 'company-1', {
       statut: 'ENVOYEE',
       dateEnvoi: '2026-12-10T12:00:00.000Z',
     });
 
-    expect(facture.update.mock.calls[0]?.[0].data.dateEcheance).toBeUndefined();
+    expect(
+      facture.updateMany.mock.calls[0]?.[0].data.dateEcheance,
+    ).toBeUndefined();
   });
 
   it('requires an explicit client-send date', async () => {
@@ -614,6 +630,39 @@ describe('FacturationService', () => {
       }),
     ).rejects.toThrow('La date d envoi est obligatoire');
     expect(facture.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects a status change when the invoice changed after it was read', async () => {
+    const { service, facture } = createService();
+    facture.findFirst.mockResolvedValue({
+      id: 'facture-1',
+      companyId: 'company-1',
+      statut: 'ENVOYEE',
+      montantEncaisse: 0,
+      montantNetAPayer: 100,
+      chantierId: null,
+      situation: { chantierId: 'chantier-1' },
+    });
+    facture.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.updateFactureStatus('facture-1', 'company-1', {
+        statut: 'ANNULEE',
+        motif: 'Erreur de saisie',
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(facture.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'facture-1',
+          companyId: 'company-1',
+          statut: 'ENVOYEE',
+          montantEncaisse: 0,
+        },
+      }),
+    );
+    expect(facture.findFirstOrThrow).not.toHaveBeenCalled();
   });
 
   it('records an encaissement only when its invoice balance has not changed', async () => {

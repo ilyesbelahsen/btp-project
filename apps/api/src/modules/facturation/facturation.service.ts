@@ -607,8 +607,13 @@ export class FacturationService {
       dto.statut === 'ENVOYEE' && dto.dateEnvoi
         ? new Date(dto.dateEnvoi)
         : undefined;
-    return this.prisma.facture.update({
-      where: { id, companyId },
+    const updated = await this.prisma.facture.updateMany({
+      where: {
+        id,
+        companyId,
+        statut: facture.statut,
+        montantEncaisse: facture.montantEncaisse,
+      },
       data: {
         statut: dto.statut,
         motif: dto.motif?.trim() || null,
@@ -618,6 +623,15 @@ export class FacturationService {
             ? this.addOneCalendarMonth(dateEnvoi)
             : undefined,
       },
+    });
+    if (updated.count !== 1) {
+      throw new ConflictException(
+        'La facture a changé ; actualisez-la avant de modifier son statut',
+      );
+    }
+
+    return this.prisma.facture.findFirstOrThrow({
+      where: { id, companyId },
       include: { encaissements: true },
     });
   }

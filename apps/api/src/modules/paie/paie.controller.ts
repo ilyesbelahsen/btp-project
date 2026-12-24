@@ -22,6 +22,7 @@ import { CreatePaieCorrectionDto } from './dto/create-paie-correction.dto';
 import { CreateIndemniteDto } from './dto/create-indemnite.dto';
 import { UpdateIndemniteDto } from './dto/update-indemnite.dto';
 import { CreateIndemniteAffectationDto } from './dto/create-indemnite-affectation.dto';
+import { FindIndemniteAffectationsQueryDto } from './dto/find-indemnite-affectations-query.dto';
 import { UpdateIndemniteAffectationDto } from './dto/update-indemnite-affectation.dto';
 
 @ApiTags('paie')
@@ -117,9 +118,12 @@ export class PaieController {
   @ApiOperation({ summary: 'Liste les indemnités affectées aux ouvriers' })
   findIndemniteAffectations(
     @CurrentUser() user: CurrentUserPayload,
-    @Query('userId') userId?: string,
+    @Query() query: FindIndemniteAffectationsQueryDto,
   ) {
-    return this.paieService.findIndemniteAffectations(user.companyId, userId);
+    return this.paieService.findIndemniteAffectations(
+      user.companyId,
+      query.userId,
+    );
   }
 
   @Post('indemnites/affectations')

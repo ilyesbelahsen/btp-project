@@ -17,6 +17,7 @@ import { CreateEncaissementDto } from './dto/create-encaissement.dto';
 import { CreateFactureDto } from './dto/create-facture.dto';
 import { CreateFactureRetourGarantieDto } from './dto/create-facture-retour-garantie.dto';
 import { CreateSituationDto } from './dto/create-situation.dto';
+import { RequestSituationCorrectionDto } from './dto/request-situation-correction.dto';
 import { UpdateFactureStatutDto } from './dto/update-facture-statut.dto';
 import { UpdateSituationDto } from './dto/update-situation.dto';
 import { FacturationService } from './facturation.service';
@@ -149,10 +150,14 @@ export class FacturationController {
   @ApiOperation({ summary: 'Renvoye une situation en correction' })
   requestCorrection(
     @Param('id') id: string,
-    @Body('motif') motif: string,
+    @Body() dto: RequestSituationCorrectionDto,
     @CurrentUser() user: CurrentUserPayload,
   ) {
-    return this.facturationService.requestCorrection(id, user.companyId, motif);
+    return this.facturationService.requestCorrection(
+      id,
+      user.companyId,
+      dto.motif,
+    );
   }
 
   @Post('situations/:id/facture')

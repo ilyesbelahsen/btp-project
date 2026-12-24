@@ -1060,9 +1060,10 @@ h3,
   gap: 3px;
 }
 
-.plan-sellable-toggle strong {
+.plan-sellable-toggle label {
   color: #39463e;
   font-size: 10px;
+  font-weight: 700;
 }
 
 .plan-sellable-toggle small {

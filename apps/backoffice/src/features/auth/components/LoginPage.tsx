@@ -104,7 +104,11 @@ export function LoginPage() {
                 <small className="field-error">{form.formState.errors.password.message}</small>
               ) : null}
             </label>
-            <button className="button button-primary login-submit" disabled={login.isPending}>
+            <button
+              className="button button-primary login-submit"
+              type="submit"
+              disabled={login.isPending}
+            >
               {login.isPending ? (
                 <><span className="button-spinner" /> Connexion…</>
               ) : (

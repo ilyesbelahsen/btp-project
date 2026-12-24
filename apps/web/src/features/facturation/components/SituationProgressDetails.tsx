@@ -98,10 +98,14 @@ export function SituationProgressDetails({
                     </p>
                   ))}
               </div>
-              <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#41443D] sm:block">
+              <label
+                htmlFor={`progress-${task.id}`}
+                className="flex items-center justify-between gap-2 text-xs font-medium text-[#41443D] sm:block"
+              >
                 Cumul atteint
                 <span className="flex items-center gap-2 sm:mt-1.5">
                   <Input
+                    id={`progress-${task.id}`}
                     type="number"
                     min={previousLine?.avancementCumule ?? 0}
                     max={avancementMax}

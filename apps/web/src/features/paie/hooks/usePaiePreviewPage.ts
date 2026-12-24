@@ -25,7 +25,7 @@ export function usePaiePreviewPage() {
     ...new Set(
       list.flatMap((row) => row.details.map((detail) => detail.chantier)),
     ),
-  ].sort();
+  ].sort((left, right) => left.localeCompare(right, "fr"));
   const filteredList = list
     .filter((row) => userFilter === "all" || row.userId === userFilter)
     .map((row) => {

@@ -7,8 +7,8 @@ export const CreateOuvrierSchema = z.object({
   tauxHoraire: z
     .string()
     .min(1, "Le taux horaire est requis")
-    .transform((v) => parseFloat(v))
-    .refine((v) => !isNaN(v) && v > 0, {
+    .transform((v) => Number.parseFloat(v))
+    .refine((v) => !Number.isNaN(v) && v > 0, {
       message: "Le taux horaire doit être un nombre positif",
     }),
   phone: z.string().optional(),

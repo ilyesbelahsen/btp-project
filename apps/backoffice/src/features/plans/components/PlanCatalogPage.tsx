@@ -332,10 +332,12 @@ export function PlanCatalogPage() {
             </label>
           </div>
 
-          <label className="plan-sellable-toggle">
+          <div className="plan-sellable-toggle">
             <input
+              id="plan-sellable-checkbox"
               type="checkbox"
               checked={draft.isSellable}
+              aria-describedby="plan-sellable-description"
               onChange={(event) =>
                 setDraft((current) =>
                   current ? { ...current, isSellable: event.target.checked } : current,
@@ -343,10 +345,12 @@ export function PlanCatalogPage() {
               }
             />
             <span>
-              <strong>Forfait commercialisé</strong>
-              <small>Un forfait désactivé ne sera plus proposé pour les nouvelles entreprises.</small>
+              <label htmlFor="plan-sellable-checkbox">Forfait commercialisé</label>
+              <small id="plan-sellable-description">
+                Un forfait désactivé ne sera plus proposé pour les nouvelles entreprises.
+              </small>
             </span>
-          </label>
+          </div>
 
           {formError || updatePlan.isError ? (
             <p className="field-error plan-form-error" role="alert">

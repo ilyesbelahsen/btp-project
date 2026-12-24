@@ -9,8 +9,8 @@ export const CreateDepenseSchema = z.object({
   montant: z
     .string()
     .min(1, "Le montant est requis")
-    .transform((v) => parseFloat(v))
-    .refine((v) => !isNaN(v) && v > 0, {
+    .transform((v) => Number.parseFloat(v))
+    .refine((v) => !Number.isNaN(v) && v > 0, {
       message: "Le montant doit être un nombre positif",
     }),
   date: z

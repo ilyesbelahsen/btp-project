@@ -4,7 +4,7 @@ function optionalMontantPositif(message: string) {
   return z
     .string()
     .optional()
-    .transform((montant) => (montant ? parseFloat(montant) : null))
+    .transform((montant) => (montant ? Number.parseFloat(montant) : null))
     .refine(
       (montant) => montant === null || (!Number.isNaN(montant) && montant >= 0),
       {
@@ -18,7 +18,7 @@ export const TacheFormSchema = z.object({
   prixVenduHT: z
     .string()
     .optional()
-    .transform((prix) => (prix ? parseFloat(prix) : null))
+    .transform((prix) => (prix ? Number.parseFloat(prix) : null))
     .refine((prix) => prix === null || (!Number.isNaN(prix) && prix > 0), {
       message: "Le prix doit être un nombre positif",
     }),

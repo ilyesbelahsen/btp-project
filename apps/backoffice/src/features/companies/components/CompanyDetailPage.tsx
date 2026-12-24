@@ -15,7 +15,6 @@ import {
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
-import { ApiError } from '../../../services/api';
 import { companiesService, type ProvisionedInvite } from '../companies.service';
 import { formatDate, roleLabel, subscriptionLabel } from '../formatters';
 import {
@@ -71,7 +70,7 @@ function MemberInvitePanel({
     >
       {invite.error ? (
         <div className="alert alert-error" role="alert">
-          {invite.error instanceof ApiError ? invite.error.message : invite.error.message}
+          {invite.error.message}
         </div>
       ) : null}
       <div className="invite-form-grid">
@@ -310,9 +309,7 @@ function PlanAssignmentPanel({
           ) : null}
           {updatePlan.isError ? (
             <div className="alert alert-error" role="alert">
-              {updatePlan.error instanceof ApiError
-                ? updatePlan.error.message
-                : updatePlan.error.message}
+              {updatePlan.error.message}
             </div>
           ) : null}
           <button

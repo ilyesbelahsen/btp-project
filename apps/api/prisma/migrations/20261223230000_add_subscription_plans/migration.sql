@@ -29,7 +29,8 @@ ALTER TABLE "Company"
 ADD COLUMN "planId" TEXT;
 
 UPDATE "Company"
-SET "planId" = 'HISTORIQUE';
+SET "planId" = 'HISTORIQUE'
+WHERE "planId" IS NULL;
 
 ALTER TABLE "Company"
 ALTER COLUMN "planId" SET DEFAULT 'HISTORIQUE',

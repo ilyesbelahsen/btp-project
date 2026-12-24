@@ -470,26 +470,82 @@ export class ChantierService {
   }
 
   async remove(id: string, companyId: string): Promise<void> {
-    const chantier = await this.prisma.chantier.findFirst({
-      where: { id, companyId },
-    });
-    if (!chantier) throw new NotFoundException('Chantier introuvable');
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        const chantier = await transaction.chantier.findFirst({
+          where: { id, companyId },
+          select: { id: true },
+        });
+        if (!chantier) throw new NotFoundException('Chantier introuvable');
 
-    const pointageValide = await this.prisma.pointage.findFirst({
-      where: { chantierId: id, companyId, status: 'VALIDE' },
-    });
-    if (pointageValide) {
-      throw new ConflictException(
-        'Impossible de supprimer : des pointages validés sont associés à ce chantier',
-      );
+        const pointageBloquant = await transaction.pointage.findFirst({
+          where: {
+            chantierId: id,
+            companyId,
+            status: { in: ['EN_COURS', 'VALIDE'] },
+          },
+          select: { status: true },
+        });
+        if (pointageBloquant?.status === 'VALIDE') {
+          throw new ConflictException(
+            'Impossible de supprimer : des pointages validés sont associés à ce chantier',
+          );
+        }
+        if (pointageBloquant) {
+          throw new ConflictException(
+            'Impossible de supprimer : un pointage est en cours sur ce chantier',
+          );
+        }
+
+        const [noteFrais, situation, facture] = await Promise.all([
+          transaction.noteFrais.findFirst({
+            where: { chantierId: id, companyId },
+            select: { id: true },
+          }),
+          transaction.situation.findFirst({
+            where: { chantierId: id, companyId },
+            select: { id: true },
+          }),
+          transaction.facture.findFirst({
+            where: { chantierId: id, companyId },
+            select: { id: true },
+          }),
+        ]);
+        if (noteFrais || situation || facture) {
+          throw new ConflictException(
+            'Impossible de supprimer : des données financières sont associées à ce chantier',
+          );
+        }
+
+        await transaction.depense.deleteMany({
+          where: { chantierId: id, companyId },
+        });
+        await transaction.pointage.deleteMany({
+          where: {
+            chantierId: id,
+            companyId,
+            status: { in: ['TERMINE', 'SOUMIS', 'REJETE'] },
+          },
+        });
+
+        const deleted = await transaction.chantier.deleteMany({
+          where: { id, companyId },
+        });
+        if (deleted.count !== 1) {
+          throw new NotFoundException('Chantier introuvable');
+        }
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new ConflictException(
+          'Impossible de supprimer : des ressources sont associées à ce chantier',
+        );
+      }
+      throw error;
     }
-
-    // Cascade manuelle : dépenses et pointages non-validés (tâches cascadent par FK)
-    await this.prisma.$transaction([
-      this.prisma.depense.deleteMany({ where: { chantierId: id, companyId } }),
-      this.prisma.pointage.deleteMany({ where: { chantierId: id, companyId } }),
-      this.prisma.chantier.deleteMany({ where: { id, companyId } }),
-    ]);
   }
 
   private validateRetention(active: boolean, rate: number | undefined) {

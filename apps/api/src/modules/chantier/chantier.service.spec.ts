@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 import { ChantierService } from './chantier.service';
@@ -9,15 +9,35 @@ describe('ChantierService', () => {
       findFirst: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
+      deleteMany: jest.fn(),
     };
+    const pointage = { findFirst: jest.fn(), deleteMany: jest.fn() };
+    const depense = { deleteMany: jest.fn() };
+    const noteFrais = { findFirst: jest.fn() };
     const tacheChantier = { findMany: jest.fn() };
-    const situation = { findMany: jest.fn() };
-    const facture = { findUnique: jest.fn() };
-    const prisma = {
+    const situation = { findMany: jest.fn(), findFirst: jest.fn() };
+    const facture = { findUnique: jest.fn(), findFirst: jest.fn() };
+    const transaction = {
       chantier,
+      pointage,
+      depense,
+      noteFrais,
       tacheChantier,
       situation,
       facture,
+    };
+    const prisma = {
+      chantier,
+      pointage,
+      depense,
+      noteFrais,
+      tacheChantier,
+      situation,
+      facture,
+      $transaction: jest.fn(
+        async (callback: (tx: typeof transaction) => Promise<unknown>) =>
+          callback(transaction),
+      ),
     } as unknown as PrismaService;
     return {
       service: new ChantierService(
@@ -25,6 +45,9 @@ describe('ChantierService', () => {
         {} as unknown as SubscriptionPlanService,
       ),
       chantier,
+      pointage,
+      depense,
+      noteFrais,
       tacheChantier,
       situation,
       facture,
@@ -95,6 +118,63 @@ describe('ChantierService', () => {
     expect(chantier.updateMany).toHaveBeenCalledWith({
       where: { id: 'chantier-1', companyId: 'company-1', status: 'EN_COURS' },
       data: { status: 'TERMINE' },
+    });
+  });
+
+  it('refuses deletion while a pointage is active', async () => {
+    const { service, chantier, pointage, depense } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-1' });
+    pointage.findFirst.mockResolvedValue({ status: 'EN_COURS' });
+
+    await expect(service.remove('chantier-1', 'company-1')).rejects.toThrow(
+      ConflictException,
+    );
+    expect(depense.deleteMany).not.toHaveBeenCalled();
+    expect(chantier.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('preserves a chantier with financial history', async () => {
+    const { service, chantier, pointage, noteFrais } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-1' });
+    pointage.findFirst.mockResolvedValue(null);
+    noteFrais.findFirst.mockResolvedValue({ id: 'note-1' });
+
+    await expect(service.remove('chantier-1', 'company-1')).rejects.toThrow(
+      ConflictException,
+    );
+    expect(chantier.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('deletes only disposable tenant data when removing a chantier', async () => {
+    const {
+      service,
+      chantier,
+      pointage,
+      depense,
+      noteFrais,
+      situation,
+      facture,
+    } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-1' });
+    pointage.findFirst.mockResolvedValue(null);
+    noteFrais.findFirst.mockResolvedValue(null);
+    situation.findFirst.mockResolvedValue(null);
+    facture.findFirst.mockResolvedValue(null);
+    depense.deleteMany.mockResolvedValue({ count: 0 });
+    pointage.deleteMany.mockResolvedValue({ count: 0 });
+    chantier.deleteMany.mockResolvedValue({ count: 1 });
+
+    await service.remove('chantier-1', 'company-1');
+
+    expect(pointage.deleteMany).toHaveBeenCalledWith({
+      where: {
+        chantierId: 'chantier-1',
+        companyId: 'company-1',
+        status: { in: ['TERMINE', 'SOUMIS', 'REJETE'] },
+      },
+    });
+    expect(chantier.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'chantier-1', companyId: 'company-1' },
     });
   });
 });

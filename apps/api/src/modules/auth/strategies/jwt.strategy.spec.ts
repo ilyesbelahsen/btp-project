@@ -34,4 +34,27 @@ describe('JwtStrategy', () => {
 
     expect(() => strategy.validate(payload)).toThrow(UnauthorizedException);
   });
+
+  it('rejects malformed claims before exposing an authenticated identity', () => {
+    const malformedPayloads: unknown[] = [
+      null,
+      {},
+      {
+        sub: 'user-1',
+        email: 'worker@example.com',
+        role: 'OUVRIER',
+        companyId: ' ',
+      },
+      {
+        sub: ' ',
+        email: 'worker@example.com',
+        role: 'OUVRIER',
+        companyId: 'company-1',
+      },
+    ];
+
+    for (const payload of malformedPayloads) {
+      expect(() => strategy.validate(payload)).toThrow(UnauthorizedException);
+    }
+  });
 });

@@ -15,6 +15,22 @@ const cookieExtractor = (request: RequestWithCookies): string | null =>
 const isUserRole = (role: string): role is UserRole =>
   USER_ROLES.some((userRole) => userRole === role);
 
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0;
+
+const isJwtPayload = (payload: unknown): payload is JwtPayload => {
+  if (typeof payload !== 'object' || payload === null) return false;
+
+  const claims = payload as Record<string, unknown>;
+  return (
+    isNonEmptyString(claims.sub) &&
+    isNonEmptyString(claims.email) &&
+    typeof claims.role === 'string' &&
+    isUserRole(claims.role) &&
+    isNonEmptyString(claims.companyId)
+  );
+};
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(config: ConfigService) {
@@ -28,8 +44,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: JwtPayload) {
-    if (!isUserRole(payload.role)) {
+  validate(payload: unknown) {
+    if (!isJwtPayload(payload)) {
       throw new UnauthorizedException('Jeton invalide');
     }
 

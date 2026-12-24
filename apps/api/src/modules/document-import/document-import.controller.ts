@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -79,7 +80,7 @@ export class DocumentImportController {
     summary: 'Analyse et synchronise plusieurs documents pour un chantier',
   })
   createBatch(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @UploadedFiles() files: Express.Multer.File[] | undefined,
   ) {
     return this.service.createBatch(user, files);
@@ -121,7 +122,7 @@ export class DocumentImportController {
   })
   @ApiOperation({ summary: 'Analyse un document métier sans créer de données' })
   create(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CreateDocumentImportDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
@@ -136,19 +137,14 @@ export class DocumentImportController {
   @ApiOperation({
     summary: 'Consulte le quota mensuel d’analyses documentaires',
   })
-  getUsage(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  getUsage(@CurrentUser() user: CurrentUserPayload) {
     return this.service.getUsage(user);
   }
 
   @Get(':id')
   @Roles('ADMIN', 'PATRON', 'CONDUCTEUR')
   @ApiOperation({ summary: 'Consulte un brouillon d’import' })
-  findOne(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  findOne(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.service.findOne(id, user);
   }
 
@@ -159,7 +155,7 @@ export class DocumentImportController {
   })
   confirm(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: ConfirmDocumentImportDto,
   ) {
     return this.service.confirm(id, user, dto);
@@ -168,10 +164,7 @@ export class DocumentImportController {
   @Delete(':id')
   @Roles('ADMIN', 'PATRON', 'CONDUCTEUR')
   @ApiOperation({ summary: 'Abandonne un import et supprime son fichier' })
-  abandon(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  abandon(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.service.abandon(id, user);
   }
 }

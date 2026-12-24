@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -88,7 +89,7 @@ export class NoteFraisController {
     summary: 'Déclare une note de frais avec facture ou reçu justificatif',
   })
   create(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CreateNoteFraisDto,
     @UploadedFile() justificatif: Express.Multer.File | undefined,
   ) {
@@ -110,7 +111,7 @@ export class NoteFraisController {
   @Roles('PATRON', 'COMPTABLE', 'CONDUCTEUR', 'OUVRIER')
   @ApiOperation({ summary: 'Liste les notes de frais accessibles' })
   findAll(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Query() query: FindNotesFraisQueryDto,
   ) {
     return this.noteFraisService.findAll(
@@ -127,7 +128,7 @@ export class NoteFraisController {
   @ApiOperation({ summary: 'Accepte ou rejette une note de frais' })
   controler(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: ControleNoteFraisDto,
   ) {
     return this.noteFraisService.controler(id, user.companyId, user.id, dto);
@@ -139,7 +140,7 @@ export class NoteFraisController {
   @ApiOperation({ summary: 'Enregistre le remboursement d une note acceptée' })
   rembourser(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: RembourserNoteFraisDto,
   ) {
     return this.noteFraisService.rembourser(

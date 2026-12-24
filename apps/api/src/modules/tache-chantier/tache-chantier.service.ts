@@ -139,12 +139,9 @@ export class TacheChantierService {
     dto: UpdateTacheDto,
   ) {
     const tache = await this.prisma.tacheChantier.findUnique({
-      where: { id: tacheId },
+      where: { id: tacheId, chantierId, companyId },
     });
     if (!tache) throw new NotFoundException('Tâche introuvable');
-    if (tache.companyId !== companyId || tache.chantierId !== chantierId) {
-      throw new NotFoundException('Tâche introuvable');
-    }
     await this.assertNotFinalized(this.prisma, chantierId, companyId);
 
     const updated = await this.prisma.tacheChantier.updateMany({
@@ -163,18 +160,15 @@ export class TacheChantierService {
 
     if (updated.count === 0) throw new NotFoundException('Tâche introuvable');
     return this.prisma.tacheChantier.findUniqueOrThrow({
-      where: { id: tacheId },
+      where: { id: tacheId, chantierId, companyId },
     });
   }
 
   async remove(tacheId: string, chantierId: string, companyId: string) {
     const tache = await this.prisma.tacheChantier.findUnique({
-      where: { id: tacheId },
+      where: { id: tacheId, chantierId, companyId },
     });
     if (!tache) throw new NotFoundException('Tâche introuvable');
-    if (tache.companyId !== companyId || tache.chantierId !== chantierId) {
-      throw new NotFoundException('Tâche introuvable');
-    }
     await this.assertNotFinalized(this.prisma, chantierId, companyId);
 
     const deleted = await this.prisma.tacheChantier.deleteMany({

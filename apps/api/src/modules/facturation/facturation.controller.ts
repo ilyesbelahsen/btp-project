@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -32,7 +33,7 @@ export class FacturationController {
   @ApiOperation({ summary: 'Liste les situations d un chantier' })
   findByChantier(
     @Param('chantierId') chantierId: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.findByChantier(
       chantierId,
@@ -47,7 +48,7 @@ export class FacturationController {
   @ApiOperation({ summary: 'Consulte la retenue de garantie d un chantier' })
   getRetourGarantie(
     @Param('chantierId') chantierId: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.getRetourGarantie(
       chantierId,
@@ -65,7 +66,7 @@ export class FacturationController {
   createFactureRetourGarantie(
     @Param('chantierId') chantierId: string,
     @Body() dto: CreateFactureRetourGarantieDto,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.createFactureRetourGarantie(
       chantierId,
@@ -78,10 +79,7 @@ export class FacturationController {
   @Get('situations/:id')
   @Roles('ADMIN', 'PATRON', 'COMPTABLE', 'CONDUCTEUR')
   @ApiOperation({ summary: 'Détail d une situation' })
-  findOne(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  findOne(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.facturationService.findOne(
       id,
       user.companyId,
@@ -96,7 +94,7 @@ export class FacturationController {
   create(
     @Param('chantierId') chantierId: string,
     @Body() dto: CreateSituationDto,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.create(
       chantierId,
@@ -116,7 +114,7 @@ export class FacturationController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateSituationDto,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.update(
       id,
@@ -130,10 +128,7 @@ export class FacturationController {
   @Post('situations/:id/soumettre')
   @Roles('ADMIN', 'PATRON', 'CONDUCTEUR')
   @ApiOperation({ summary: 'Soumet une situation au contrôle' })
-  submit(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  submit(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.facturationService.submit(
       id,
       user.companyId,
@@ -145,10 +140,7 @@ export class FacturationController {
   @Post('situations/:id/valider')
   @Roles('ADMIN', 'PATRON')
   @ApiOperation({ summary: 'Valide une situation' })
-  validate(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
-  ) {
+  validate(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.facturationService.validate(id, user.companyId, user.id);
   }
 
@@ -158,7 +150,7 @@ export class FacturationController {
   requestCorrection(
     @Param('id') id: string,
     @Body('motif') motif: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.requestCorrection(id, user.companyId, motif);
   }
@@ -169,7 +161,7 @@ export class FacturationController {
   createFacture(
     @Param('id') id: string,
     @Body() dto: CreateFactureDto,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.createFacture(id, user.companyId, dto);
   }
@@ -180,7 +172,7 @@ export class FacturationController {
   updateFactureStatus(
     @Param('id') id: string,
     @Body() dto: UpdateFactureStatutDto,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.updateFactureStatus(id, user.companyId, dto);
   }
@@ -190,7 +182,7 @@ export class FacturationController {
   @ApiOperation({ summary: 'Consulte le détail d une facture' })
   findOneFacture(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.findOneFacture(id, user.companyId);
   }
@@ -201,7 +193,7 @@ export class FacturationController {
   addEncaissement(
     @Param('id') id: string,
     @Body() dto: CreateEncaissementDto,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.facturationService.addEncaissement(id, user.companyId, dto);
   }

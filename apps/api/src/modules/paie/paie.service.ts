@@ -459,7 +459,9 @@ export class PaieService {
       });
     });
 
-    return this.prisma.paieCorrection.findFirstOrThrow({ where: { id } });
+    return this.prisma.paieCorrection.findFirstOrThrow({
+      where: { id, companyId },
+    });
   }
 
   async getCorrectionHistory(id: string, companyId: string) {
@@ -526,7 +528,7 @@ export class PaieService {
     }
 
     return this.prisma.indemnite.update({
-      where: { id },
+      where: { id, companyId },
       data: {
         libelle: dto.libelle?.trim(),
         montant: dto.montant,
@@ -631,7 +633,7 @@ export class PaieService {
 
     try {
       return await this.prisma.indemniteAffectation.update({
-        where: { id },
+        where: { id, companyId },
         data: {
           dateFrom,
           dateTo,

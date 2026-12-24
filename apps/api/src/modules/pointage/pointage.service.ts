@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StartPointageDto } from './dto/start-pointage.dto';
 import { SaveTachesDto } from './dto/save-taches.dto';
@@ -74,9 +75,11 @@ export class PointageService {
   }
 
   async stopPointage(id: string, userId: string, companyId: string) {
-    const pointage = await this.prisma.pointage.findUnique({ where: { id } });
+    const pointage = await this.prisma.pointage.findUnique({
+      where: { id, companyId },
+    });
 
-    if (!pointage || pointage.companyId !== companyId) {
+    if (!pointage) {
       throw new NotFoundException('Pointage introuvable');
     }
 
@@ -113,7 +116,7 @@ export class PointageService {
       throw new NotFoundException('Pointage introuvable');
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       include: { chantier: { select: { id: true, name: true } } },
     });
   }
@@ -153,9 +156,11 @@ export class PointageService {
     companyId: string,
     dto: SaveTachesDto,
   ) {
-    const pointage = await this.prisma.pointage.findUnique({ where: { id } });
+    const pointage = await this.prisma.pointage.findUnique({
+      where: { id, companyId },
+    });
 
-    if (!pointage || pointage.companyId !== companyId) {
+    if (!pointage) {
       throw new NotFoundException('Pointage introuvable');
     }
 
@@ -188,7 +193,7 @@ export class PointageService {
       throw new NotFoundException('Pointage introuvable');
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       select: { id: true, taches: true },
     });
   }
@@ -273,9 +278,11 @@ export class PointageService {
     companyId: string,
     dto: SoumettrePointageDto = {},
   ) {
-    const pointage = await this.prisma.pointage.findUnique({ where: { id } });
+    const pointage = await this.prisma.pointage.findUnique({
+      where: { id, companyId },
+    });
 
-    if (!pointage || pointage.companyId !== companyId) {
+    if (!pointage) {
       throw new NotFoundException('Pointage introuvable');
     }
     if (pointage.userId !== userId) {
@@ -303,7 +310,7 @@ export class PointageService {
     }
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       include: { chantier: { select: { id: true, name: true } } },
     });
   }
@@ -332,7 +339,7 @@ export class PointageService {
     }
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       include: { chantier: { select: { id: true, name: true } } },
     });
   }
@@ -343,9 +350,11 @@ export class PointageService {
     companyId: string,
     dto: CorrigerPointageDto,
   ) {
-    const pointage = await this.prisma.pointage.findUnique({ where: { id } });
+    const pointage = await this.prisma.pointage.findUnique({
+      where: { id, companyId },
+    });
 
-    if (!pointage || pointage.companyId !== companyId) {
+    if (!pointage) {
       throw new NotFoundException('Pointage introuvable');
     }
     if (pointage.userId !== userId) {
@@ -392,7 +401,7 @@ export class PointageService {
     }
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       include: { chantier: { select: { id: true, name: true } } },
     });
   }
@@ -501,7 +510,7 @@ export class PointageService {
 
   // CA1-CA4 : liste paginée pour le patron avec filtres optionnels
   async findAllForPatron(companyId: string, filters: FindPointagesQueryDto) {
-    const where: Record<string, unknown> = { companyId };
+    const where: Prisma.PointageWhereInput = { companyId };
     if (filters.userId) where.userId = filters.userId;
     if (filters.chantierId) where.chantierId = filters.chantierId;
     if (filters.status) where.status = filters.status;
@@ -601,7 +610,7 @@ export class PointageService {
       throw new NotFoundException('Pointage introuvable');
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       include: {
         user: { select: { id: true, firstName: true, lastName: true } },
         chantier: { select: { id: true, name: true } },
@@ -630,7 +639,7 @@ export class PointageService {
     }
 
     return this.prisma.pointage.findUniqueOrThrow({
-      where: { id },
+      where: { id, companyId },
       include: {
         user: { select: { id: true, firstName: true, lastName: true } },
         chantier: { select: { id: true, name: true } },

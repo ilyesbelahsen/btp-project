@@ -1,4 +1,5 @@
-import { IsOptional, IsString } from 'class-validator';
+import { PointageStatus } from '@prisma/client';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class FindPointagesQueryDto {
@@ -12,10 +13,10 @@ export class FindPointagesQueryDto {
   @IsString()
   chantierId?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ enum: PointageStatus })
   @IsOptional()
-  @IsString()
-  status?: string;
+  @IsEnum(PointageStatus)
+  status?: PointageStatus;
 
   @ApiPropertyOptional()
   @IsOptional()

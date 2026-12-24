@@ -186,7 +186,7 @@ export class UsersService {
     }
 
     return this.prisma.user.update({
-      where: { id },
+      where: { id, companyId, role: 'OUVRIER' },
       data: {
         firstName: dto.firstName.trim(),
         lastName: dto.lastName.trim(),
@@ -218,7 +218,9 @@ export class UsersService {
     if (!ouvrier) throw new NotFoundException('Ouvrier introuvable');
 
     try {
-      await this.prisma.user.delete({ where: { id } });
+      await this.prisma.user.delete({
+        where: { id, companyId, role: 'OUVRIER' },
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

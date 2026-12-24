@@ -118,7 +118,7 @@ describe('UsersService', () => {
       select: { id: true },
     });
     expect(update).toHaveBeenCalledWith({
-      where: { id: 'worker-1' },
+      where: { id: 'worker-1', companyId: 'company-1', role: 'OUVRIER' },
       data: {
         firstName: 'Jean',
         lastName: 'Dupont',
@@ -180,5 +180,8 @@ describe('UsersService', () => {
     await expect(
       service.deleteOuvrier('worker-1', 'company-1'),
     ).rejects.toThrow(BadRequestException);
+    expect(deleteUser).toHaveBeenCalledWith({
+      where: { id: 'worker-1', companyId: 'company-1', role: 'OUVRIER' },
+    });
   });
 });

@@ -20,6 +20,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { TacheChantierService } from './tache-chantier.service';
 import { SaveTachesDevisDto } from './dto/save-taches-devis.dto';
 import { TacheDto } from './dto/tache.dto';
@@ -37,7 +38,7 @@ export class TacheChantierController {
   @ApiOperation({ summary: 'Liste les tâches d un chantier' })
   findAll(
     @Param('chantierId') chantierId: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.tacheService.findByChantier(
       chantierId,
@@ -53,7 +54,7 @@ export class TacheChantierController {
   @ApiOperation({ summary: 'Ajoute une tâche au chantier' })
   create(
     @Param('chantierId') chantierId: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: TacheDto,
   ) {
     return this.tacheService.create(
@@ -71,7 +72,7 @@ export class TacheChantierController {
   update(
     @Param('chantierId') chantierId: string,
     @Param('tacheId') tacheId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: UpdateTacheDto,
   ) {
     return this.tacheService.update(tacheId, chantierId, user.companyId, dto);
@@ -84,7 +85,7 @@ export class TacheChantierController {
   remove(
     @Param('chantierId') chantierId: string,
     @Param('tacheId') tacheId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.tacheService.remove(tacheId, chantierId, user.companyId);
   }
@@ -98,7 +99,7 @@ export class TacheChantierController {
   @ApiResponse({ status: 200, description: 'Tâches enregistrées' })
   saveBatch(
     @Param('chantierId') chantierId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: SaveTachesDevisDto,
   ) {
     return this.tacheService.saveBatch(chantierId, user.companyId, dto);

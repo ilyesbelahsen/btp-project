@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -45,7 +46,7 @@ export class PointageController {
     summary: 'Liste tous les pointages de l entreprise (patron)',
   })
   findAll(
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Query() query: FindPointagesQueryDto,
   ) {
     return this.pointageService.findAllForPatron(user.companyId, query);
@@ -59,7 +60,7 @@ export class PointageController {
   @ApiResponse({ status: 409, description: 'Un pointage est déjà en cours' })
   @ApiResponse({ status: 404, description: 'Chantier introuvable' })
   start(
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: StartPointageDto,
   ) {
     return this.pointageService.startPointage(user.id, user.companyId, dto);
@@ -71,7 +72,7 @@ export class PointageController {
     summary: 'Retourne le pointage EN_COURS du jour si existant',
   })
   @ApiResponse({ status: 200, description: 'Pointage actif ou null' })
-  findTodayActive(@CurrentUser() user: { id: string; companyId: string }) {
+  findTodayActive(@CurrentUser() user: CurrentUserPayload) {
     return this.pointageService.findTodayActive(user.id, user.companyId);
   }
 
@@ -85,10 +86,7 @@ export class PointageController {
   })
   @ApiResponse({ status: 404, description: 'Pointage introuvable' })
   @ApiResponse({ status: 409, description: 'Le pointage n est pas EN_COURS' })
-  stop(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
-  ) {
+  stop(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.pointageService.stopPointage(id, user.id, user.companyId);
   }
 
@@ -96,10 +94,7 @@ export class PointageController {
   @Roles('OUVRIER')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Annule et supprime un pointage en cours' })
-  cancel(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
-  ) {
+  cancel(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.pointageService.cancelPointage(id, user.id, user.companyId);
   }
 
@@ -109,7 +104,7 @@ export class PointageController {
   @ApiOperation({ summary: 'Soumet un pointage terminé ou rejeté' })
   soumettre(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: SoumettrePointageDto,
   ) {
     return this.pointageService.soumettrePointage(
@@ -126,7 +121,7 @@ export class PointageController {
   @ApiOperation({ summary: 'Corrige et resoumet un pointage rejeté' })
   resoumettre(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CorrigerPointageDto,
   ) {
     return this.pointageService.corrigerEtResoumettre(
@@ -155,7 +150,7 @@ export class PointageController {
   @ApiResponse({ status: 404, description: 'Pointage introuvable' })
   saveTaches(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: SaveTachesDto,
   ) {
     return this.pointageService.saveTaches(id, user.id, user.companyId, dto);
@@ -167,7 +162,7 @@ export class PointageController {
   @ApiOperation({ summary: 'Ventile la durée du pointage par tâche' })
   saveRepartition(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: SaveRepartitionDto,
   ) {
     return this.pointageService.saveRepartition(
@@ -185,7 +180,7 @@ export class PointageController {
   })
   @ApiResponse({ status: 200, description: 'Liste paginée de pointages' })
   findHistorique(
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Query() query: HistoriqueQueryDto,
   ) {
     return this.pointageService.findHistorique(user.id, user.companyId, query);
@@ -199,7 +194,7 @@ export class PointageController {
   })
   @ApiResponse({ status: 200, description: 'Statistiques du mois demandé' })
   findMesStats(
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Query('mois') mois?: string,
   ) {
     return this.pointageService.findMesStats(user.id, user.companyId, mois);
@@ -211,7 +206,7 @@ export class PointageController {
   @ApiOperation({ summary: 'Corrige un pointage non validé (patron)' })
   corriger(
     @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CorrigerPointageDto,
   ) {
     return this.pointageService.corrigerPointage(
@@ -226,7 +221,7 @@ export class PointageController {
   @Roles('ADMIN', 'PATRON')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Valide un pointage terminé (patron)' })
-  valider(@Param('id') id: string, @CurrentUser() user: { companyId: string }) {
+  valider(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.pointageService.validerPointage(id, user.companyId);
   }
 
@@ -236,7 +231,7 @@ export class PointageController {
   @ApiOperation({ summary: 'Rejette un pointage soumis avec un motif' })
   rejeter(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: RejeterPointageDto,
   ) {
     return this.pointageService.rejeterPointage(id, user.companyId, dto);
@@ -249,7 +244,7 @@ export class PointageController {
     summary: 'Valide plusieurs pointages en une seule opération',
   })
   validerBatch(
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: ValiderBatchDto,
   ) {
     return this.pointageService.validerBatch(dto, user.companyId);

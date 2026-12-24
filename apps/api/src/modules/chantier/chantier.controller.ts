@@ -17,6 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -37,7 +38,7 @@ export class ChantierController {
   @ApiOperation({ summary: 'Crée un nouveau chantier (PATRON)' })
   @ApiResponse({ status: 201, description: 'Chantier créé' })
   create(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CreateChantierDto,
   ) {
     return this.chantierService.create(user.companyId, dto);
@@ -46,7 +47,7 @@ export class ChantierController {
   @Get()
   @Roles('ADMIN', 'PATRON', 'COMPTABLE')
   @ApiOperation({ summary: 'Liste tous les chantiers de l entreprise' })
-  findAll(@CurrentUser() user: { companyId: string }) {
+  findAll(@CurrentUser() user: CurrentUserPayload) {
     return this.chantierService.findAll(user.companyId);
   }
 
@@ -56,9 +57,7 @@ export class ChantierController {
     summary: 'Retourne les chantiers actifs affectés à l ouvrier courant',
   })
   @ApiResponse({ status: 200, description: 'Liste des chantiers affectés' })
-  findMine(
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  findMine(@CurrentUser() user: CurrentUserPayload) {
     return this.chantierService.findAssignedByUser(
       user.id,
       user.companyId,
@@ -69,20 +68,14 @@ export class ChantierController {
   @Get(':id')
   @Roles('ADMIN', 'PATRON', 'COMPTABLE', 'CONDUCTEUR')
   @ApiOperation({ summary: 'Consulte un chantier et sa cohérence de montants' })
-  findOne(
-    @Param('id') id: string,
-    @CurrentUser() user: { id: string; companyId: string; role: string },
-  ) {
+  findOne(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.chantierService.findOne(id, user.companyId, user.id, user.role);
   }
 
   @Patch(':id/terminer')
   @Roles('ADMIN', 'PATRON')
   @ApiOperation({ summary: 'Clôture un chantier (statut → TERMINÉ)' })
-  terminer(
-    @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
-  ) {
+  terminer(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.chantierService.terminer(id, user.companyId);
   }
 
@@ -91,7 +84,7 @@ export class ChantierController {
   @ApiOperation({ summary: 'Modifie un chantier (EN_COURS uniquement)' })
   update(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: UpdateChantierDto,
   ) {
     return this.chantierService.update(id, user.companyId, dto);
@@ -103,7 +96,7 @@ export class ChantierController {
   @ApiOperation({
     summary: 'Supprime un chantier (bloqué si pointages validés)',
   })
-  remove(@Param('id') id: string, @CurrentUser() user: { companyId: string }) {
+  remove(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.chantierService.remove(id, user.companyId);
   }
 
@@ -112,7 +105,7 @@ export class ChantierController {
   @ApiOperation({ summary: 'Liste les ouvriers affectés au chantier' })
   getOuvriers(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.chantierService.getOuvriersAffectes(id, user.companyId);
   }
@@ -122,7 +115,7 @@ export class ChantierController {
   @ApiOperation({ summary: 'Liste les conducteurs affectés au chantier' })
   getConducteurs(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.chantierService.getConducteursAffectes(id, user.companyId);
   }
@@ -134,7 +127,7 @@ export class ChantierController {
   assignConducteur(
     @Param('id') id: string,
     @Param('userId') userId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.chantierService.assignConducteur(id, userId, user.companyId);
   }
@@ -146,7 +139,7 @@ export class ChantierController {
   removeConducteur(
     @Param('id') id: string,
     @Param('userId') userId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.chantierService.removeConducteur(id, userId, user.companyId);
   }
@@ -158,7 +151,7 @@ export class ChantierController {
   assignOuvrier(
     @Param('id') id: string,
     @Param('userId') userId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.chantierService.assignOuvrier(id, userId, user.companyId);
   }
@@ -170,7 +163,7 @@ export class ChantierController {
   removeOuvrier(
     @Param('id') id: string,
     @Param('userId') userId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.chantierService.removeOuvrier(id, userId, user.companyId);
   }

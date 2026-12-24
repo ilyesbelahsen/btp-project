@@ -45,6 +45,17 @@ describe('RolesGuard', () => {
     );
   });
 
+  it('rejects an unrecognized role claim', () => {
+    const reflector: RoleMetadataReader = {
+      getAllAndOverride: jest.fn().mockReturnValue(['PATRON']),
+    };
+    const guard = new RolesGuard(reflector as never);
+
+    expect(() => guard.canActivate(createContext('UNKNOWN'))).toThrow(
+      ForbiddenException,
+    );
+  });
+
   it('rejects a request without an authenticated role', () => {
     const reflector: RoleMetadataReader = {
       getAllAndOverride: jest.fn().mockReturnValue(['OUVRIER']),

@@ -28,7 +28,7 @@ export class RolesGuard implements CanActivate {
 
     if (
       currentRole === 'ADMIN' ||
-      (currentRole && allowedRoles.includes(currentRole as UserRole))
+      (currentRole && allowedRoles.some((role) => role === currentRole))
     ) {
       return true;
     }

@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -42,7 +43,7 @@ export class FournisseurController {
   @Roles('ADMIN', 'PATRON', 'COMPTABLE', 'CONDUCTEUR')
   @ApiOperation({ summary: 'Liste les fournisseurs de l entreprise par type' })
   findByType(
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Query() query: FournisseurTypeQueryDto,
   ) {
     return this.fournisseurService.findByType(user.companyId, query.type);
@@ -51,7 +52,7 @@ export class FournisseurController {
   @Get(':id')
   @Roles('ADMIN', 'PATRON', 'COMPTABLE')
   @ApiOperation({ summary: 'Consulte un fournisseur de l entreprise' })
-  findOne(@Param('id') id: string, @CurrentUser() user: { companyId: string }) {
+  findOne(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.fournisseurService.findOne(id, user.companyId);
   }
 
@@ -59,7 +60,7 @@ export class FournisseurController {
   @Roles('ADMIN', 'PATRON')
   @ApiOperation({ summary: 'Ajoute un fournisseur à l entreprise' })
   create(
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CreateFournisseurDto,
   ) {
     return this.fournisseurService.create(user.companyId, dto);
@@ -70,7 +71,7 @@ export class FournisseurController {
   @ApiOperation({ summary: 'Modifie les coordonnées d un fournisseur' })
   update(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: UpdateFournisseurDto,
   ) {
     return this.fournisseurService.update(id, user.companyId, dto);
@@ -79,7 +80,7 @@ export class FournisseurController {
   @Delete(':id')
   @Roles('ADMIN', 'PATRON')
   @ApiOperation({ summary: 'Supprime un fournisseur sans dépense associée' })
-  delete(@Param('id') id: string, @CurrentUser() user: { companyId: string }) {
+  delete(@Param('id') id: string, @CurrentUser() user: CurrentUserPayload) {
     return this.fournisseurService.delete(id, user.companyId);
   }
 
@@ -121,7 +122,7 @@ export class FournisseurController {
   @ApiOperation({ summary: 'Ajoute un justificatif à un sous-traitant' })
   addDocument(
     @Param('id') id: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: FournisseurDocumentDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
@@ -176,7 +177,7 @@ export class FournisseurController {
   updateDocument(
     @Param('id') id: string,
     @Param('documentId') documentId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
     @Body() dto: UpdateFournisseurDocumentDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
@@ -196,7 +197,7 @@ export class FournisseurController {
   deleteDocument(
     @Param('id') id: string,
     @Param('documentId') documentId: string,
-    @CurrentUser() user: { companyId: string },
+    @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.fournisseurService.deleteDocument(
       id,

@@ -158,17 +158,14 @@ describe('PointageService', () => {
 
   it('rejects a pointage from another company before mutation', async () => {
     const { service, pointage } = createService();
-    pointage.findUnique.mockResolvedValue({
-      id: 'pointage-1',
-      companyId: 'company-b',
-      userId: 'user-1',
-      status: 'EN_COURS',
-      startTime: new Date(Date.now() - 3_600_000),
-    });
+    pointage.findUnique.mockResolvedValue(null);
 
     await expect(
       service.stopPointage('pointage-1', 'user-1', 'company-a'),
     ).rejects.toThrow(NotFoundException);
+    expect(pointage.findUnique).toHaveBeenCalledWith({
+      where: { id: 'pointage-1', companyId: 'company-a' },
+    });
     expect(pointage.updateMany).not.toHaveBeenCalled();
   });
 

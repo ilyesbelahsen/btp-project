@@ -99,7 +99,8 @@ export class FacturationService {
       chantier.retenueGarantieActive,
       chantier.tauxRetenueGarantie,
     );
-    const retenueReglee = chantier.factureRetourGarantie?.statut === 'ENCAISSEE';
+    const retenueReglee =
+      chantier.factureRetourGarantie?.statut === 'ENCAISSEE';
     const taches = chantier.taches.map((tache) => ({
       ...tache,
       avancementCumule: retenueReglee
@@ -389,7 +390,7 @@ export class FacturationService {
         }
       }
       return transaction.situation.update({
-        where: { id },
+        where: { id, companyId },
         data: {
           ...(isReopening && {
             statut: 'BROUILLON',
@@ -430,7 +431,7 @@ export class FacturationService {
     if (!['BROUILLON', 'A_CORRIGER'].includes(situation.statut)) {
       throw new ConflictException('La situation ne peut pas être soumise');
     }
-    return this.updateSituationStatus(id, 'SOUMISE', {
+    return this.updateSituationStatus(id, companyId, 'SOUMISE', {
       submittedAt: new Date(),
     });
   }
@@ -526,7 +527,7 @@ export class FacturationService {
         'Seule une situation soumise peut être corrigée',
       );
     }
-    return this.updateSituationStatus(id, 'A_CORRIGER', {
+    return this.updateSituationStatus(id, companyId, 'A_CORRIGER', {
       motifCorrection: motif.trim(),
     });
   }
@@ -607,7 +608,7 @@ export class FacturationService {
         ? new Date(dto.dateEnvoi)
         : undefined;
     return this.prisma.facture.update({
-      where: { id },
+      where: { id, companyId },
       data: {
         statut: dto.statut,
         motif: dto.motif?.trim() || null,
@@ -652,7 +653,7 @@ export class FacturationService {
         },
       });
       return transaction.facture.update({
-        where: { id },
+        where: { id, companyId },
         data: {
           montantEncaisse: nouveauTotal,
           dateDernierEncaissement: new Date(dto.date),
@@ -958,11 +959,12 @@ export class FacturationService {
 
   private async updateSituationStatus(
     id: string,
+    companyId: string,
     statut: SituationStatut,
     data: Prisma.SituationUncheckedUpdateInput,
   ) {
     const updated = await this.prisma.situation.update({
-      where: { id },
+      where: { id, companyId },
       data: { ...data, statut },
       include: situationInclude,
     });

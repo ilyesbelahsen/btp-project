@@ -101,36 +101,20 @@ export class AuthService {
       },
     );
 
-    const decodedAccessToken = this.jwtService.verify<{ exp?: number }>(
+    const accessTokenExpiresAt = this.getTokenExpiration(
       accessToken,
+      'Access token expiration is missing',
     );
-    if (
-      typeof decodedAccessToken !== 'object' ||
-      decodedAccessToken === null ||
-      typeof decodedAccessToken.exp !== 'number'
-    ) {
-      throw new Error('Access token expiration is missing');
-    }
-
-    const decodedRefreshToken = this.jwtService.verify<{ exp?: number }>(
+    const refreshTokenExpiresAt = this.getTokenExpiration(
       refreshToken,
-      {
-        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
-      },
+      'Refresh token expiration is missing',
     );
-    if (
-      typeof decodedRefreshToken !== 'object' ||
-      decodedRefreshToken === null ||
-      typeof decodedRefreshToken.exp !== 'number'
-    ) {
-      throw new Error('Refresh token expiration is missing');
-    }
 
     return {
       accessToken,
       refreshToken,
-      accessTokenExpiresAt: decodedAccessToken.exp,
-      refreshTokenExpiresAt: decodedRefreshToken.exp,
+      accessTokenExpiresAt,
+      refreshTokenExpiresAt,
       user: {
         id: user.id,
         email: user.email,
@@ -140,6 +124,18 @@ export class AuthService {
         companyId: user.companyId,
       },
     };
+  }
+
+  private getTokenExpiration(token: string, errorMessage: string): number {
+    const payload = this.jwtService.decode<{ exp?: unknown }>(token);
+    if (
+      typeof payload !== 'object' ||
+      payload === null ||
+      typeof payload.exp !== 'number'
+    ) {
+      throw new Error(errorMessage);
+    }
+    return payload.exp;
   }
 
   private blacklistKey(token: string): string {

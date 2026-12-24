@@ -91,12 +91,15 @@ export class UpdateChantierDto {
   zoneCategorie?: number;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @ValidateIf((_dto: UpdateChantierDto, value: unknown) => value !== undefined)
   @IsDateString()
   startDate?: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
+  @ApiPropertyOptional({ nullable: true })
+  @ValidateIf(
+    (_dto: UpdateChantierDto, value: unknown) =>
+      value !== undefined && value !== null,
+  )
   @IsDateString()
-  endDate?: string;
+  endDate?: string | null;
 }

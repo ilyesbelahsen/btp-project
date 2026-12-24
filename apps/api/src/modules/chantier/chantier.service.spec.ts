@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 import { ChantierService } from './chantier.service';
@@ -29,6 +30,7 @@ describe('ChantierService', () => {
       facture,
       user,
     };
+    const plans = { assertChantierCapacity: jest.fn() };
     const prisma = {
       chantier,
       pointage,
@@ -46,7 +48,7 @@ describe('ChantierService', () => {
     return {
       service: new ChantierService(
         prisma,
-        {} as unknown as SubscriptionPlanService,
+        plans as unknown as SubscriptionPlanService,
       ),
       chantier,
       pointage,
@@ -56,6 +58,7 @@ describe('ChantierService', () => {
       situation,
       facture,
       user,
+      plans,
     };
   }
 
@@ -141,6 +144,76 @@ describe('ChantierService', () => {
       select: { id: true },
     });
     expect(chantier.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects chantier dates where the end precedes the start', async () => {
+    const { service, chantier } = createService();
+    chantier.findFirst.mockResolvedValue({
+      id: 'chantier-1',
+      status: 'EN_COURS',
+      startDate: new Date('2026-03-01T00:00:00.000Z'),
+      endDate: new Date('2026-04-01T00:00:00.000Z'),
+      retenueGarantieActive: false,
+      tauxRetenueGarantie: 0,
+    });
+
+    await expect(
+      service.update('chantier-1', 'company-1', {
+        startDate: '2026-05-01',
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(chantier.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('clears an optional chantier end date when explicitly set to null', async () => {
+    const { service, chantier } = createService();
+    const currentChantier = {
+      id: 'chantier-1',
+      status: 'EN_COURS',
+      startDate: new Date('2026-03-01T00:00:00.000Z'),
+      endDate: new Date('2026-04-01T00:00:00.000Z'),
+      retenueGarantieActive: false,
+      tauxRetenueGarantie: 0,
+      budget: 100,
+      budgetMainOeuvre: 50,
+      budgetMateriaux: 50,
+      coefficient: 1,
+      marge: 0,
+    };
+    chantier.findFirst.mockResolvedValue(currentChantier);
+    chantier.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.update('chantier-1', 'company-1', { endDate: null });
+
+    expect(chantier.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ endDate: null }),
+      }),
+    );
+  });
+
+  it('validates date ranges before creating a chantier', async () => {
+    const { service } = createService();
+    const transaction = {
+      chantier: { create: jest.fn() },
+      tacheChantier: { createMany: jest.fn() },
+    } as unknown as Prisma.TransactionClient;
+    const dto = {
+      name: 'Chantier A',
+      address: 'Adresse',
+      client: 'Client',
+      budgetMainOeuvre: 50,
+      budgetMateriaux: 50,
+      prixVenteHT: 100,
+      coefficient: 1,
+      zoneCategorie: 1,
+      startDate: '2026-05-01',
+      endDate: '2026-04-01',
+    };
+
+    await expect(
+      service.createWithTachesInTransaction(transaction, 'company-1', dto, []),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('only lists conducteurs belonging to the chantier company', async () => {

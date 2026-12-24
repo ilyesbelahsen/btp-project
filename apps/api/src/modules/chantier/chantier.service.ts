@@ -92,6 +92,9 @@ export class ChantierService {
       retenueGarantieActive,
       dto.tauxRetenueGarantie,
     );
+    const startDate = new Date(dto.startDate);
+    const endDate = dto.endDate ? new Date(dto.endDate) : undefined;
+    this.validateDateRange(startDate, endDate);
     return {
       name: dto.name,
       address: dto.address,
@@ -106,8 +109,8 @@ export class ChantierService {
       retenueGarantieActive,
       tauxRetenueGarantie,
       zoneCategorie: dto.zoneCategorie,
-      startDate: new Date(dto.startDate),
-      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+      startDate,
+      endDate,
       companyId,
     };
   }
@@ -363,6 +366,18 @@ export class ChantierService {
       throw new BadRequestException('Seul un chantier en cours est modifiable');
     }
 
+    const startDate =
+      dto.startDate === undefined
+        ? chantier.startDate
+        : new Date(dto.startDate);
+    const endDate =
+      dto.endDate === undefined
+        ? chantier.endDate
+        : dto.endDate === null
+          ? null
+          : new Date(dto.endDate);
+    this.validateDateRange(startDate, endDate);
+
     const retenueGarantieActive =
       dto.retenueGarantieActive ?? chantier.retenueGarantieActive;
     const tauxRetenueGarantie = this.validateRetention(
@@ -457,10 +472,8 @@ export class ChantierService {
         ...(dto.zoneCategorie !== undefined && {
           zoneCategorie: dto.zoneCategorie,
         }),
-        ...(dto.startDate !== undefined && {
-          startDate: new Date(dto.startDate),
-        }),
-        ...(dto.endDate !== undefined && { endDate: new Date(dto.endDate) }),
+        ...(dto.startDate !== undefined && { startDate }),
+        ...(dto.endDate !== undefined && { endDate }),
       },
     });
     if (updated.count === 0)
@@ -556,6 +569,22 @@ export class ChantierService {
       );
     }
     return rate;
+  }
+
+  private validateDateRange(startDate: Date, endDate: Date | null | undefined) {
+    if (
+      !Number.isFinite(startDate.getTime()) ||
+      (endDate !== null &&
+        endDate !== undefined &&
+        !Number.isFinite(endDate.getTime())) ||
+      (endDate !== null &&
+        endDate !== undefined &&
+        endDate.getTime() < startDate.getTime())
+    ) {
+      throw new BadRequestException(
+        'La date de fin doit être postérieure ou égale à la date de début',
+      );
+    }
   }
 
   private async ensureUserRole(

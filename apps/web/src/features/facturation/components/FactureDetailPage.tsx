@@ -36,12 +36,18 @@ function formatDate(value: string | null) {
 export function FactureDetailPage({
   factureId,
   returnPeriod,
+  returnToReporting,
 }: {
   factureId: string;
   returnPeriod?: string;
+  returnToReporting?: string | null;
 }) {
-  const { data: facture, isLoading, isFetching, isError } =
-    useFacture(factureId);
+  const {
+    data: facture,
+    isLoading,
+    isFetching,
+    isError,
+  } = useFacture(factureId);
 
   if (isLoading || isFetching) {
     return (
@@ -58,19 +64,21 @@ export function FactureDetailPage({
     );
   }
 
-  const chantier =
-    facture.situation?.chantier ?? facture.chantier ?? null;
+  const chantier = facture.situation?.chantier ?? facture.chantier ?? null;
   const period =
     facture.situation?.periode.slice(0, 7) ??
     (/^\d{4}-(0[1-9]|1[0-2])$/.test(returnPeriod ?? "")
       ? returnPeriod
       : undefined);
-  const returnHref = chantier
-    ? `/dashboard/chantiers/${chantier.id}/situations${period ? `?periode=${period}` : ""}`
-    : "/dashboard/reporting";
-  const returnLabel = chantier
-    ? "Retour à la situation du chantier"
-    : "Retour au reporting";
+  const returnHref =
+    returnToReporting ??
+    (chantier
+      ? `/dashboard/chantiers/${chantier.id}/situations${period ? `?periode=${period}` : ""}`
+      : "/dashboard/reporting");
+  const returnLabel =
+    returnToReporting || !chantier
+      ? "Retour au reporting"
+      : "Retour à la situation du chantier";
   const resteAPayer = Math.max(
     0,
     facture.montantNetAPayer - facture.montantEncaisse,
@@ -104,9 +112,7 @@ export function FactureDetailPage({
             <DetailValue
               label="Période"
               value={
-                facture.situation
-                  ? formatDate(facture.situation.periode)
-                  : "—"
+                facture.situation ? formatDate(facture.situation.periode) : "—"
               }
             />
             <DetailValue

@@ -185,12 +185,12 @@ export function PointageDetailsDialog({
             <div className="rounded-md border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-8 text-center">
               <CalendarDays
                 aria-hidden="true"
-                  className="mx-auto size-7 text-[#74766E]"
+                className="mx-auto size-7 text-[#74766E]"
               />
-                <p className="mt-2 text-sm font-medium text-[#41443D]">
+              <p className="mt-2 text-sm font-medium text-[#41443D]">
                 Aucun pointage sur cette période
               </p>
-                <p className="mt-1 text-xs text-[#74766E]">
+              <p className="mt-1 text-xs text-[#74766E]">
                 Modifiez la période pour consulter son historique.
               </p>
             </div>

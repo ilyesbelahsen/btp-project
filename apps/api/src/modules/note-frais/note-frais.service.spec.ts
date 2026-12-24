@@ -1,6 +1,8 @@
+import { Readable } from 'node:stream';
 import { NoteFraisService } from './note-frais.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CreateNoteFraisDto } from './dto/create-note-frais.dto';
+import type { NoteFraisJustificatifStorage } from './note-frais-justificatif.storage';
 
 describe('NoteFraisService', () => {
   const userFindFirst = jest.fn();
@@ -10,6 +12,16 @@ describe('NoteFraisService', () => {
   const noteFraisFindMany = jest.fn();
   const noteFraisUpdateMany = jest.fn();
   const historiqueCreate = jest.fn();
+  const justificatifStorage = {
+    upload: jest.fn().mockResolvedValue({
+      objectKey: 'companies/company-1/notes-de-frais/note-1/file-id',
+      mimeType: 'application/pdf',
+      originalName: 'facture.pdf',
+      sizeBytes: 5,
+    }),
+    delete: jest.fn().mockResolvedValue(undefined),
+    getDownloadUrl: jest.fn().mockResolvedValue('https://storage.example/file'),
+  };
   const transaction = {
     noteFrais: {
       create: noteFraisCreate,
@@ -29,7 +41,10 @@ describe('NoteFraisService', () => {
     noteFraisHistorique: { create: historiqueCreate },
     $transaction: jest.fn((callback) => callback(transaction)),
   } as unknown as PrismaService;
-  const service = new NoteFraisService(prisma);
+  const service = new NoteFraisService(
+    prisma,
+    justificatifStorage as unknown as NoteFraisJustificatifStorage,
+  );
   const dto: CreateNoteFraisDto = {
     chantierId: 'chantier-1',
     categorie: 'TRANSPORT',
@@ -54,12 +69,29 @@ describe('NoteFraisService', () => {
     rembourseeParId: null,
     createdAt: new Date(dto.date),
     updatedAt: new Date(dto.date),
+    justificatifObjectKey: 'companies/company-1/notes-de-frais/note-1/file-id',
+    justificatifMimeType: 'application/pdf',
+    justificatifOriginalName: 'facture.pdf',
+    justificatifSizeBytes: 5,
+    justificatifUploadedAt: new Date(dto.date),
     chantier: { id: dto.chantierId, name: 'Chantier test' },
     declarant: { id: 'user-1', firstName: 'Alex', lastName: 'Martin' },
     traiteePar: null,
     rembourseePar: null,
     historique: [],
   };
+  const justificatif = {
+    fieldname: 'justificatif',
+    originalname: 'facture.pdf',
+    encoding: '7bit',
+    mimetype: 'application/pdf',
+    size: 5,
+    buffer: Buffer.from('%PDF-'),
+    stream: Readable.from([]),
+    destination: '',
+    filename: '',
+    path: '',
+  } satisfies Express.Multer.File;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -72,7 +104,13 @@ describe('NoteFraisService', () => {
   });
 
   it('creates a company-scoped claim for the authenticated declarant', async () => {
-    await service.create('company-1', 'user-1', 'PATRON', dto);
+    const response = await service.create(
+      'company-1',
+      'user-1',
+      'PATRON',
+      dto,
+      justificatif,
+    );
 
     expect(userFindFirst).toHaveBeenCalledWith({
       where: { id: 'user-1', companyId: 'company-1' },
@@ -85,16 +123,30 @@ describe('NoteFraisService', () => {
           chantierId: dto.chantierId,
           declarantId: 'user-1',
           montant: dto.montant,
+          justificatifObjectKey: expect.any(String),
+          justificatifMimeType: 'application/pdf',
+          justificatifOriginalName: 'facture.pdf',
+          justificatifSizeBytes: 5,
         }),
       }),
     );
+    expect(justificatifStorage.upload).toHaveBeenCalledWith(
+      'company-1',
+      expect.any(String),
+      justificatif,
+    );
     expect(historiqueCreate).toHaveBeenCalledWith({
       data: {
-        noteFraisId: 'note-1',
+        noteFraisId: expect.any(String),
         companyId: 'company-1',
         statut: 'EN_ATTENTE',
         auteurId: 'user-1',
       },
+    });
+    expect(response.justificatif).toMatchObject({
+      fileName: 'facture.pdf',
+      mimeType: 'application/pdf',
+      downloadUrl: 'https://storage.example/file',
     });
   });
 
@@ -102,9 +154,10 @@ describe('NoteFraisService', () => {
     chantierFindFirst.mockResolvedValue(null);
 
     await expect(
-      service.create('company-1', 'user-1', 'PATRON', dto),
+      service.create('company-1', 'user-1', 'PATRON', dto, justificatif),
     ).rejects.toThrow('Chantier introuvable');
     expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(justificatifStorage.upload).not.toHaveBeenCalled();
   });
 
   it('limits conductors to their assigned chantiers', async () => {
@@ -113,7 +166,7 @@ describe('NoteFraisService', () => {
       .mockResolvedValueOnce(null);
 
     await expect(
-      service.create('company-1', 'user-1', 'CONDUCTEUR', dto),
+      service.create('company-1', 'user-1', 'CONDUCTEUR', dto, justificatif),
     ).rejects.toThrow('Chantier introuvable');
     expect(chantierFindFirst).toHaveBeenLastCalledWith({
       where: {
@@ -123,6 +176,18 @@ describe('NoteFraisService', () => {
       },
       select: { id: true },
     });
+  });
+
+  it('removes an uploaded justificatif when the database transaction fails', async () => {
+    historiqueCreate.mockRejectedValueOnce(new Error('database failure'));
+
+    await expect(
+      service.create('company-1', 'user-1', 'PATRON', dto, justificatif),
+    ).rejects.toThrow('database failure');
+
+    expect(justificatifStorage.delete).toHaveBeenCalledWith(
+      'companies/company-1/notes-de-frais/note-1/file-id',
+    );
   });
 
   it('requires a rejection reason and only controls claims in the company', async () => {
@@ -195,12 +260,7 @@ describe('NoteFraisService', () => {
       .mockResolvedValueOnce({ id: 'note-1', statut: 'ACCEPTEE' })
       .mockResolvedValueOnce({ ...listedNote, statut: 'REMBOURSEE' });
 
-    await service.rembourser(
-      'note-1',
-      'company-1',
-      'reviewer-1',
-      '2026-12-23',
-    );
+    await service.rembourser('note-1', 'company-1', 'reviewer-1', '2026-12-23');
 
     expect(noteFraisUpdateMany).toHaveBeenCalledWith({
       where: { id: 'note-1', companyId: 'company-1', statut: 'ACCEPTEE' },

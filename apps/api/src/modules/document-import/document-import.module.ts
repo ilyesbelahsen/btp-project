@@ -10,7 +10,12 @@ import { OpenAiDocumentAnalyzer } from './openai-document-analyzer.service';
 import { DocumentAiUsageService } from './document-ai-usage.service';
 
 @Module({
-  imports: [PrismaModule, ChantierModule, TacheChantierModule, DepenseModule],
+  imports: [
+    PrismaModule,
+    ChantierModule,
+    TacheChantierModule,
+    DepenseModule,
+  ],
   controllers: [DocumentImportController],
   providers: [
     DocumentImportService,

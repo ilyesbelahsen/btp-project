@@ -6,13 +6,24 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { UpdateCompanyProfileDto } from './dto/update-company-profile.dto';
 import { CompanyService } from './company.service';
+import { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 
 @ApiTags('company')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('company')
 export class CompanyController {
-  constructor(private readonly companyService: CompanyService) {}
+  constructor(
+    private readonly companyService: CompanyService,
+    private readonly planService: SubscriptionPlanService,
+  ) {}
+
+  @Get('plan')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Consulte le forfait et ses consommations' })
+  getPlan(@CurrentUser() user: { companyId: string }) {
+    return this.planService.getCompanyOverview(user.companyId);
+  }
 
   @Get('me')
   @Roles('ADMIN', 'PATRON', 'COMPTABLE', 'CONDUCTEUR')

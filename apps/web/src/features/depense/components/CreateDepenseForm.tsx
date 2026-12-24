@@ -147,7 +147,9 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
     >
       <div className="mb-3 flex items-center gap-2">
         <PlusCircle className="h-4 w-4 text-[#D86E3B]" />
-        <span className="text-sm font-medium text-[#252823]">Nouvelle dépense</span>
+        <span className="text-sm font-medium text-[#252823]">
+          Nouvelle dépense
+        </span>
       </div>
       <div className="mb-4 space-y-3">
         <DocumentImportPanel
@@ -259,7 +261,10 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
           </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="depense-fournisseur" className="text-xs text-[#41443D]">
+          <Label
+            htmlFor="depense-fournisseur"
+            className="text-xs text-[#41443D]"
+          >
             {contactLabel === "fournisseur" ? "Fournisseur" : "Sous-traitant"} *
           </Label>
           <Select
@@ -321,7 +326,10 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
           )}
         </div>
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <Label htmlFor="depense-description" className="text-xs text-[#41443D]">
+          <Label
+            htmlFor="depense-description"
+            className="text-xs text-[#41443D]"
+          >
             Description (optionnel)
           </Label>
           <Input

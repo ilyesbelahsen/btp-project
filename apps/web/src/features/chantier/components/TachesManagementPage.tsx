@@ -121,7 +121,10 @@ export function TachesManagementPage({
                 href={`/dashboard/chantiers/${chantierId}/taches/ocr`}
                 className="block focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#D86E3B]"
               >
-                <Button variant="outline" className="min-h-11 w-full rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823]">
+                <Button
+                  variant="outline"
+                  className="min-h-11 w-full rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823]"
+                >
                   Importer des tâches depuis un devis
                 </Button>
               </Link>
@@ -177,13 +180,4 @@ function TaskSummary({
       </span>
     </div>
   );
-}
-
-function formatEur(value: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

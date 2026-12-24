@@ -33,6 +33,13 @@ export class UsersController {
     return this.usersService.findAllOuvriers(user.companyId);
   }
 
+  @Get('accounts')
+  @Roles('ADMIN', 'PATRON')
+  @ApiOperation({ summary: 'Liste les comptes de l entreprise courante' })
+  findCompanyAccounts(@CurrentUser() user: { companyId: string }) {
+    return this.usersService.findAllCompanyAccounts(user.companyId);
+  }
+
   @Post('ouvriers')
   @Roles('ADMIN', 'PATRON')
   @HttpCode(HttpStatus.CREATED)

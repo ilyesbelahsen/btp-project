@@ -175,7 +175,7 @@ export async function ChantierCard({ id }: { id: string }) {
 }
 
 // ✅ Client Component — interactivité requise
-"use client";
+
 export function ChantierStatusBadge({ status }: { status: ChantierStatus }) {
   const [hovered, setHovered] = useState(false);
   ...
@@ -198,7 +198,7 @@ Ne jamais faire de `fetch` dans un `useEffect` côté client — utiliser `useQu
 
 ```tsx
 // providers/query-provider.tsx
-"use client";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -254,7 +254,6 @@ export function useCreateChantier() {
 ### Pattern standard
 
 ```tsx
-"use client";
 const schema = z.object({
   name: z.string().min(1, "Nom requis"),
   budget: z.number({ invalid_type_error: "Montant invalide" }).positive(),
@@ -468,7 +467,6 @@ Structure standard d'une page feature :
 
 ```tsx
 // features/chantier/components/ChantierListPage.tsx
-"use client";
 
 export function ChantierListPage() {
   const { data: chantiers, isLoading } = useChantiers();
@@ -494,7 +492,6 @@ export function ChantierListPage() {
 - Utiliser les couleurs de la charte (`hsl(var(--primary))` ou tokens Tailwind)
 
 ```tsx
-"use client";
 import {
   BarChart,
   Bar,

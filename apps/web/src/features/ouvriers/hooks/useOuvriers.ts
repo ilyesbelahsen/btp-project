@@ -24,6 +24,7 @@ export function useCreateOuvrier() {
     mutationFn: (dto: CreateOuvrierDto) => ouvriersService.create(dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ouvrierKeys.list() });
+      queryClient.invalidateQueries({ queryKey: ["company", "plan"] });
     },
   });
 }
@@ -53,6 +54,9 @@ export function useDeleteOuvrier(id: string) {
   return useMutation({
     mutationFn: () => ouvriersService.delete(id),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ouvrierKeys.all }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ouvrierKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["company", "plan"] }),
+      ]),
   });
 }

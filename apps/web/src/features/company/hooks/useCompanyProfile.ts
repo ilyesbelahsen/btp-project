@@ -5,7 +5,15 @@ import type { UpdateCompanyProfileDto } from "@/features/company/schemas";
 export const companyKeys = {
   profile: (companyId?: string) =>
     ["company", "profile", companyId ?? "current"] as const,
+  plan: () => ["company", "plan"] as const,
 };
+
+export function useCompanyPlan() {
+  return useQuery({
+    queryKey: companyKeys.plan(),
+    queryFn: companyService.getPlan,
+  });
+}
 
 export function useCompanyProfile(companyId?: string) {
   return useQuery({

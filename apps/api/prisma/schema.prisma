@@ -72,6 +72,7 @@ enum InvitationDeliveryStatus {
 
 model Company {
   id                     String   @id @default(uuid())
+  planId                 String   @default("HISTORIQUE")
   name                   String
   legalName              String?
   legalForm              String?
@@ -89,6 +90,7 @@ model Company {
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
+  plan                   SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
   users                  User[]
   subscriptions          CompanySubscription[]
   invitations            UserInvitation[]
@@ -113,11 +115,32 @@ model Company {
   encaissements          Encaissement[]
   importsDocuments       DocumentImport[]
   periodesUsageIA        CompanyAiUsagePeriod[]
+
+  @@index([planId])
+}
+
+model SubscriptionPlan {
+  id                       String   @id
+  name                     String
+  monthlyPriceCents        Int?
+  maxWorkers               Int?
+  maxActiveChantiers       Int?
+  maxPatrons               Int?
+  maxComptables            Int?
+  maxConducteurs           Int?
+  monthlyAiAnalysisLimit   Int?
+  isSellable               Boolean  @default(true)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  companies      Company[]
+  subscriptions  CompanySubscription[]
 }
 
 model CompanySubscription {
   id                       String                   @id @default(uuid())
   companyId                String
+  planId                   String?
   offerName                String
   contractReference        String?
   status                   CompanySubscriptionStatus @default(ACTIVE)
@@ -127,11 +150,13 @@ model CompanySubscription {
   createdAt                DateTime                  @default(now())
   updatedAt                DateTime                  @updatedAt
 
-  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  createdBy     PlatformAdmin @relation(fields: [createdByPlatformAdminId], references: [id], onDelete: Restrict)
+  company       Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  plan          SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  createdBy     PlatformAdmin    @relation(fields: [createdByPlatformAdminId], references: [id], onDelete: Restrict)
 
   @@index([companyId, status])
   @@index([endsAt])
+  @@index([planId])
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
@@ -412,6 +437,11 @@ model NoteFrais {
   montant           Float
   description       String
   date              DateTime           @db.Date
+  justificatifObjectKey    String?
+  justificatifMimeType     String?
+  justificatifOriginalName String?
+  justificatifSizeBytes    Int?
+  justificatifUploadedAt   DateTime?
   statut            NoteFraisStatut    @default(EN_ATTENTE)
   motifRejet        String?
   traiteeParId      String?

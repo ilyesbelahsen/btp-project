@@ -28,6 +28,15 @@ const NoteFraisSchema = z.object({
   traiteeAt: z.string().nullable(),
   dateRemboursement: z.string().nullable(),
   createdAt: z.string(),
+  justificatif: z
+    .object({
+      fileName: z.string(),
+      mimeType: z.string(),
+      sizeBytes: z.number(),
+      uploadedAt: z.string(),
+      downloadUrl: z.string().url(),
+    })
+    .nullable(),
   chantier: z.object({ id: z.string(), name: z.string() }),
   declarant: NoteFraisUtilisateurSchema,
   traiteePar: NoteFraisUtilisateurSchema.nullable(),
@@ -52,7 +61,16 @@ export const noteFraisService = {
   },
 
   create: async (dto: CreateNoteFraisDto): Promise<NoteFrais> => {
-    const { data } = await api.post("/notes-de-frais", dto);
+    const formData = new FormData();
+    formData.append("chantierId", dto.chantierId);
+    formData.append("categorie", dto.categorie);
+    formData.append("montant", String(dto.montant));
+    formData.append("date", dto.date);
+    formData.append("description", dto.description);
+    formData.append("justificatif", dto.justificatif);
+    const { data } = await api.post("/notes-de-frais", formData, {
+      headers: { "Content-Type": undefined },
+    });
     return NoteFraisSchema.parse(data);
   },
 

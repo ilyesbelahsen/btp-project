@@ -63,14 +63,13 @@ export function SituationEditor({
   const [progress, setProgress] = useState(() =>
     initialProgress(selected, previous, tasks),
   );
-  const [lineComments, setLineComments] = useState<Record<string, string>>(
-    () =>
-      Object.fromEntries(
-        (selected?.lignes ?? []).map((line) => [
-          line.tacheId,
-          line.commentaire ?? "",
-        ]),
-      ),
+  const [lineComments, setLineComments] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (selected?.lignes ?? []).map((line) => [
+        line.tacheId,
+        line.commentaire ?? "",
+      ]),
+    ),
   );
   const [comment, setComment] = useState(selected?.commentaire ?? "");
   const [isReopening, setIsReopening] = useState(false);
@@ -90,11 +89,11 @@ export function SituationEditor({
     selected?.statut === "VALIDEE" &&
     Boolean(
       selected.facture &&
-        ["ENVOYEE", "PARTIELLEMENT_ENCAISSEE", "EN_RETARD"].includes(
-          selected.facture.statut,
-        ) &&
-        selected.facture.montantEncaisse === 0 &&
-        selected.facture.encaissements.length === 0,
+      ["ENVOYEE", "PARTIELLEMENT_ENCAISSEE", "EN_RETARD"].includes(
+        selected.facture.statut,
+      ) &&
+      selected.facture.montantEncaisse === 0 &&
+      selected.facture.encaissements.length === 0,
     );
   const editableStatus =
     !selected ||
@@ -102,10 +101,7 @@ export function SituationEditor({
     selected.statut === "A_CORRIGER" ||
     (canReopen && isReopening);
   const editable =
-    rulesAvailable &&
-    !isFinalized &&
-    canEditRole &&
-    editableStatus;
+    rulesAvailable && !isFinalized && canEditRole && editableStatus;
   const actionPending =
     createSituation.isPending ||
     updateSituation.isPending ||
@@ -218,7 +214,10 @@ export function SituationEditor({
       <div className="space-y-4 p-4 sm:p-5">
         {selected?.motifCorrection && (
           <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0"
+            />
             <p>
               <strong className="font-semibold">Correction demandée :</strong>{" "}
               {selected.motifCorrection}
@@ -245,8 +244,8 @@ export function SituationEditor({
 
         {tasks.length === 0 ? (
           <p className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            Aucune tâche n’est configurée. Ajoutez les tâches du devis avant
-            de préparer une situation.
+            Aucune tâche n’est configurée. Ajoutez les tâches du devis avant de
+            préparer une situation.
           </p>
         ) : (
           <>
@@ -293,8 +292,8 @@ export function SituationEditor({
                         )}{" "}
                         %
                       </p>
-                      {(editable || currentLine?.commentaire) && (
-                        editable ? (
+                      {(editable || currentLine?.commentaire) &&
+                        (editable ? (
                           <Input
                             value={lineComments[task.id] ?? ""}
                             onChange={(event) =>
@@ -312,8 +311,7 @@ export function SituationEditor({
                           <p className="mt-2 text-xs text-[#74766E]">
                             {currentLine?.commentaire}
                           </p>
-                        )
-                      )}
+                        ))}
                     </div>
                     <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#41443D] sm:block">
                       Cumul atteint
@@ -342,8 +340,8 @@ export function SituationEditor({
               })}
             </div>
             <p className="text-xs text-[#74766E]">
-              Cumul maximum autorisé :{" "}
-              {avancementMax.toLocaleString("fr-FR")} %.
+              Cumul maximum autorisé : {avancementMax.toLocaleString("fr-FR")}{" "}
+              %.
               {editable && avancementMax < 100 && (
                 <>
                   {" "}
@@ -513,7 +511,8 @@ export function SituationEditor({
 
         {!selected && !canEditRole && (
           <p className="text-sm text-[#74766E]">
-            La préparation d’une situation est réservée au patron et au conducteur.
+            La préparation d’une situation est réservée au patron et au
+            conducteur.
           </p>
         )}
         {selected &&
@@ -532,7 +531,10 @@ export function SituationEditor({
         )}
 
         {(workflowError || mutationError) && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          >
             {workflowError ?? getFacturationErrorMessage(mutationError)}
           </p>
         )}

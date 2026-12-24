@@ -4,6 +4,7 @@ import {
   HardHat,
   LayoutDashboard,
   LogOut,
+  Package,
   Plus,
   Settings2,
   ShieldCheck,
@@ -22,6 +23,7 @@ type AdminLayoutProps = {
 const navigation = [
   { label: 'Vue d’ensemble', to: '/', icon: LayoutDashboard },
   { label: 'Entreprises', to: '/companies', icon: Building2 },
+  { label: 'Forfaits', to: '/plans', icon: Package },
 ];
 
 export function AdminLayout({ admin, children }: AdminLayoutProps) {

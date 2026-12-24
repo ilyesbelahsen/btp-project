@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -9,8 +10,17 @@ import {
   Post,
   Query,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -31,16 +41,68 @@ export class NoteFraisController {
   @Post()
   @Roles('PATRON', 'COMPTABLE', 'CONDUCTEUR', 'OUVRIER')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Déclare une note de frais sur un chantier' })
+  @UseInterceptors(
+    FileInterceptor('justificatif', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+        if (!allowedTypes.includes(file.mimetype)) {
+          callback(
+            new BadRequestException(
+              'Le justificatif doit être un PDF, JPG ou PNG',
+            ),
+            false,
+          );
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        chantierId: { type: 'string', format: 'uuid' },
+        categorie: {
+          type: 'string',
+          enum: ['TRANSPORT', 'REPAS', 'HEBERGEMENT', 'MATERIEL', 'AUTRE'],
+        },
+        montant: { type: 'number' },
+        date: { type: 'string', format: 'date' },
+        description: { type: 'string', maxLength: 500 },
+        justificatif: { type: 'string', format: 'binary' },
+      },
+      required: [
+        'chantierId',
+        'categorie',
+        'montant',
+        'date',
+        'description',
+        'justificatif',
+      ],
+    },
+  })
+  @ApiOperation({
+    summary: 'Déclare une note de frais avec facture ou reçu justificatif',
+  })
   create(
     @CurrentUser() user: { id: string; companyId: string; role: string },
     @Body() dto: CreateNoteFraisDto,
+    @UploadedFile() justificatif: Express.Multer.File | undefined,
   ) {
+    if (!justificatif) {
+      throw new BadRequestException(
+        'Une facture ou un reçu justificatif est requis',
+      );
+    }
     return this.noteFraisService.create(
       user.companyId,
       user.id,
       user.role,
       dto,
+      justificatif,
     );
   }
 
@@ -68,12 +130,7 @@ export class NoteFraisController {
     @CurrentUser() user: { id: string; companyId: string },
     @Body() dto: ControleNoteFraisDto,
   ) {
-    return this.noteFraisService.controler(
-      id,
-      user.companyId,
-      user.id,
-      dto,
-    );
+    return this.noteFraisService.controler(id, user.companyId, user.id, dto);
   }
 
   @Patch(':id/remboursement')

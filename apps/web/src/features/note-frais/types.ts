@@ -68,6 +68,13 @@ export type NoteFrais = {
   traiteePar: NoteFraisUtilisateur | null;
   rembourseePar: NoteFraisUtilisateur | null;
   historique: NoteFraisHistorique[];
+  justificatif: {
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    uploadedAt: string;
+    downloadUrl: string;
+  } | null;
 };
 
 export type CreateNoteFraisDto = {
@@ -76,6 +83,7 @@ export type CreateNoteFraisDto = {
   montant: number;
   date: string;
   description: string;
+  justificatif: File;
 };
 
 export type ControleNoteFraisDto = {

@@ -71,14 +71,20 @@ export function CreateNoteFraisForm() {
         </p>
       )}
       {mutation.isError && (
-        <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <p
+          role="alert"
+          className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+        >
           La note de frais n&apos;a pas pu être enregistrée. Vérifiez le
           chantier et réessayez.
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <Label htmlFor="note-frais-chantier" className="text-xs text-[#41443D]">
+          <Label
+            htmlFor="note-frais-chantier"
+            className="text-xs text-[#41443D]"
+          >
             Chantier *
           </Label>
           <Select
@@ -88,7 +94,9 @@ export function CreateNoteFraisForm() {
             {...register("chantierId")}
           >
             <option value="">
-              {isLoading ? "Chargement des chantiers…" : "Sélectionner un chantier"}
+              {isLoading
+                ? "Chargement des chantiers…"
+                : "Sélectionner un chantier"}
             </option>
             {chantiers?.map((chantier) => (
               <option key={chantier.id} value={chantier.id}>
@@ -97,11 +105,16 @@ export function CreateNoteFraisForm() {
             ))}
           </Select>
           {errors.chantierId && (
-            <p className="text-xs text-destructive">{errors.chantierId.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.chantierId.message}
+            </p>
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="note-frais-categorie" className="text-xs text-[#41443D]">
+          <Label
+            htmlFor="note-frais-categorie"
+            className="text-xs text-[#41443D]"
+          >
             Catégorie *
           </Label>
           <Select
@@ -116,11 +129,16 @@ export function CreateNoteFraisForm() {
             ))}
           </Select>
           {errors.categorie && (
-            <p className="text-xs text-destructive">{errors.categorie.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.categorie.message}
+            </p>
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="note-frais-montant" className="text-xs text-[#41443D]">
+          <Label
+            htmlFor="note-frais-montant"
+            className="text-xs text-[#41443D]"
+          >
             Montant (€) *
           </Label>
           <Input
@@ -150,7 +168,10 @@ export function CreateNoteFraisForm() {
           )}
         </div>
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <Label htmlFor="note-frais-description" className="text-xs text-[#41443D]">
+          <Label
+            htmlFor="note-frais-description"
+            className="text-xs text-[#41443D]"
+          >
             Description *
           </Label>
           <Input
@@ -161,7 +182,34 @@ export function CreateNoteFraisForm() {
             {...register("description")}
           />
           {errors.description && (
-            <p className="text-xs text-destructive">{errors.description.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.description.message}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <Label
+            htmlFor="note-frais-justificatif"
+            className="text-xs text-[#41443D]"
+          >
+            Reçu justificatif *
+          </Label>
+          <Input
+            id="note-frais-justificatif"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            required
+            aria-invalid={Boolean(errors.justificatif)}
+            className="min-h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#252823] file:mr-3 file:rounded-sm file:border-0 file:bg-[#F5EDE7] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[#41443D]"
+            {...register("justificatif")}
+          />
+          <p className="text-xs text-[#74766E]">
+            Formats acceptés : PDF, JPG ou PNG. Taille maximale : 10 Mo.
+          </p>
+          {errors.justificatif && (
+            <p className="text-xs text-destructive">
+              {errors.justificatif.message}
+            </p>
           )}
         </div>
       </div>

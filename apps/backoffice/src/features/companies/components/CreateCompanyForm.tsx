@@ -4,6 +4,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import {
   CreateCompanySchema,
   type CreateCompanyInput,
+  type SubscriptionPlan,
   type TenantRole,
 } from '../types';
 
@@ -21,11 +22,13 @@ function localDateValue(): string {
 }
 
 type CreateCompanyFormProps = {
+  plans: SubscriptionPlan[];
   isSubmitting: boolean;
   onSubmit: (input: CreateCompanyInput) => void;
 };
 
 export function CreateCompanyForm({
+  plans,
   isSubmitting,
   onSubmit,
 }: CreateCompanyFormProps) {
@@ -43,7 +46,7 @@ export function CreateCompanyForm({
         email: '',
       },
       offer: {
-        name: '',
+        planId: plans[0]?.id ?? '',
         contractReference: '',
         startsAt: localDateValue(),
         endsAt: '',
@@ -52,12 +55,47 @@ export function CreateCompanyForm({
     },
   });
   const members = useFieldArray({ control: form.control, name: 'members' });
+  const selectedPlanId = form.watch('offer.planId');
+  const selectedPlan = plans.find((plan) => plan.id === selectedPlanId);
+  const memberValues = form.watch('members') ?? [];
+
+  function planLimit(role: TenantRole) {
+    if (!selectedPlan) return 0;
+    return {
+      OUVRIER: selectedPlan.maxWorkers,
+      PATRON: selectedPlan.maxPatrons,
+      COMPTABLE: selectedPlan.maxComptables,
+      CONDUCTEUR: selectedPlan.maxConducteurs,
+    }[role];
+  }
+
+  function roleCount(role: TenantRole) {
+    return memberValues.filter((member) => member.role === role).length;
+  }
+
+  function submitForm(input: CreateCompanyInput) {
+    if (!selectedPlan) {
+      form.setError('offer.planId', { message: 'Sélectionnez un forfait valide.' });
+      return;
+    }
+    const exceededRole = roleOptions.find(({ value }) => {
+      const limit = planLimit(value);
+      return limit !== null && roleCount(value) > limit;
+    });
+    if (exceededRole) {
+      form.setError('members', {
+        message: `Le forfait ${selectedPlan.name} ne permet pas autant de comptes « ${exceededRole.label} ».`,
+      });
+      return;
+    }
+    onSubmit(input);
+  }
 
   return (
     <form
       className="provision-form"
       noValidate
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit(submitForm)}
     >
       <section className="form-section">
         <div className="form-section-heading">
@@ -106,8 +144,16 @@ export function CreateCompanyForm({
           <span className="section-step">02</span>
         </div>
         <div className="form-grid form-grid-contract">
-          <Field label="Offre convenue" required error={form.formState.errors.offer?.name?.message}>
-            <input {...form.register('offer.name')} placeholder="Nom exact de l’offre du devis" />
+          <Field label="Forfait choisi" required error={form.formState.errors.offer?.planId?.message}>
+            <select {...form.register('offer.planId')}>
+              {plans.map((plan) => (
+                <option value={plan.id} key={plan.id}>
+                  {plan.name} · {plan.monthlyPriceCents === null
+                    ? 'sur mesure'
+                    : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(plan.monthlyPriceCents / 100)} € HT/mois`}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Référence du devis / contrat">
             <input {...form.register('offer.contractReference')} placeholder="Ex. DV-2026-014" />
@@ -119,6 +165,19 @@ export function CreateCompanyForm({
             <input {...form.register('offer.endsAt')} type="date" />
           </Field>
         </div>
+        {selectedPlan ? (
+          <div className="plan-summary">
+            <strong>Capacités incluses — {selectedPlan.name}</strong>
+            <p>
+              {selectedPlan.maxWorkers ?? 'Sans limite'} ouvriers ·{' '}
+              {selectedPlan.maxActiveChantiers ?? 'Sans limite'} chantiers actifs ·{' '}
+              {selectedPlan.maxPatrons ?? 'Sans limite'} patron(s) ·{' '}
+              {selectedPlan.maxComptables ?? 'Sans limite'} comptable(s) ·{' '}
+              {selectedPlan.maxConducteurs ?? 'Sans limite'} conducteur(s) ·{' '}
+              {selectedPlan.monthlyAiAnalysisLimit ?? 'Quota historique'} analyse(s) IA / mois
+            </p>
+          </div>
+        ) : null}
       </section>
 
       <section className="form-section">
@@ -134,13 +193,25 @@ export function CreateCompanyForm({
           {members.fields.map((member, index) => (
             <div className="member-row" key={member.id}>
               <div className="member-role">
-                <label htmlFor={`member-role-${index}`}>Rôle</label>
+                <label htmlFor={`member-role-${index}`}>
+                  Rôle <b className="required-mark"> *</b>
+                </label>
                 <select
                   id={`member-role-${index}`}
                   {...form.register(`members.${index}.role`)}
                 >
                   {roleOptions.map((role) => (
-                    <option value={role.value} key={role.value}>{role.label}</option>
+                    <option
+                      value={role.value}
+                      key={role.value}
+                      disabled={
+                        role.value !== member.role &&
+                        planLimit(role.value) !== null &&
+                        roleCount(role.value) >= (planLimit(role.value) ?? 0)
+                      }
+                    >
+                      {role.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -177,12 +248,20 @@ export function CreateCompanyForm({
         <button
           className="add-member"
           type="button"
+          disabled={!roleOptions.some(({ value }) => {
+            const limit = planLimit(value);
+            return limit === null || roleCount(value) < limit;
+          })}
           onClick={() =>
             members.append({
               firstName: '',
               lastName: '',
               email: '',
-              role: 'COMPTABLE',
+              role:
+                roleOptions.find(({ value }) => {
+                  const limit = planLimit(value);
+                  return limit === null || roleCount(value) < limit;
+                })?.value ?? 'COMPTABLE',
             })
           }
         >

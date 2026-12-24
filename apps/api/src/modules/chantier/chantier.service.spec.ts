@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 import { ChantierService } from './chantier.service';
 
 describe('ChantierService', () => {
@@ -19,7 +20,10 @@ describe('ChantierService', () => {
       facture,
     } as unknown as PrismaService;
     return {
-      service: new ChantierService(prisma),
+      service: new ChantierService(
+        prisma,
+        {} as unknown as SubscriptionPlanService,
+      ),
       chantier,
       tacheChantier,
       situation,

@@ -4,8 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUpdateDepensePaiement } from "@/features/depense/hooks/useDepenses";
-import { DEPENSE_CATEGORIE_LABELS, type Depense } from "@/features/depense/types";
-import { formatDate, formatEur } from "@/features/depense/components/formatters";
+import {
+  DEPENSE_CATEGORIE_LABELS,
+  type Depense,
+} from "@/features/depense/types";
+import {
+  formatDate,
+  formatEur,
+} from "@/features/depense/components/formatters";
 
 export function DepenseRow({
   depense,
@@ -87,21 +93,27 @@ function DepensePaymentEditor({
 
   function savePayment() {
     if (!paymentDate) return;
-    payment.mutate({
-      id: depense.id,
-      dto: { statut: "PAYEE", datePaiement: paymentDate },
-    }, {
-      onSuccess: () => setEditingPayment(false),
-    });
+    payment.mutate(
+      {
+        id: depense.id,
+        dto: { statut: "PAYEE", datePaiement: paymentDate },
+      },
+      {
+        onSuccess: () => setEditingPayment(false),
+      },
+    );
   }
 
   function markAsUnpaid() {
-    payment.mutate({
-      id: depense.id,
-      dto: { statut: "NON_PAYEE" },
-    }, {
-      onSuccess: () => setEditingPayment(false),
-    });
+    payment.mutate(
+      {
+        id: depense.id,
+        dto: { statut: "NON_PAYEE" },
+      },
+      {
+        onSuccess: () => setEditingPayment(false),
+      },
+    );
   }
 
   return (

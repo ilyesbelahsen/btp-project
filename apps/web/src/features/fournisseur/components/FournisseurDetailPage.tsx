@@ -38,10 +38,12 @@ export function FournisseurDetailPage({
   id,
   inDialog = false,
   onDeleted,
+  returnToReporting,
 }: {
   id: string;
   inDialog?: boolean;
   onDeleted?: () => void;
+  returnToReporting?: string | null;
 }) {
   const router = useRouter();
   const { data: fournisseur, isLoading, isError } = useFournisseur(id);
@@ -161,7 +163,14 @@ export function FournisseurDetailPage({
             eyebrow="Contacts fournisseurs"
             title={fournisseur.name}
             leading={
-              <Link href="/dashboard/contacts" aria-label="Retour aux contacts">
+              <Link
+                href={returnToReporting ?? "/dashboard/contacts"}
+                aria-label={
+                  returnToReporting
+                    ? "Retour au reporting"
+                    : "Retour aux contacts"
+                }
+              >
                 <Button variant="ghost" size="icon">
                   <ArrowLeft aria-hidden="true" className="size-4" />
                 </Button>

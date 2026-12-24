@@ -16,6 +16,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "BTP Manager",
   description: "Plateforme de gestion de chantiers et pointage",
+  applicationName: "BTP Manager",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { KpiRow } from "@/features/rapport/components/KpiRow";
 import { SuiviBudgetaireRow } from "@/features/rapport/components/SuiviBudgetaireRow";
 import { IndicateursSkeleton } from "@/features/rapport/components/IndicateursSkeleton";
-import { formatDurationMinutes } from "@/lib/precision";
 
 function formatEur(value: number) {
   return new Intl.NumberFormat("fr-FR", {
@@ -165,7 +164,7 @@ export function IndicateursChantierPage({ chantierId }: Props) {
                   label="Coût main d'œuvre interne"
                   value={formatEur(indicateurs.coutMainOeuvreMajore)}
                   sublabel="Heures × taux × coefficient de zone"
-                />  
+                />
                 <div className="flex items-center justify-between rounded-md border border-[#DEDED6] bg-[#ECEBE5] px-4 py-3">
                   <p className="text-sm font-semibold text-[#252823]">
                     Coût total

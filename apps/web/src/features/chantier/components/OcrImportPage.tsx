@@ -33,7 +33,10 @@ type ImportedTask = {
   };
 };
 type EditableTaskField =
-  "libelle" | "prixVenduHT" | "budgetMainOeuvre" | "budgetMateriaux";
+  | "libelle"
+  | "prixVenduHT"
+  | "budgetMainOeuvre"
+  | "budgetMateriaux";
 
 function toImportedTask(
   task: Extract<DocumentImportDraft, { context: "TACHES" }>["taches"][number],

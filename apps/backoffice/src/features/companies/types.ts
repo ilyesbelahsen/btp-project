@@ -1,13 +1,21 @@
 import { z } from 'zod';
+import { PlanSchema } from '../plans/types';
+export { PlanSchema } from '../plans/types';
+export type { SubscriptionPlan } from '../plans/types';
 
 export const SubscriptionSchema = z.object({
   id: z.string(),
   offerName: z.string(),
+  planId: z.string().nullable().optional(),
   contractReference: z.string().nullable(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'EXPIRED', 'CANCELLED']),
   startsAt: z.string(),
   endsAt: z.string().nullable(),
   createdAt: z.string().optional(),
+});
+
+const CompanyPlanSchema = PlanSchema.extend({
+  isLegacy: z.boolean(),
 });
 
 export const InvitationSchema = z.object({
@@ -36,6 +44,7 @@ export const CompanySummarySchema = z.object({
   siret: z.string().nullable(),
   city: z.string().nullable(),
   createdAt: z.string(),
+  plan: CompanyPlanSchema,
   subscriptions: z.array(SubscriptionSchema),
   memberCount: z.number(),
   activeMemberCount: z.number(),
@@ -52,6 +61,7 @@ export const CompanyDetailSchema = z.object({
   postalCode: z.string().nullable(),
   city: z.string().nullable(),
   createdAt: z.string(),
+  plan: CompanyPlanSchema,
   subscriptions: z.array(SubscriptionSchema),
   users: z.array(CompanyMemberSchema),
 });
@@ -85,6 +95,7 @@ export type CompanyDetail = z.infer<typeof CompanyDetailSchema>;
 export type CompanyMember = z.infer<typeof CompanyMemberSchema>;
 export type Overview = z.infer<typeof OverviewSchema>;
 export type ProvisioningResult = z.infer<typeof ProvisioningResultSchema>;
+export type CompanyPlan = z.infer<typeof CompanyPlanSchema>;
 export type TenantRole = 'PATRON' | 'COMPTABLE' | 'CONDUCTEUR' | 'OUVRIER';
 
 export const InviteMemberSchema = z.object({
@@ -108,7 +119,7 @@ export const CreateCompanySchema = z
       email: z.string().trim().email('Adresse e-mail invalide.').optional().or(z.literal('')),
     }),
     offer: z.object({
-      name: z.string().trim().min(2, 'Le nom de l’offre est requis.'),
+      planId: z.string().min(2, 'Sélectionnez un forfait.'),
       contractReference: z.string().trim().optional(),
       startsAt: z.string().min(1, 'La date de début est requise.'),
       endsAt: z.string().optional(),

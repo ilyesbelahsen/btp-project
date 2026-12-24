@@ -15,7 +15,9 @@ import type {
   InviteCompanyMemberDto,
   TenantRole,
 } from './dto/create-company-provisioning.dto';
+import type { UpdateSubscriptionPlanDto } from './dto/update-subscription-plan.dto';
 import { PlatformInvitationEmailService } from './platform-invitation-email.service';
+import { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 
 const INVITATION_LIFETIME_HOURS = 48;
 const PASSWORD_SALT_ROUNDS = 12;
@@ -47,6 +49,7 @@ export class PlatformProvisioningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly invitationEmail: PlatformInvitationEmailService,
+    private readonly plans: SubscriptionPlanService,
   ) {}
 
   async getOverview() {
@@ -71,6 +74,70 @@ export class PlatformProvisioningService {
     };
   }
 
+  listPlans() {
+    return this.plans.listSellablePlans();
+  }
+
+  listPlanCatalog() {
+    return this.plans.listAllPlans();
+  }
+
+  async updatePlan(
+    planId: string,
+    input: UpdateSubscriptionPlanDto,
+    actor: PlatformAdminIdentity,
+  ) {
+    if (planId === 'HISTORIQUE') {
+      throw new BadRequestException(
+        'Le forfait historique ne peut pas être modifié',
+      );
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const previous = await transaction.subscriptionPlan.findUnique({
+        where: { id: planId },
+        select: {
+          id: true,
+          name: true,
+          monthlyPriceCents: true,
+          maxWorkers: true,
+          maxActiveChantiers: true,
+          maxPatrons: true,
+          maxComptables: true,
+          maxConducteurs: true,
+          monthlyAiAnalysisLimit: true,
+          isSellable: true,
+        },
+      });
+      if (!previous) throw new NotFoundException('Forfait introuvable');
+
+      const updated = await transaction.subscriptionPlan.update({
+        where: { id: planId },
+        data: input,
+        select: {
+          id: true,
+          name: true,
+          monthlyPriceCents: true,
+          maxWorkers: true,
+          maxActiveChantiers: true,
+          maxPatrons: true,
+          maxComptables: true,
+          maxConducteurs: true,
+          monthlyAiAnalysisLimit: true,
+          isSellable: true,
+        },
+      });
+      await transaction.platformAdminAuditLog.create({
+        data: {
+          actorId: actor.id,
+          action: 'SUBSCRIPTION_PLAN_UPDATED',
+          details: { planId, previous, updated },
+        },
+      });
+      return updated;
+    });
+  }
+
   async findCompanies(search?: string) {
     const searchTerm = search?.trim();
     const companies = await this.prisma.company.findMany({
@@ -92,6 +159,20 @@ export class PlatformProvisioningService {
         siret: true,
         city: true,
         createdAt: true,
+        plan: {
+          select: {
+            id: true,
+            name: true,
+            monthlyPriceCents: true,
+            maxWorkers: true,
+            maxActiveChantiers: true,
+            maxPatrons: true,
+            maxComptables: true,
+            maxConducteurs: true,
+            monthlyAiAnalysisLimit: true,
+            isSellable: true,
+          },
+        },
         subscriptions: {
           orderBy: { createdAt: 'desc' },
           take: 1,
@@ -110,6 +191,7 @@ export class PlatformProvisioningService {
 
     return companies.map(({ users, ...company }) => ({
       ...company,
+      plan: { ...company.plan, isLegacy: !company.plan.isSellable },
       memberCount: users.length,
       activeMemberCount: users.filter((user) => user.isActive).length,
     }));
@@ -129,6 +211,20 @@ export class PlatformProvisioningService {
         postalCode: true,
         city: true,
         createdAt: true,
+        plan: {
+          select: {
+            id: true,
+            name: true,
+            monthlyPriceCents: true,
+            maxWorkers: true,
+            maxActiveChantiers: true,
+            maxPatrons: true,
+            maxComptables: true,
+            maxConducteurs: true,
+            monthlyAiAnalysisLimit: true,
+            isSellable: true,
+          },
+        },
         subscriptions: {
           orderBy: { createdAt: 'desc' },
           select: {
@@ -166,13 +262,21 @@ export class PlatformProvisioningService {
     });
     if (!company) throw new NotFoundException('Entreprise introuvable');
 
-    return company;
+    return {
+      ...company,
+      plan: { ...company.plan, isLegacy: !company.plan.isSellable },
+    };
   }
 
   async createCompany(
     dto: CreateCompanyProvisioningDto,
     actor: PlatformAdminIdentity,
   ) {
+    const plan = await this.plans.findSellablePlan(dto.offer.planId);
+    this.plans.assertProposedMembersFit(
+      plan,
+      dto.members.map((member) => member.role),
+    );
     const members = await this.prepareMembers(dto.members, true);
     this.invitationEmail.assertDeliveryAvailable();
     const startsAt = new Date(dto.offer.startsAt);
@@ -184,8 +288,9 @@ export class PlatformProvisioningService {
     }
 
     await this.assertEmailsAvailable(members);
-    const offerName = dto.offer.name.trim();
+    const offerName = plan.name;
     const companyData = {
+      planId: plan.id,
       name: dto.company.name.trim(),
       legalName: this.nullableTrimmed(dto.company.legalName),
       siret: this.nullableTrimmed(dto.company.siret),
@@ -207,6 +312,7 @@ export class PlatformProvisioningService {
       const subscription = await transaction.companySubscription.create({
         data: {
           companyId: company.id,
+          planId: plan.id,
           offerName,
           contractReference: this.nullableTrimmed(dto.offer.contractReference),
           startsAt,
@@ -252,6 +358,7 @@ export class PlatformProvisioningService {
           companyId: company.id,
           action: 'COMPANY_PROVISIONED',
           details: {
+            planId: plan.id,
             offerName,
             invitationCount: invitations.length,
             roles: members.map((member) => member.role),
@@ -289,6 +396,11 @@ export class PlatformProvisioningService {
     const members = await this.prepareMembers(dto.members, false);
     await this.assertEmailsAvailable(members);
     const invitations = await this.prisma.$transaction(async (transaction) => {
+      await this.plans.assertMembersFit(
+        companyId,
+        members.map((member) => member.role),
+        transaction,
+      );
       const created: PreparedInvitation[] = [];
       for (const member of members) {
         const user = await transaction.user.create({
@@ -438,6 +550,15 @@ export class PlatformProvisioningService {
     }
 
     const updated = await this.prisma.$transaction(async (transaction) => {
+      if (isActive && !user.isActive && user.role !== 'ADMIN') {
+        await this.plans.assertMembersFit(
+          user.companyId,
+          [user.role],
+          transaction,
+        );
+      } else {
+        await this.plans.lockCompany(transaction, user.companyId);
+      }
       const nextUser = await transaction.user.update({
         where: { id: user.id },
         data: { isActive },
@@ -461,6 +582,61 @@ export class PlatformProvisioningService {
       return nextUser;
     });
     return updated;
+  }
+
+  async setCompanyPlan(
+    companyId: string,
+    planId: string,
+    actor: PlatformAdminIdentity,
+  ) {
+    const plan = await this.plans.findSellablePlan(planId);
+    return this.prisma.$transaction(async (transaction) => {
+      await this.plans.lockCompany(transaction, companyId);
+      const company = await transaction.company.findUnique({
+        where: { id: companyId },
+        select: { planId: true },
+      });
+      if (!company) throw new NotFoundException('Entreprise introuvable');
+
+      await this.plans.assertCompanyFitsPlan(
+        companyId,
+        plan,
+        transaction,
+      );
+      const updatedCompany = await transaction.company.update({
+        where: { id: companyId },
+        data: { planId: plan.id },
+        select: {
+          id: true,
+          plan: {
+            select: {
+              id: true,
+              name: true,
+              monthlyPriceCents: true,
+              maxWorkers: true,
+              maxActiveChantiers: true,
+              maxPatrons: true,
+              maxComptables: true,
+              maxConducteurs: true,
+              monthlyAiAnalysisLimit: true,
+              isSellable: true,
+            },
+          },
+        },
+      });
+      await transaction.platformAdminAuditLog.create({
+        data: {
+          actorId: actor.id,
+          companyId,
+          action: 'COMPANY_PLAN_CHANGED',
+          details: { previousPlanId: company.planId, planId: plan.id },
+        },
+      });
+      return {
+        ...updatedCompany,
+        plan: { ...updatedCompany.plan, isLegacy: !updatedCompany.plan.isSellable },
+      };
+    });
   }
 
   private async prepareMembers(

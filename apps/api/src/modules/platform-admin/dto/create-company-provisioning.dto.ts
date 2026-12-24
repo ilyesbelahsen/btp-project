@@ -68,8 +68,8 @@ export class CreateCompanyProfileDto {
 export class CreateCompanyOfferDto {
   @IsString()
   @MinLength(2)
-  @MaxLength(100)
-  name: string;
+  @MaxLength(40)
+  planId: string;
 
   @IsOptional()
   @IsString()
@@ -82,6 +82,13 @@ export class CreateCompanyOfferDto {
   @IsOptional()
   @IsDateString()
   endsAt?: string;
+}
+
+export class UpdateCompanyPlanDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(40)
+  planId: string;
 }
 
 export class InviteCompanyMemberDto {

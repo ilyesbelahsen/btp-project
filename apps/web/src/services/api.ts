@@ -20,11 +20,23 @@ type RetryableRequest = {
 
 let refreshRequest: Promise<unknown> | null = null;
 
+function withWebSessionRefreshLock<T>(
+  refresh: () => Promise<T>,
+): Promise<T> {
+  if (typeof navigator === "undefined" || !("locks" in navigator)) {
+    return refresh();
+  }
+
+  return navigator.locks
+    .request<Promise<T>>("btp-web-session-refresh", refresh)
+    .then((result) => result);
+}
+
 export function refreshWebSession(): Promise<unknown> {
   if (!refreshRequest) {
-    refreshRequest = api
-      .post("/auth/web/refresh")
-      .then(({ data }) => data)
+    refreshRequest = withWebSessionRefreshLock(() =>
+      api.post("/auth/web/refresh").then(({ data }) => data),
+    )
       .finally(() => {
         refreshRequest = null;
       });
@@ -41,6 +53,10 @@ api.interceptors.response.use(
     }
 
     const request = error.config as RetryableRequest | undefined;
+    if (request?.url === "/auth/web/login") {
+      return Promise.reject(error);
+    }
+
     if (!request || request._retry || request.url === "/auth/web/refresh") {
       useAuthStore.getState().clearAuth();
       window.dispatchEvent(new Event("auth:expired"));

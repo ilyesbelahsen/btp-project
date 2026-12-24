@@ -81,6 +81,12 @@ export const CreateFournisseurSchema = z
               contact.commercialLastName,
               "Le nom du commercial est requis",
             ],
+            [
+              "commercialPhone",
+              contact.commercialPhone,
+              "Le téléphone du commercial est requis",
+            ],
+            ["domaine", contact.domaine, "Le domaine d’activité est requis"],
           ]
         : [
             [
@@ -93,6 +99,8 @@ export const CreateFournisseurSchema = z
               contact.lastName,
               "Le nom du sous-traitant est requis",
             ],
+            ["fonction", contact.fonction, "La fonction est requise"],
+            ["phone", contact.phone, "Le téléphone est requis"],
           ];
 
     for (const [field, value, message] of requiredFields) {

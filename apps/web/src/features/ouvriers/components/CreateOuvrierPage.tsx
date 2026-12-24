@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TempPasswordBanner } from "@/features/ouvriers/components/TempPasswordBanner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { useCompanyPlan } from "@/features/company/hooks/useCompanyProfile";
+import { PlanCapacityNotice } from "@/features/company/components/PlanCapacityNotice";
 
 const dialogControlClassName =
   "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]";
@@ -35,6 +37,7 @@ export function CreateOuvrierPage({
 }) {
   const router = useRouter();
   const mutation = useCreateOuvrier();
+  const plan = useCompanyPlan();
   const [createdOuvrier, setCreatedOuvrier] = useState<CreatedOuvrier | null>(
     null,
   );
@@ -46,6 +49,12 @@ export function CreateOuvrierPage({
   } = useForm<CreateOuvrierFormInput, unknown, CreateOuvrierFormData>({
     resolver: zodResolver(CreateOuvrierSchema),
   });
+  const workerLimit = plan.data?.limits.workers;
+  const canCreateWorker =
+    plan.data !== undefined &&
+    (workerLimit === null ||
+      (typeof workerLimit === "number" &&
+        plan.data.usage.workers < workerLimit));
 
   function closeForm() {
     if (onClose) {
@@ -137,6 +146,18 @@ export function CreateOuvrierPage({
               : "space-y-7 rounded-lg border border-stone-200 bg-white p-5 shadow-sm sm:p-7"
           }
         >
+          {plan.isError && (
+            <p
+              role="alert"
+              className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              Impossible de charger votre forfait. La création est
+              temporairement indisponible.
+            </p>
+          )}
+          {plan.data && (
+            <PlanCapacityNotice plan={plan.data} resource="workers" />
+          )}
           {mutation.isError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700">
               {(mutation.error as ApiError)?.response?.data?.message ??
@@ -309,7 +330,11 @@ export function CreateOuvrierPage({
                   {errors.tauxHoraire.message}
                 </p>
               )}
-              <p className={inDialog ? "text-xs text-[#74766E]" : "text-xs text-stone-500"}>
+              <p
+                className={
+                  inDialog ? "text-xs text-[#74766E]" : "text-xs text-stone-500"
+                }
+              >
                 Utilisé pour le calcul du coût main d&apos;œuvre sur les
                 chantiers
               </p>
@@ -326,7 +351,10 @@ export function CreateOuvrierPage({
             <Button type="button" variant="outline" onClick={closeForm}>
               Annuler
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button
+              type="submit"
+              disabled={mutation.isPending || !canCreateWorker}
+            >
               {mutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}

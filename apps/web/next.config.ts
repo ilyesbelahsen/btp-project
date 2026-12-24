@@ -5,7 +5,6 @@ const withPWA = require("next-pwa")({
   disable: process.env.NODE_ENV === "development",
   register: true,
   skipWaiting: true,
-  port: process.env.PORT || 3001,
 });
 
 const apiOrigin = process.env.API_ORIGIN;

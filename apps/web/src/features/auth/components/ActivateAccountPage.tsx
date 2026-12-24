@@ -1,11 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CheckCircle2, HardHat, Loader2, ShieldCheck } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  HardHat,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
+
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +61,10 @@ function ActivationFormView({ token }: { token: string }) {
             </p>
           </div>
         </div>
-        <Button asChild className="h-11 w-full rounded-[4px] bg-[#B6532F] text-[#FFFEFA] hover:bg-[#252823]">
+        <Button
+          asChild
+          className="h-11 w-full rounded-[4px] bg-[#B6532F] text-[#FFFEFA] hover:bg-[#252823]"
+        >
           <Link href="/login">Aller à la connexion</Link>
         </Button>
       </div>
@@ -80,7 +90,10 @@ function ActivationFormView({ token }: { token: string }) {
         </div>
       ) : null}
       <div className="space-y-1.5">
-        <Label htmlFor="password" className="text-sm font-medium text-[#41443D]">
+        <Label
+          htmlFor="password"
+          className="text-sm font-medium text-[#41443D]"
+        >
           Nouveau mot de passe
         </Label>
         <Input
@@ -93,11 +106,16 @@ function ActivationFormView({ token }: { token: string }) {
         />
         <p className="text-xs text-[#74766E]">12 caractères minimum.</p>
         {form.formState.errors.password ? (
-          <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
+          <p className="text-xs text-destructive">
+            {form.formState.errors.password.message}
+          </p>
         ) : null}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="confirmation" className="text-sm font-medium text-[#41443D]">
+        <Label
+          htmlFor="confirmation"
+          className="text-sm font-medium text-[#41443D]"
+        >
           Confirmer le mot de passe
         </Label>
         <Input
@@ -109,7 +127,9 @@ function ActivationFormView({ token }: { token: string }) {
           {...form.register("confirmation")}
         />
         {form.formState.errors.confirmation ? (
-          <p className="text-xs text-destructive">{form.formState.errors.confirmation.message}</p>
+          <p className="text-xs text-destructive">
+            {form.formState.errors.confirmation.message}
+          </p>
         ) : null}
       </div>
       <Button
@@ -118,7 +138,9 @@ function ActivationFormView({ token }: { token: string }) {
         disabled={mutation.isPending}
       >
         {mutation.isPending ? (
-          <><Loader2 className="size-4 animate-spin" /> Activation…</>
+          <>
+            <Loader2 className="size-4 animate-spin" /> Activation…
+          </>
         ) : (
           "Activer mon compte"
         )}
@@ -127,17 +149,11 @@ function ActivationFormView({ token }: { token: string }) {
   );
 }
 
-export function ActivateAccountPage() {
-  const [token, setToken] = useState("");
-
+export function ActivateAccountPage({ token }: { token: string }) {
   useEffect(() => {
-    const inviteToken = new URLSearchParams(window.location.search)
-      .get("token")
-      ?.trim();
-    if (!inviteToken) return;
-    setToken(inviteToken);
+    if (!token) return;
     window.history.replaceState({}, "", window.location.pathname);
-  }, []);
+  }, [token]);
 
   return (
     <div className="grid min-h-screen bg-[#F6F5F1] lg:grid-cols-[0.9fr_1.1fr]">
@@ -147,7 +163,9 @@ export function ActivateAccountPage() {
           <div className="relative rounded-[8px_8px_8px_2px] bg-[#D86E3B] p-2.5 text-[#252823]">
             <HardHat className="size-6" />
           </div>
-          <span className="relative text-lg font-bold tracking-tight">BTP Manager</span>
+          <span className="relative text-lg font-bold tracking-tight">
+            BTP Manager
+          </span>
         </div>
         <div className="relative max-w-md space-y-4">
           <ShieldCheck className="size-7 text-[#D98258]" />
@@ -155,10 +173,13 @@ export function ActivateAccountPage() {
             Votre accès professionnel, prêt en toute sécurité.
           </h1>
           <p className="text-sm leading-6 text-[#C1C1BA]">
-            Choisissez un mot de passe personnel pour rejoindre l’espace de votre entreprise.
+            Choisissez un mot de passe personnel pour rejoindre l’espace de
+            votre entreprise.
           </p>
         </div>
-        <p className="relative text-xs text-[#C1C1BA]">Plateforme de gestion BTP</p>
+        <p className="relative text-xs text-[#C1C1BA]">
+          Plateforme de gestion BTP
+        </p>
       </div>
 
       <div className="flex flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-16">
@@ -167,7 +188,9 @@ export function ActivateAccountPage() {
             <div className="rounded-[8px_8px_8px_2px] bg-[#252823] p-3 text-[#FFFEFA]">
               <HardHat className="size-7" />
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#252823]">BTP Manager</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#252823]">
+              BTP Manager
+            </h1>
           </div>
           <div className="space-y-2">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#74766E]">
@@ -187,12 +210,16 @@ export function ActivateAccountPage() {
               <ActivationFormView token={token} />
             ) : (
               <div role="alert" className="text-sm text-red-700">
-                Demandez une nouvelle invitation au responsable de votre entreprise.
+                Demandez une nouvelle invitation au responsable de votre
+                entreprise.
               </div>
             )}
           </div>
           <p className="text-center text-xs text-[#74766E]">
-            <Link href="/login" className="font-medium text-[#A94D2A] hover:underline">
+            <Link
+              href="/login"
+              className="font-medium text-[#A94D2A] hover:underline"
+            >
               Retour à la connexion
             </Link>
           </p>

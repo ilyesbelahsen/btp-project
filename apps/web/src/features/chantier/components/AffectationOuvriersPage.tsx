@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { UserPlus, ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import {
@@ -8,7 +7,6 @@ import {
   useChantiers,
 } from "@/features/chantier/hooks/useChantiers";
 import { useOuvriers } from "@/features/ouvriers/hooks/useOuvriers";
-import type { Ouvrier } from "@/features/ouvriers/types";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { OuvrierAffecteRow } from "@/features/chantier/components/OuvrierAffecteRow";

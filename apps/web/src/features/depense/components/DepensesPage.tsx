@@ -18,7 +18,13 @@ import { formatEur } from "@/features/depense/components/formatters";
 import { NoteFraisRow } from "@/features/note-frais/components/NoteFraisRow";
 import { useNotesFrais } from "@/features/note-frais/hooks/useNotesFrais";
 
-export function DepensesPage({ chantierId }: { chantierId: string }) {
+export function DepensesPage({
+  chantierId,
+  returnToReporting,
+}: {
+  chantierId: string;
+  returnToReporting?: string | null;
+}) {
   const { user } = useAuthStore();
   const canManage = canManageBusiness(user?.role);
   const canCreate = canManage || user?.role === "CONDUCTEUR";
@@ -66,12 +72,16 @@ export function DepensesPage({ chantierId }: { chantierId: string }) {
             title="Dépenses"
             description={chantierName}
             leading={
-              <Link href="/dashboard/chantiers">
+              <Link href={returnToReporting ?? "/dashboard/chantiers"}>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="size-10 rounded-[4px] text-[#41443D] hover:bg-[#EAE9E3] hover:text-[#252823] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#D86E3B]"
-                  aria-label="Retour aux chantiers"
+                  aria-label={
+                    returnToReporting
+                      ? "Retour au reporting"
+                      : "Retour aux chantiers"
+                  }
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Button>

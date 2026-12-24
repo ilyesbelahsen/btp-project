@@ -26,4 +26,33 @@ describe('AuthService', () => {
       service.login({ email: 'patron@example.com', password: 'any-password' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
+
+  it('does not allow an inactive account to renew its session', async () => {
+    const usersService = {
+      findById: jest.fn().mockResolvedValue({
+        id: 'user-1',
+        isActive: false,
+      }),
+    };
+    const jwtService = {
+      verify: jest.fn().mockReturnValue({ sub: 'user-1', exp: 1_900_000_000 }),
+    };
+    const config = {
+      getOrThrow: jest.fn().mockReturnValue('refresh-secret'),
+    };
+    const redisService = {
+      setIfAbsent: jest.fn(),
+    };
+    const service = new AuthService(
+      usersService as unknown as UsersService,
+      jwtService as unknown as JwtService,
+      config as unknown as ConfigService,
+      redisService as unknown as RedisService,
+    );
+
+    await expect(service.refresh({ refreshToken: 'refresh-token' })).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(redisService.setIfAbsent).not.toHaveBeenCalled();
+  });
 });

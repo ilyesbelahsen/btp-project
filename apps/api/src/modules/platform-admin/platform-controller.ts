@@ -17,7 +17,9 @@ import {
   CreateCompanyInvitationsDto,
   CreateCompanyProvisioningDto,
   SetCompanyUserStatusDto,
+  UpdateCompanyPlanDto,
 } from './dto/create-company-provisioning.dto';
+import { UpdateSubscriptionPlanDto } from './dto/update-subscription-plan.dto';
 import { PlatformAdminGuard } from './guards/platform-admin.guard';
 import { PlatformProvisioningService } from './platform-provisioning.service';
 
@@ -33,6 +35,28 @@ export class PlatformController {
   @ApiOperation({ summary: 'Consulte les indicateurs du back-office' })
   getOverview() {
     return this.provisioningService.getOverview();
+  }
+
+  @Get('plans')
+  @ApiOperation({ summary: 'Liste les forfaits proposés aux entreprises' })
+  listPlans() {
+    return this.provisioningService.listPlans();
+  }
+
+  @Get('plans/catalog')
+  @ApiOperation({ summary: 'Consulte le catalogue complet des forfaits' })
+  listPlanCatalog() {
+    return this.provisioningService.listPlanCatalog();
+  }
+
+  @Patch('plans/:planId')
+  @ApiOperation({ summary: 'Modifie la configuration d’un forfait' })
+  updatePlan(
+    @Param('planId') planId: string,
+    @Body() dto: UpdateSubscriptionPlanDto,
+    @CurrentPlatformAdmin() actor: PlatformAdminIdentity,
+  ) {
+    return this.provisioningService.updatePlan(planId, dto, actor);
   }
 
   @Get('companies')
@@ -54,6 +78,20 @@ export class PlatformController {
     @CurrentPlatformAdmin() actor: PlatformAdminIdentity,
   ) {
     return this.provisioningService.createCompany(dto, actor);
+  }
+
+  @Patch('companies/:companyId/plan')
+  @ApiOperation({ summary: 'Attribue un forfait à une entreprise existante' })
+  setCompanyPlan(
+    @Param('companyId') companyId: string,
+    @Body() dto: UpdateCompanyPlanDto,
+    @CurrentPlatformAdmin() actor: PlatformAdminIdentity,
+  ) {
+    return this.provisioningService.setCompanyPlan(
+      companyId,
+      dto.planId,
+      actor,
+    );
   }
 
   @Post('companies/:companyId/invitations')

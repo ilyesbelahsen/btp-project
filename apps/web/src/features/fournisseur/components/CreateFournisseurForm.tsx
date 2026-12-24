@@ -95,6 +95,7 @@ export function CreateFournisseurForm({
           </p>
         </>
       )}
+
       <div
         className={
           embedded
@@ -103,9 +104,13 @@ export function CreateFournisseurForm({
         }
       >
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <Label htmlFor="fournisseur-type">Type de contact *</Label>
+          <Label htmlFor="fournisseur-type">
+            Type de contact
+            <RequiredMark />
+          </Label>
           <Select
             id="fournisseur-type"
+            required
             className={embedded ? dialogControlClassName : undefined}
             {...register("type")}
           >
@@ -116,9 +121,13 @@ export function CreateFournisseurForm({
         {type === "MATERIAUX" ? (
           <>
             <div className="flex flex-col gap-1 sm:col-span-2">
-              <Label htmlFor="fournisseur-company">Nom de la société *</Label>
+              <Label htmlFor="fournisseur-company">
+                Nom de la société
+                <RequiredMark />
+              </Label>
               <Input
                 id="fournisseur-company"
+                required
                 autoComplete="organization"
                 className={embedded ? dialogControlClassName : undefined}
                 {...register("companyName")}
@@ -130,17 +139,19 @@ export function CreateFournisseurForm({
               )}
             </div>
             <ContactField
-              label="Prénom du commercial *"
+              label="Prénom du commercial"
               name="commercialFirstName"
               register={register}
               error={errors.commercialFirstName?.message}
+              required
               embedded={embedded}
             />
             <ContactField
-              label="Nom du commercial *"
+              label="Nom du commercial"
               name="commercialLastName"
               register={register}
               error={errors.commercialLastName?.message}
+              required
               embedded={embedded}
             />
             <ContactField
@@ -149,6 +160,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.commercialPhone?.message}
               type="tel"
+              required
               embedded={embedded}
             />
             <ContactField
@@ -160,29 +172,32 @@ export function CreateFournisseurForm({
               embedded={embedded}
             />
             <ContactField
-              label="Domaine"
+              label="Domaine d’activité"
               name="domaine"
               register={register}
               error={errors.domaine?.message}
+              required
               embedded={embedded}
             />
           </>
         ) : (
           <>
             <ContactField
-              label="Nom *"
+              label="Nom"
               name="lastName"
               register={register}
               error={errors.lastName?.message}
               autoComplete="family-name"
+              required
               embedded={embedded}
             />
             <ContactField
-              label="Prénom *"
+              label="Prénom"
               name="firstName"
               register={register}
               error={errors.firstName?.message}
               autoComplete="given-name"
+              required
               embedded={embedded}
             />
             <ContactField
@@ -190,6 +205,7 @@ export function CreateFournisseurForm({
               name="fonction"
               register={register}
               error={errors.fonction?.message}
+              required
               embedded={embedded}
             />
             <ContactField
@@ -198,6 +214,7 @@ export function CreateFournisseurForm({
               register={register}
               error={errors.phone?.message}
               type="tel"
+              required
               embedded={embedded}
             />
             <ContactField
@@ -239,6 +256,7 @@ function ContactField({
   error,
   type = "text",
   autoComplete,
+  required = false,
   embedded = false,
 }: {
   label: string;
@@ -247,20 +265,36 @@ function ContactField({
   error?: string;
   type?: string;
   autoComplete?: string;
+  required?: boolean;
   embedded?: boolean;
 }) {
   const id = `fournisseur-${name}`;
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {required ? <RequiredMark /> : null}
+      </Label>
       <Input
         id={id}
         type={type}
+        required={required}
         autoComplete={autoComplete}
         className={embedded ? dialogControlClassName : undefined}
         {...register(name)}
       />
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
+  );
+}
+
+function RequiredMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="ml-1 text-sm font-bold text-[#D86E3B]"
+    >
+      *
+    </span>
   );
 }

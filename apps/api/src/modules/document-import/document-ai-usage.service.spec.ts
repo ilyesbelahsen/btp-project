@@ -4,11 +4,15 @@ import { DocumentAiUsageService } from './document-ai-usage.service';
 function createUsageService(
   period: { id: string; analysesCount: number },
   aiUsageStatus = 'APPEL_EN_COURS',
+  planMonthlyLimit: number | null = null,
 ) {
   const transaction = {
     $queryRaw: jest.fn().mockResolvedValue([]),
     company: {
-      findUnique: jest.fn().mockResolvedValue({ aiMonthlyAnalysisLimit: 30 }),
+      findUnique: jest.fn().mockResolvedValue({
+        aiMonthlyAnalysisLimit: 30,
+        plan: { monthlyAiAnalysisLimit: planMonthlyLimit },
+      }),
     },
     companyAiUsagePeriod: {
       upsert: jest.fn().mockResolvedValue(period),
@@ -30,7 +34,10 @@ function createUsageService(
         callback(transaction),
     ),
     company: {
-      findUnique: jest.fn().mockResolvedValue({ aiMonthlyAnalysisLimit: 30 }),
+      findUnique: jest.fn().mockResolvedValue({
+        aiMonthlyAnalysisLimit: 30,
+        plan: { monthlyAiAnalysisLimit: planMonthlyLimit },
+      }),
     },
     companyAiUsagePeriod: {
       findUnique: jest.fn().mockResolvedValue(period),
@@ -103,7 +110,6 @@ describe('DocumentAiUsageService', () => {
       id: 'period-1',
       analysesCount: 30,
     });
-
     await expect(
       service.reserveImport({
         id: 'import-1',
@@ -121,6 +127,34 @@ describe('DocumentAiUsageService', () => {
         code: 'AI_MONTHLY_ANALYSIS_LIMIT_REACHED',
         monthlyLimit: 30,
         usedAnalyses: 30,
+      },
+    });
+    expect(transaction.documentImport.create).not.toHaveBeenCalled();
+  });
+
+  it('uses the selected package AI quota instead of the legacy company default', async () => {
+    const { service, transaction } = createUsageService(
+      { id: 'period-1', analysesCount: 3 },
+      'APPEL_EN_COURS',
+      3,
+    );
+
+    await expect(
+      service.reserveImport({
+        id: 'import-1',
+        companyId: 'company-1',
+        createdById: 'user-1',
+        context: 'CREATION_CHANTIER',
+        fileName: 'devis.pdf',
+        contentType: 'application/pdf',
+        status: 'EN_COURS',
+        expiresAt: new Date('2026-12-19T00:00:00.000Z'),
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'AI_MONTHLY_ANALYSIS_LIMIT_REACHED',
+        monthlyLimit: 3,
+        usedAnalyses: 3,
       },
     });
     expect(transaction.documentImport.create).not.toHaveBeenCalled();

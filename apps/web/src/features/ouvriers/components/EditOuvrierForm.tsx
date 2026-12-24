@@ -77,7 +77,9 @@ export function EditOuvrierForm({
     >
       <h2
         className={
-          inDialog ? "text-sm font-semibold text-[#252823]" : "text-sm font-semibold text-stone-900"
+          inDialog
+            ? "text-sm font-semibold text-[#252823]"
+            : "text-sm font-semibold text-stone-900"
         }
       >
         Modifier les coordonnées

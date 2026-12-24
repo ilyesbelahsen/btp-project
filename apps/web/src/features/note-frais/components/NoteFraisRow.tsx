@@ -119,6 +119,18 @@ export function NoteFraisRow({
           Remboursée le {formatDate(noteFrais.dateRemboursement)}
         </p>
       )}
+      {noteFrais.justificatif && (
+        <a
+          href={noteFrais.justificatif.downloadUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-flex max-w-full text-xs font-medium text-[#B65328] underline underline-offset-2 hover:text-[#252823]"
+        >
+          <span className="truncate">
+            Consulter le justificatif — {noteFrais.justificatif.fileName}
+          </span>
+        </a>
+      )}
 
       {!readOnly && canValidate && noteFrais.statut === "EN_ATTENTE" && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#DEDED6] pt-3">

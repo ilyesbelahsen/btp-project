@@ -6,6 +6,7 @@ import { CompanyDetailPage } from '../features/companies/components/CompanyDetai
 import { CompanyListPage } from '../features/companies/components/CompanyListPage';
 import { CreateCompanyPage } from '../features/companies/components/CreateCompanyPage';
 import { DashboardPage } from '../features/dashboard/components/DashboardPage';
+import { PlanCatalogPage } from '../features/plans/components/PlanCatalogPage';
 import { AdminLayout } from './AdminLayout';
 import { FullScreenState } from '../components/FullScreenState';
 
@@ -38,6 +39,7 @@ export function App() {
         <Route path="/companies" element={<CompanyListPage />} />
         <Route path="/companies/new" element={<CreateCompanyPage />} />
         <Route path="/companies/:companyId" element={<CompanyDetailPage />} />
+        <Route path="/plans" element={<PlanCatalogPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

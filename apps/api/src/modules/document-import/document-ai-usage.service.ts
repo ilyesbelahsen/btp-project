@@ -40,9 +40,14 @@ export class DocumentAiUsageService {
       await this.lockCompany(transaction, companyId);
       const company = await transaction.company.findUnique({
         where: { id: companyId },
-        select: { aiMonthlyAnalysisLimit: true },
+        select: {
+          aiMonthlyAnalysisLimit: true,
+          plan: { select: { monthlyAiAnalysisLimit: true } },
+        },
       });
       if (!company) throw new NotFoundException('Entreprise introuvable');
+      const monthlyLimit =
+        company.plan.monthlyAiAnalysisLimit ?? company.aiMonthlyAnalysisLimit;
 
       const periodStart = getCurrentPeriodStart();
       const period = await transaction.companyAiUsagePeriod.upsert({
@@ -65,15 +70,14 @@ export class DocumentAiUsageService {
         });
 
       if (
-        currentPeriod.analysesCount + inputs.length >
-        company.aiMonthlyAnalysisLimit
+        currentPeriod.analysesCount + inputs.length > monthlyLimit
       ) {
         throw new HttpException(
           {
             statusCode: HttpStatus.TOO_MANY_REQUESTS,
             code: 'AI_MONTHLY_ANALYSIS_LIMIT_REACHED',
-            message: `La limite mensuelle de ${company.aiMonthlyAnalysisLimit} analyses documentaires est atteinte.`,
-            monthlyLimit: company.aiMonthlyAnalysisLimit,
+            message: `La limite mensuelle de ${monthlyLimit} analyses documentaires est atteinte.`,
+            monthlyLimit,
             usedAnalyses: currentPeriod.analysesCount,
             requestedAnalyses: inputs.length,
           },
@@ -243,7 +247,10 @@ export class DocumentAiUsageService {
   async getCurrentUsage(companyId: string) {
     const company = await this.prisma.company.findUnique({
       where: { id: companyId },
-      select: { aiMonthlyAnalysisLimit: true },
+      select: {
+        aiMonthlyAnalysisLimit: true,
+        plan: { select: { monthlyAiAnalysisLimit: true } },
+      },
     });
     if (!company) throw new NotFoundException('Entreprise introuvable');
 
@@ -253,7 +260,8 @@ export class DocumentAiUsageService {
       where: { companyId_periodStart: { companyId, periodStart } },
     });
     const usedAnalyses = period?.analysesCount ?? 0;
-    const monthlyLimit = company.aiMonthlyAnalysisLimit;
+    const monthlyLimit =
+      company.plan.monthlyAiAnalysisLimit ?? company.aiMonthlyAnalysisLimit;
 
     return {
       periodStart,

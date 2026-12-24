@@ -28,6 +28,9 @@ export function canAccessDesktopPath(
 ): boolean {
   if (!canReadBusiness(role)) return pathname.endsWith("/forbidden");
   if (pathname.startsWith("/dashboard/entreprise")) return true;
+  if (pathname.startsWith("/dashboard/acces")) {
+    return role === "ADMIN" || role === "PATRON";
+  }
   if (
     role === "CONDUCTEUR" &&
     (pathname.includes("/ouvriers") ||

@@ -425,7 +425,10 @@ export function IndemnitesPage() {
             <tbody>
               {loadingAffectations && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-sm text-[#74766E]">
+                  <td
+                    colSpan={6}
+                    className="p-4 text-center text-sm text-[#74766E]"
+                  >
                     Chargement…
                   </td>
                 </tr>
@@ -439,7 +442,9 @@ export function IndemnitesPage() {
                     <td className="p-3 font-medium text-[#252823]">
                       {affectation.user.lastName} {affectation.user.firstName}
                     </td>
-                    <td className="p-3 text-[#41443D]">{affectation.indemnite.libelle}</td>
+                    <td className="p-3 text-[#41443D]">
+                      {affectation.indemnite.libelle}
+                    </td>
                     <td className="p-3">
                       <div className="flex gap-1">
                         <Input
@@ -511,7 +516,9 @@ export function IndemnitesPage() {
                     <td className="p-3 font-medium text-[#252823]">
                       {affectation.user.lastName} {affectation.user.firstName}
                     </td>
-                    <td className="p-3 text-[#41443D]">{affectation.indemnite.libelle}</td>
+                    <td className="p-3 text-[#41443D]">
+                      {affectation.indemnite.libelle}
+                    </td>
                     <td className="p-3 text-[#41443D]">
                       {new Date(affectation.dateFrom).toLocaleDateString(
                         "fr-FR",
@@ -519,7 +526,9 @@ export function IndemnitesPage() {
                       -{" "}
                       {new Date(affectation.dateTo).toLocaleDateString("fr-FR")}
                     </td>
-                    <td className="p-3 text-right tabular-nums text-[#252823]">{affectation.quantite}</td>
+                    <td className="p-3 text-right tabular-nums text-[#252823]">
+                      {affectation.quantite}
+                    </td>
                     <td className="p-3 text-xs text-[#74766E]">
                       {affectation.createdBy.lastName}
                       {affectation.note ? ` · ${affectation.note}` : ""}

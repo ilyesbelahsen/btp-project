@@ -171,10 +171,7 @@ export function PointagesListPage() {
             <option value="EN_COURS">En cours</option>
             <option value="VALIDE">Validé</option>
           </Select>
-          <PointageFilters
-            filtres={filtres}
-            onFiltresChange={setFiltres}
-          />
+          <PointageFilters filtres={filtres} onFiltresChange={setFiltres} />
         </section>
 
         {successMessage && (

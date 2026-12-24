@@ -49,8 +49,7 @@ export function SituationBillingPanel({
   montantFacturableHT: number;
 }) {
   const [dateEnvoi, setDateEnvoi] = useState(localDateInputValue);
-  const [dateEncaissement, setDateEncaissement] =
-    useState(localDateInputValue);
+  const [dateEncaissement, setDateEncaissement] = useState(localDateInputValue);
   const [montantEncaissement, setMontantEncaissement] = useState(() =>
     facture
       ? Math.max(0, facture.montantNetAPayer - facture.montantEncaisse).toFixed(
@@ -60,9 +59,7 @@ export function SituationBillingPanel({
   );
   const billingAction = useFacturationAction(chantierId);
   const { user } = useAuthStore();
-  const canManage = ["ADMIN", "PATRON", "COMPTABLE"].includes(
-    user?.role ?? "",
-  );
+  const canManage = ["ADMIN", "PATRON", "COMPTABLE"].includes(user?.role ?? "");
   const remaining = facture
     ? Math.max(0, facture.montantNetAPayer - facture.montantEncaisse)
     : 0;
@@ -92,7 +89,12 @@ export function SituationBillingPanel({
   function recordPayment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = Number(montantEncaissement);
-    if (!facture || !dateEncaissement || !Number.isFinite(amount) || amount <= 0) {
+    if (
+      !facture ||
+      !dateEncaissement ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
       return;
     }
     billingAction.mutate({
@@ -235,9 +237,7 @@ export function SituationBillingPanel({
                 <Input
                   type="date"
                   value={dateEncaissement}
-                  onChange={(event) =>
-                    setDateEncaissement(event.target.value)
-                  }
+                  onChange={(event) => setDateEncaissement(event.target.value)}
                   required
                   className="rounded-[4px] border-[#DEDED6] bg-[#FFFEFA]"
                 />

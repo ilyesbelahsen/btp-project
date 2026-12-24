@@ -13,6 +13,8 @@ import { ChantierCard } from "@/features/chantier/components/ChantierCard";
 import type { ChantierStatus } from "@/features/chantier/types";
 import { useAuthStore } from "@/stores/auth.store";
 import { canManageBusiness } from "@/lib/permissions";
+import { useCompanyPlan } from "@/features/company/hooks/useCompanyProfile";
+import { PlanCapacityNotice } from "@/features/company/components/PlanCapacityNotice";
 
 const CreateChantierForm = dynamic(
   () =>
@@ -54,11 +56,16 @@ function ChantierCardSkeleton() {
 
 export function ChantierListPage() {
   const { data: chantiers, isLoading, isError } = useChantiers();
+  const plan = useCompanyPlan();
   const { user } = useAuthStore();
   const [recherche, setRecherche] = useState("");
   const [statut, setStatut] = useState<ChantierStatus | "">("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const canManage = canManageBusiness(user?.role);
+  const chantierLimitReached =
+    plan.data?.limits.activeChantiers !== null &&
+    plan.data !== undefined &&
+    plan.data.usage.activeChantiers >= plan.data.limits.activeChantiers;
   const count = chantiers?.length ?? 0;
   const chantiersFiltres = chantiers?.filter((chantier) => {
     const terme = recherche.trim().toLocaleLowerCase();
@@ -83,6 +90,12 @@ export function ChantierListPage() {
             canManage ? (
               <Button
                 size="sm"
+                disabled={chantierLimitReached}
+                title={
+                  chantierLimitReached
+                    ? "Limite de chantiers du forfait atteinte"
+                    : undefined
+                }
                 className="min-h-11 rounded-[4px] bg-[#D86E3B] text-[#FFFEFA] hover:bg-[#252823] focus-visible:ring-[#D86E3B]"
                 onClick={() => setIsCreateOpen(true)}
               >
@@ -92,6 +105,17 @@ export function ChantierListPage() {
             ) : undefined
           }
         />
+        {plan.isError && (
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-[#FFFEFA] px-4 py-3 text-sm text-red-700"
+          >
+            Impossible de charger les limites de votre forfait.
+          </p>
+        )}
+        {plan.data && (
+          <PlanCapacityNotice plan={plan.data} resource="activeChantiers" />
+        )}
         {isError && (
           <p className="rounded-lg border border-red-200 bg-[#FFFEFA] px-4 py-3 text-sm text-red-700">
             Impossible de charger les chantiers.
@@ -150,15 +174,16 @@ export function ChantierListPage() {
             </>
           ) : isError ? null : !count ? (
             <div className="col-span-full flex flex-col items-center justify-center rounded-lg border border-dashed border-[#DEDED6] bg-[#FFFEFA] px-4 py-16 text-center">
-            <div className="mb-4 rounded-md bg-[#F5EDE7] p-3 text-[#D86E3B]">
+              <div className="mb-4 rounded-md bg-[#F5EDE7] p-3 text-[#D86E3B]">
                 <Building2 className="size-7" />
               </div>
-            <p className="text-sm font-medium text-[#252823]">
+              <p className="text-sm font-medium text-[#252823]">
                 Aucun chantier pour le moment
               </p>
               {canManage && (
                 <Button
                   size="sm"
+                  disabled={chantierLimitReached}
                   className="mt-4"
                   onClick={() => setIsCreateOpen(true)}
                 >
@@ -169,7 +194,7 @@ export function ChantierListPage() {
             </div>
           ) : chantiersFiltres?.length === 0 ? (
             <div className="col-span-full rounded-lg border border-dashed border-[#DEDED6] bg-[#FFFEFA] px-4 py-12 text-center">
-            <p className="text-sm font-medium text-[#252823]">
+              <p className="text-sm font-medium text-[#252823]">
                 Aucun chantier ne correspond à vos filtres.
               </p>
               <Button
@@ -200,7 +225,10 @@ export function ChantierListPage() {
           tone="paper"
           onClose={() => setIsCreateOpen(false)}
         >
-          <CreateChantierForm onCreated={() => setIsCreateOpen(false)} />
+          <CreateChantierForm
+            onCreated={() => setIsCreateOpen(false)}
+            onCancel={() => setIsCreateOpen(false)}
+          />
         </EntityDialog>
       )}
     </div>

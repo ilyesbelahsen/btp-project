@@ -1,8 +1,10 @@
 import { apiRequest } from '../../services/api';
+import { z } from 'zod';
 import {
   CompanyDetailSchema,
   CompanySummarySchema,
   OverviewSchema,
+  PlanSchema,
   ProvisioningResultSchema,
   type CompanyDetail,
   type CompanyMember,
@@ -10,12 +12,17 @@ import {
   type CreateCompanyInput,
   type InviteMemberInput,
   type Overview,
+  type SubscriptionPlan,
   type TenantRole,
 } from './types';
 
 export const companiesService = {
   async getOverview(): Promise<Overview> {
     return OverviewSchema.parse(await apiRequest('/platform/overview'));
+  },
+
+  async listPlans(): Promise<SubscriptionPlan[]> {
+    return PlanSchema.array().parse(await apiRequest('/platform/plans'));
   },
 
   async findCompanies(search = ''): Promise<CompanySummary[]> {
@@ -64,6 +71,17 @@ export const companiesService = {
       method: 'PATCH',
       body: { isActive },
     });
+  },
+
+  async setCompanyPlan(companyId: string, planId: string) {
+    const result = await apiRequest(
+      `/platform/companies/${encodeURIComponent(companyId)}/plan`,
+      { method: 'PATCH', body: { planId } },
+    );
+    return z.object({
+      id: z.string(),
+      plan: PlanSchema,
+    }).parse(result);
   },
 };
 

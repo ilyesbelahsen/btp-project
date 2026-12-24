@@ -9,6 +9,7 @@ import type {
 function invalidateChantiers(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: chantierKeys.list() });
   queryClient.invalidateQueries({ queryKey: ["rapport"] });
+  queryClient.invalidateQueries({ queryKey: ["company", "plan"] });
 }
 
 export function useCreateChantier() {

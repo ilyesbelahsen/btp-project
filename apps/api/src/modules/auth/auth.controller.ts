@@ -15,7 +15,7 @@ import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 
-type RequestWithCookies = Request & {
+type RequestWithCookies = Omit<Request, 'cookies'> & {
   cookies?: Record<string, string | undefined>;
 };
 
@@ -43,12 +43,20 @@ export class AuthController {
   ) {
     const refreshToken = request.cookies?.btp_refresh_token;
     if (!refreshToken) {
+      this.clearWebSession(response);
       throw new UnauthorizedException('Session expirée');
     }
 
-    const session = await this.authService.refresh({ refreshToken });
-    this.setWebSession(response, session);
-    return { user: session.user };
+    try {
+      const session = await this.authService.refresh({ refreshToken });
+      this.setWebSession(response, session);
+      return { user: session.user };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        this.clearWebSession(response);
+      }
+      throw error;
+    }
   }
 
   @Post('web/logout')
@@ -58,10 +66,13 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const refreshToken = request.cookies?.btp_refresh_token;
-    if (refreshToken) {
-      await this.authService.logout({ refreshToken });
+    try {
+      if (refreshToken) {
+        await this.authService.logout({ refreshToken });
+      }
+    } finally {
+      this.clearWebSession(response);
     }
-    this.clearWebSession(response);
   }
 
   @Post('login')
@@ -106,12 +117,7 @@ export class AuthController {
       refreshTokenExpiresAt: number;
     },
   ): void {
-    const cookieOptions = {
-      httpOnly: true,
-      sameSite: 'strict' as const,
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-    };
+    const cookieOptions = this.webCookieOptions();
     const now = Math.floor(Date.now() / 1000);
 
     response.cookie('btp_access_token', session.accessToken, {
@@ -125,7 +131,17 @@ export class AuthController {
   }
 
   private clearWebSession(response: Response): void {
-    response.clearCookie('btp_access_token', { path: '/' });
-    response.clearCookie('btp_refresh_token', { path: '/' });
+    const cookieOptions = this.webCookieOptions();
+    response.clearCookie('btp_access_token', cookieOptions);
+    response.clearCookie('btp_refresh_token', cookieOptions);
+  }
+
+  private webCookieOptions() {
+    return {
+      httpOnly: true,
+      sameSite: 'strict' as const,
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+    };
   }
 }

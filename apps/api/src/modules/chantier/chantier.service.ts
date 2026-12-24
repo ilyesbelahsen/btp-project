@@ -16,6 +16,7 @@ import {
 } from '../../common/task-progress';
 import { CreateChantierDto } from './dto/create-chantier.dto';
 import { UpdateChantierDto } from './dto/update-chantier.dto';
+import { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 
 type ChantierWithTaskPrices = Chantier & {
   taches?: { prixVenduHT: number | null }[];
@@ -25,7 +26,10 @@ export type ChantierWithPrixVente = Chantier & TaskPriceControl;
 
 @Injectable()
 export class ChantierService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly plans: SubscriptionPlanService,
+  ) {}
 
   // US-001 : marge visée = prix de vente - (budget total × coefficient)
   private withPrixVente(
@@ -42,10 +46,9 @@ export class ChantierService {
     companyId: string,
     dto: CreateChantierDto,
   ): Promise<ChantierWithPrixVente> {
-    const chantier = await this.prisma.chantier.create({
-      data: this.getCreateData(companyId, dto),
-    });
-    return this.withPrixVente(chantier);
+    return this.prisma.$transaction((transaction) =>
+      this.createWithTachesInTransaction(transaction, companyId, dto, []),
+    );
   }
 
   async createWithTachesInTransaction(
@@ -59,6 +62,7 @@ export class ChantierService {
       budgetMateriaux?: number;
     }[],
   ): Promise<ChantierWithPrixVente> {
+    await this.plans.assertChantierCapacity(companyId, transaction);
     const chantier = await transaction.chantier.create({
       data: this.getCreateData(companyId, dto),
     });

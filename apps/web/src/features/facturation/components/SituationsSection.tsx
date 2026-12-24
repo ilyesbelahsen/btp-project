@@ -5,9 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChantier } from "@/features/chantier/hooks/useChantiers";
 import { useTachesChantier } from "@/features/chantier/hooks/useTachesChantier";
-import {
-  ReturnGuaranteePanel,
-} from "@/features/facturation/components/ReturnGuaranteePanel";
+import { ReturnGuaranteePanel } from "@/features/facturation/components/ReturnGuaranteePanel";
 import { SituationEditor } from "@/features/facturation/components/SituationEditor";
 import { SituationHistory } from "@/features/facturation/components/SituationHistory";
 import { SituationProcess } from "@/features/facturation/components/SituationProcess";
@@ -67,9 +65,7 @@ export function SituationsSection({
   const progressCeilingSituation = returnStatus
     ? [...visibleSituations]
         .filter((situation) => situation.statut === "VALIDEE")
-        .sort((first, second) =>
-          first.periode.localeCompare(second.periode),
-        )
+        .sort((first, second) => first.periode.localeCompare(second.periode))
         .find(
           (situation) =>
             tasks.length > 0 &&
@@ -82,8 +78,7 @@ export function SituationsSection({
             ),
         )
     : undefined;
-  const progressCeilingPeriod =
-    progressCeilingSituation?.periode.slice(0, 7);
+  const progressCeilingPeriod = progressCeilingSituation?.periode.slice(0, 7);
   const isPeriodBlocked = Boolean(
     progressCeilingPeriod && selectedPeriod > progressCeilingPeriod,
   );
@@ -157,12 +152,9 @@ export function SituationsSection({
             size="icon"
             className="size-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] text-[#41443D] hover:bg-[#EAE9E3]"
             aria-label="Période suivante"
-            disabled={
-              Boolean(
-                progressCeilingPeriod &&
-                  selectedPeriod >= progressCeilingPeriod,
-              )
-            }
+            disabled={Boolean(
+              progressCeilingPeriod && selectedPeriod >= progressCeilingPeriod,
+            )}
             onClick={() => setPeriod(shiftPeriod(selectedPeriod, 1))}
           >
             <ChevronRight aria-hidden="true" className="size-4" />
@@ -181,17 +173,15 @@ export function SituationsSection({
           <p className="mt-1 text-sm text-amber-900">
             Toutes les tâches ont atteint le plafond de{" "}
             {(returnStatus?.avancementMax ?? 100).toLocaleString("fr-FR")} % en{" "}
-            {formatMonth(progressCeilingPeriod ?? selectedPeriod)}. Aucune situation ne peut être
-            créée après cette période.
+            {formatMonth(progressCeilingPeriod ?? selectedPeriod)}. Aucune
+            situation ne peut être créée après cette période.
           </p>
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="mt-3 rounded-[4px] border-amber-300 bg-white text-amber-950"
-            onClick={() =>
-              setPeriod(progressCeilingPeriod ?? selectedPeriod)
-            }
+            onClick={() => setPeriod(progressCeilingPeriod ?? selectedPeriod)}
           >
             Voir la dernière période autorisée
           </Button>

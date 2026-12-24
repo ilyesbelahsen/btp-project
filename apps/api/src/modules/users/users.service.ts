@@ -9,13 +9,17 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOuvrierDto } from './dto/create-ouvrier.dto';
 import { UpdateOuvrierDto } from './dto/update-ouvrier.dto';
+import { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 
 const TEMP_PASSWORD = 'BTP@2026';
 const SALT_ROUNDS = 10;
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly plans: SubscriptionPlanService,
+  ) {}
 
   findByEmail(email: string) {
     return this.prisma.user.findUnique({ where: { email } });
@@ -34,30 +38,33 @@ export class UsersService {
 
     const passwordHash = await bcrypt.hash(TEMP_PASSWORD, SALT_ROUNDS);
 
-    const ouvrier = await this.prisma.user.create({
-      data: {
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        email: dto.email,
-        password: passwordHash,
-        role: 'OUVRIER',
-        companyId,
-        tauxHoraire: dto.tauxHoraire,
-        phone: dto.phone,
-        address: dto.address,
-        numeroCv: dto.numeroCv,
-        mutuelle: dto.mutuelle,
-        contactUrgence: dto.contactUrgence,
-      },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        phone: true,
-        role: true,
-        tauxHoraire: true,
-      },
+    const ouvrier = await this.prisma.$transaction(async (transaction) => {
+      await this.plans.assertMembersFit(companyId, ['OUVRIER'], transaction);
+      return transaction.user.create({
+        data: {
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+          email: dto.email,
+          password: passwordHash,
+          role: 'OUVRIER',
+          companyId,
+          tauxHoraire: dto.tauxHoraire,
+          phone: dto.phone,
+          address: dto.address,
+          numeroCv: dto.numeroCv,
+          mutuelle: dto.mutuelle,
+          contactUrgence: dto.contactUrgence,
+        },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          role: true,
+          tauxHoraire: true,
+        },
+      });
     });
 
     // Le mot de passe temporaire est retourné pour que le patron le communique à l'ouvrier
@@ -78,6 +85,38 @@ export class UsersService {
       },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
+  }
+
+  async findAllCompanyAccounts(companyId: string) {
+    const accounts = await this.prisma.user.findMany({
+      where: {
+        companyId,
+        role: { in: ['PATRON', 'COMPTABLE', 'CONDUCTEUR'] },
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        invitation: {
+          select: { acceptedAt: true, expiresAt: true },
+        },
+      },
+      orderBy: [{ role: 'asc' }, { lastName: 'asc' }, { firstName: 'asc' }],
+    });
+    const now = new Date();
+
+    return accounts.map(({ invitation, isActive, ...account }) => ({
+      ...account,
+      status: isActive
+        ? 'ACTIVE'
+        : invitation && !invitation.acceptedAt && invitation.expiresAt > now
+          ? 'INVITATION_PENDING'
+          : 'INACTIVE',
+    }));
   }
 
   async findOuvrierDetail(id: string, companyId: string) {

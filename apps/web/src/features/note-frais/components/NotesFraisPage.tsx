@@ -20,7 +20,10 @@ export function NotesFraisPage() {
   const user = useAuthStore((state) => state.user);
   const [chantierId, setChantierId] = useState("");
   const [statut, setStatut] = useState<StatutFiltre>("TOUTES");
-  const canValidate = user?.role === "ADMIN" || user?.role === "PATRON" || user?.role === "COMPTABLE";
+  const canValidate =
+    user?.role === "ADMIN" ||
+    user?.role === "PATRON" ||
+    user?.role === "COMPTABLE";
   const { data: chantiers } = useChantiers();
   const {
     data: notesFrais,
@@ -92,7 +95,10 @@ export function NotesFraisPage() {
                   />
                 ))}
               {isError && (
-                <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <p
+                  role="alert"
+                  className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                >
                   Impossible de charger les notes de frais. Réessayez.
                 </p>
               )}

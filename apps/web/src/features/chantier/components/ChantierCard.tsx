@@ -138,7 +138,7 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
           user?.role === "CONDUCTEUR" ? "grid-cols-3" : "grid-cols-5",
         )}
       >
-        {visibleLinks.map(([href, Icon, label]) => (
+        {visibleLinks.map(([href, Icon, label]) =>
           chantier.montantsTachesCoherents ||
           (label !== "Dépenses" && label !== "Situations") ? (
             <Link
@@ -159,8 +159,8 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
               <Icon className="size-3.5" />
               <span className="max-w-full truncate px-1">{label}</span>
             </span>
-          )
-        ))}
+          ),
+        )}
       </div>
       {canManage && chantier.status === "EN_COURS" && (
         <div className="border-t border-[#DEDED6]">

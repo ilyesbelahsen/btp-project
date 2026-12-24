@@ -12,7 +12,7 @@ import {
   UserRound,
   UserRoundPlus,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../../services/api';
@@ -22,6 +22,7 @@ import {
   InviteMemberSchema,
   type CompanyMember,
   type InviteMemberInput,
+  type CompanyPlan,
   type TenantRole,
 } from '../types';
 
@@ -232,6 +233,102 @@ function MemberActions({
   );
 }
 
+function PlanAssignmentPanel({
+  companyId,
+  currentPlan,
+}: {
+  companyId: string;
+  currentPlan: CompanyPlan;
+}) {
+  const queryClient = useQueryClient();
+  const plans = useQuery({
+    queryKey: ['plans'],
+    queryFn: companiesService.listPlans,
+  });
+  const [selectedPlanId, setSelectedPlanId] = useState(currentPlan.id);
+  const updatePlan = useMutation({
+    mutationFn: () =>
+      companiesService.setCompanyPlan(companyId, selectedPlanId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['company', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['companies'] }),
+        queryClient.invalidateQueries({ queryKey: ['platform-overview'] }),
+      ]);
+    },
+  });
+
+  useEffect(() => setSelectedPlanId(currentPlan.id), [currentPlan.id]);
+
+  const selectedPlan = plans.data?.find((plan) => plan.id === selectedPlanId);
+  const formatLimit = (limit: number | null) =>
+    limit === null ? 'Sans limite' : limit.toLocaleString('fr-FR');
+
+  return (
+    <section className="panel plan-assignment-panel">
+      <div className="panel-heading">
+        <span className="section-icon"><ShieldCheck size={17} /></span>
+        <div>
+          <h2>Forfait appliqué</h2>
+          <p>
+            {currentPlan.isLegacy
+              ? 'Compte historique : aucun plafond de forfait avant reclassement.'
+              : `Forfait actuel : ${currentPlan.name}`}
+          </p>
+        </div>
+      </div>
+      {plans.isPending ? (
+        <div className="table-state">Chargement des forfaits…</div>
+      ) : plans.isError ? (
+        <div className="alert alert-error" role="alert">{plans.error.message}</div>
+      ) : (
+        <>
+          <label className="field">
+            <span>Attribuer un forfait</span>
+            <select
+              value={selectedPlanId}
+              onChange={(event) => setSelectedPlanId(event.target.value)}
+            >
+              {plans.data.map((plan) => (
+                <option value={plan.id} key={plan.id}>
+                  {plan.name} · {plan.monthlyPriceCents === null
+                    ? 'sur mesure'
+                    : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(plan.monthlyPriceCents / 100)} € HT/mois`}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selectedPlan ? (
+            <p className="plan-summary">
+              {formatLimit(selectedPlan.maxWorkers)} ouvriers ·{' '}
+              {formatLimit(selectedPlan.maxActiveChantiers)} chantiers actifs ·{' '}
+              {formatLimit(selectedPlan.maxPatrons)} patron(s) ·{' '}
+              {formatLimit(selectedPlan.maxComptables)} comptable(s) ·{' '}
+              {formatLimit(selectedPlan.maxConducteurs)} conducteur(s) ·{' '}
+              {formatLimit(selectedPlan.monthlyAiAnalysisLimit)} analyse(s) IA / mois
+            </p>
+          ) : null}
+          {updatePlan.isError ? (
+            <div className="alert alert-error" role="alert">
+              {updatePlan.error instanceof ApiError
+                ? updatePlan.error.message
+                : updatePlan.error.message}
+            </div>
+          ) : null}
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={updatePlan.isPending || selectedPlanId === currentPlan.id}
+            onClick={() => updatePlan.mutate()}
+          >
+            {updatePlan.isPending ? 'Mise à jour…' : 'Appliquer le forfait'}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function CompanyDetailPage() {
   const { companyId } = useParams<{ companyId: string }>();
   const [newInvitations, setNewInvitations] = useState<ProvisionedInvite[]>([]);
@@ -280,7 +377,8 @@ export function CompanyDetailPage() {
           </div>
           {subscription ? (
             <dl className="detail-list">
-              <div><dt>Offre</dt><dd>{subscription.offerName}</dd></div>
+              <div><dt>Forfait appliqué</dt><dd>{details.plan.name}</dd></div>
+              <div><dt>Libellé contrat</dt><dd>{subscription.offerName}</dd></div>
               <div><dt>Statut</dt><dd>{subscriptionLabel(subscription.status)}</dd></div>
               <div><dt>Référence</dt><dd>{subscription.contractReference ?? '—'}</dd></div>
               <div><dt>Date de début</dt><dd>{formatDate(subscription.startsAt)}</dd></div>
@@ -303,6 +401,8 @@ export function CompanyDetailPage() {
           </dl>
         </section>
       </div>
+
+      <PlanAssignmentPanel companyId={details.id} currentPlan={details.plan} />
 
       {newInvitations.length > 0 ? (
         <section className="panel invitation-results">

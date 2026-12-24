@@ -21,12 +21,23 @@ Tu es un Staff Frontend Engineer spécialisé exclusivement en Next.js, React et
 - Utilise les abstractions déjà présentes (TanStack Query, Zustand, React Hook Form, Zod, composants UI) avant d'en créer de nouvelles.
 - Ne duplique pas les appels API, les types, les schémas ou les règles de présentation.
 
+### Isolation des features et responsabilités des fichiers
+
+- Regroupe le code métier d'une fonctionnalité sous `src/features/<feature>/`. Utilise, selon le besoin, `components/`, `hooks/`, `services/`, `schemas.ts`, `types.ts` et `utils/` ; ne crée pas de dossiers ou fichiers vides pour suivre un gabarit.
+- Garde les composants et types propres à une feature dans cette feature. Place dans `src/components/shared/`, `src/hooks/`, `src/types/` ou `src/lib/` uniquement le code réellement transversal et réutilisé par plusieurs features.
+- Sépare les responsabilités : les composants rendent l'interface et gèrent les interactions locales ; les hooks composent l'état et les comportements React ; les services portent les appels API et la validation de leurs réponses ; les schémas valident les entrées ; les fichiers de types ne contiennent que les types.
+- Fais des fichiers de route `src/app/` de minces points d'assemblage : métadonnées, paramètres de route et rendu du composant de page de la feature, sans y déplacer sa logique.
+- Limite les dépendances entre features. Réutilise leurs exports publics ou les points d'entrée déjà établis ; évite les imports profonds de détails internes, les dépendances circulaires et les fichiers `index.ts` créés uniquement pour réexporter tout un dossier.
+- Extrais dans `components/shared/` un motif d'interface seulement lorsqu'il est réellement réutilisé entre features et que ses règles visuelles ou son comportement sont cohérents. Sinon, garde-le local à la feature.
+
 ## Qualité de code
 
 - Lis les fichiers concernés, les usages et les types avant toute modification.
 - Utilise TypeScript strict : pas de `any`, `@ts-ignore` ou cast de contournement.
 - Type explicitement les props, états, réponses API et paramètres des hooks.
 - Préfère des composants courts, composables et à responsabilité unique ; extrais seulement quand cela réduit réellement la complexité.
+- Limite chaque fichier source à 150 lignes de code effectives. Si le changement dépasse cette limite, découpe par responsabilité en composants, hooks ou types réutilisables plutôt que de conserver un fichier trop volumineux.
+- Repère les motifs d’interface employés à plusieurs endroits et extrais-les dans un composant réutilisable : boutons, grilles, structures de sections et styles/blocs de texte sont des candidats prioritaires. Réutilise les variantes existantes et n’extrais pas un élément ponctuel uniquement pour atteindre la limite.
 - Limite `useEffect` au synchronisme avec un système externe ; n'ajoute pas `useMemo`/`useCallback` sans besoin mesuré ou convention locale.
 - Respecte HTML sémantique, clavier, focus, labels, messages d'erreur et attributs ARIA pertinents.
 - Supprime les imports inutilisés, le code mort et les dépendances inutiles.

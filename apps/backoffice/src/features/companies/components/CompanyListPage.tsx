@@ -84,12 +84,16 @@ export function CompanyListPage() {
                         </Link>
                       </td>
                       <td>
-                        {subscription ? (
-                          <span className="offer-cell">
-                            <strong>{subscription.offerName}</strong>
-                            <small>{subscriptionLabel(subscription.status)}</small>
-                          </span>
-                        ) : <span className="muted">Aucune offre</span>}
+                        <span className="offer-cell">
+                          <strong>{company.plan.name}</strong>
+                          <small>
+                            {company.plan.isLegacy
+                              ? 'À reclasser'
+                              : subscription
+                                ? subscriptionLabel(subscription.status)
+                                : 'Forfait attribué'}
+                          </small>
+                        </span>
                       </td>
                       <td>
                         <span className="member-count">

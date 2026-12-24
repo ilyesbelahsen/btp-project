@@ -55,7 +55,10 @@ export function EntityDialog({
       >
         <header className="flex items-start justify-between gap-4 border-b border-[#DEDED6] bg-[#FFFEFA] px-5 py-4 sm:px-6">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-[#252823]">
+            <h2
+              id={titleId}
+              className="text-lg font-semibold tracking-tight text-[#252823]"
+            >
               {title}
             </h2>
             <p id={descriptionId} className="mt-1 text-sm text-[#74766E]">

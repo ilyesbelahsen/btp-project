@@ -74,8 +74,8 @@ export function PaiePreviewPage() {
   const collapsedIndemnites = indemnites
     .filter(({ id }) => !expandedIndemnites.includes(id))
     .map(({ id }) => id);
-  const hasExpandedIndemnites = indemnites.some(
-    ({ id }) => expandedIndemnites.includes(id),
+  const hasExpandedIndemnites = indemnites.some(({ id }) =>
+    expandedIndemnites.includes(id),
   );
   const runExport = (kind: "csv" | "excel") =>
     exportMutation.mutate(undefined, {
@@ -246,9 +246,7 @@ export function PaiePreviewPage() {
                         <th
                           key={indemnite.id}
                           colSpan={isCollapsed ? 1 : 2}
-                          rowSpan={
-                            isCollapsed && hasExpandedIndemnites ? 2 : 1
-                          }
+                          rowSpan={isCollapsed && hasExpandedIndemnites ? 2 : 1}
                           title={indemnite.libelle}
                           className={
                             isCollapsed
@@ -301,9 +299,7 @@ export function PaiePreviewPage() {
                   {hasExpandedIndemnites && (
                     <tr className="border-t border-[#DEDED6] bg-[#F6F5F1] text-[11px]">
                       {indemnites
-                        .filter(
-                          ({ id }) => expandedIndemnites.includes(id),
-                        )
+                        .filter(({ id }) => expandedIndemnites.includes(id))
                         .map((indemnite) => (
                           <Fragment key={indemnite.id}>
                             <th className="border-l border-[#DEDED6] px-3 py-2 text-right font-medium text-[#74766E]">
@@ -313,7 +309,7 @@ export function PaiePreviewPage() {
                               Prix unitaire
                             </th>
                           </Fragment>
-                      ))}
+                        ))}
                     </tr>
                   )}
                 </thead>

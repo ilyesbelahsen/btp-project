@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Copy, Mail, ShieldCheck } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '../../../services/api';
 import { companiesService, type ProvisionedInvite } from '../companies.service';
@@ -99,6 +99,10 @@ function ProvisioningComplete({ result }: { result: ProvisioningResult }) {
 
 export function CreateCompanyPage() {
   const queryClient = useQueryClient();
+  const plans = useQuery({
+    queryKey: ['plans'],
+    queryFn: companiesService.listPlans,
+  });
   const [provisionedCompany, setProvisionedCompany] =
     useState<ProvisioningResult | null>(null);
   const createCompany = useMutation({
@@ -133,10 +137,17 @@ export function CreateCompanyPage() {
         </div>
       </header>
       {apiError ? <div className="alert alert-error" role="alert">{apiError}</div> : null}
-      <CreateCompanyForm
-        isSubmitting={createCompany.isPending}
-        onSubmit={(input) => createCompany.mutate(input)}
-      />
+      {plans.isPending ? (
+        <div className="table-state">Chargement des forfaits…</div>
+      ) : plans.isError ? (
+        <div className="alert alert-error" role="alert">{plans.error.message}</div>
+      ) : (
+        <CreateCompanyForm
+          plans={plans.data}
+          isSubmitting={createCompany.isPending}
+          onSubmit={(input) => createCompany.mutate(input)}
+        />
+      )}
     </div>
   );
 }

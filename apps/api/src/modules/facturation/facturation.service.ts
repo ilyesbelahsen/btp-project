@@ -430,7 +430,7 @@ export class FacturationService {
     if (!['BROUILLON', 'A_CORRIGER'].includes(situation.statut)) {
       throw new ConflictException('La situation ne peut pas être soumise');
     }
-    return this.updateSituationStatus(id, companyId, 'SOUMISE', {
+    return this.updateSituationStatus(id, 'SOUMISE', {
       submittedAt: new Date(),
     });
   }
@@ -526,7 +526,7 @@ export class FacturationService {
         'Seule une situation soumise peut être corrigée',
       );
     }
-    return this.updateSituationStatus(id, companyId, 'A_CORRIGER', {
+    return this.updateSituationStatus(id, 'A_CORRIGER', {
       motifCorrection: motif.trim(),
     });
   }
@@ -958,7 +958,6 @@ export class FacturationService {
 
   private async updateSituationStatus(
     id: string,
-    companyId: string,
     statut: SituationStatut,
     data: Prisma.SituationUncheckedUpdateInput,
   ) {

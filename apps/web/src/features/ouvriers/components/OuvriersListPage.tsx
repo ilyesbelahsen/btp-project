@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { OuvrierRow } from "@/features/ouvriers/components/OuvrierRow";
 import { OuvrierRowSkeleton } from "@/features/ouvriers/components/OuvrierRowSkeleton";
+import { useCompanyPlan } from "@/features/company/hooks/useCompanyProfile";
+import { PlanCapacityNotice } from "@/features/company/components/PlanCapacityNotice";
 
 const CreateOuvrierPage = dynamic(
   () =>
@@ -43,10 +45,15 @@ const OuvrierDetailPage = dynamic(
 
 export function OuvriersListPage() {
   const { data: ouvriers, isLoading, isError } = useOuvriers();
+  const plan = useCompanyPlan();
   const [recherche, setRecherche] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
   const nombreOuvriers = ouvriers?.length ?? 0;
+  const workerLimitReached =
+    plan.data?.limits.workers !== null &&
+    plan.data !== undefined &&
+    plan.data.usage.workers >= plan.data.limits.workers;
   const selectedWorker = ouvriers?.find(
     (ouvrier) => ouvrier.id === selectedWorkerId,
   );
@@ -76,6 +83,12 @@ export function OuvriersListPage() {
           action={
             <Button
               size="sm"
+              disabled={workerLimitReached}
+              title={
+                workerLimitReached
+                  ? "Limite d’ouvriers du forfait atteinte"
+                  : undefined
+              }
               className="h-11 rounded-[4px] bg-[#D86E3B] px-4 font-semibold text-[#FFFEFA] hover:bg-[#252823] focus-visible:ring-2 focus-visible:ring-[#D86E3B] focus-visible:ring-offset-2"
               onClick={() => setIsCreateOpen(true)}
             >
@@ -84,6 +97,17 @@ export function OuvriersListPage() {
             </Button>
           }
         />
+        {plan.isError && (
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-[#FFFEFA] px-4 py-3 text-sm text-red-700"
+          >
+            Impossible de charger les limites de votre forfait.
+          </p>
+        )}
+        {plan.data && (
+          <PlanCapacityNotice plan={plan.data} resource="workers" />
+        )}
 
         {/* CA2 : recherche */}
         <div className="relative max-w-md">

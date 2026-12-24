@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -50,7 +50,7 @@ export class AuthService {
     }
 
     const user = await this.usersService.findById(payload.sub);
-    if (!user) {
+    if (!user || !user.isActive) {
       throw new UnauthorizedException('Utilisateur introuvable');
     }
 
@@ -94,14 +94,16 @@ export class AuthService {
     const accessToken = this.jwtService.sign(accessPayload);
 
     const refreshToken = this.jwtService.sign(
-      { sub: user.id },
+      { sub: user.id, jti: randomUUID() },
       {
         secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
         expiresIn: this.config.get('JWT_REFRESH_EXPIRES_IN', '30d'),
       },
     );
 
-    const decodedAccessToken = this.jwtService.decode(accessToken);
+    const decodedAccessToken = this.jwtService.verify<{ exp?: number }>(
+      accessToken,
+    );
     if (
       typeof decodedAccessToken !== 'object' ||
       decodedAccessToken === null ||
@@ -110,7 +112,12 @@ export class AuthService {
       throw new Error('Access token expiration is missing');
     }
 
-    const decodedRefreshToken = this.jwtService.decode(refreshToken);
+    const decodedRefreshToken = this.jwtService.verify<{ exp?: number }>(
+      refreshToken,
+      {
+        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      },
+    );
     if (
       typeof decodedRefreshToken !== 'object' ||
       decodedRefreshToken === null ||

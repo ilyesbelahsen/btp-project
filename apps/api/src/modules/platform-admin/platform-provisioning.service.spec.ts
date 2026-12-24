@@ -4,11 +4,13 @@ import type { PlatformAdminIdentity } from './decorators/current-platform-admin.
 import type { CreateCompanyProvisioningDto } from './dto/create-company-provisioning.dto';
 import { PlatformInvitationEmailService } from './platform-invitation-email.service';
 import { PlatformProvisioningService } from './platform-provisioning.service';
+import { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 
 describe('PlatformProvisioningService', () => {
   const transaction = {
-    company: { create: jest.fn() },
+    company: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     companySubscription: { create: jest.fn() },
+    subscriptionPlan: { findUnique: jest.fn(), update: jest.fn() },
     user: { create: jest.fn() },
     userInvitation: { create: jest.fn(), update: jest.fn() },
     platformAdminAuditLog: { create: jest.fn() },
@@ -23,9 +25,30 @@ describe('PlatformProvisioningService', () => {
     assertDeliveryAvailable: jest.fn(),
     sendInvitation: jest.fn(),
   };
+  const plan = {
+    id: 'ESSENTIEL',
+    name: 'Essentiel',
+    monthlyPriceCents: 5900,
+    maxWorkers: 10,
+    maxActiveChantiers: 3,
+    maxPatrons: 1,
+    maxComptables: 1,
+    maxConducteurs: 1,
+    monthlyAiAnalysisLimit: 3,
+    isSellable: true,
+  };
+  const plans = {
+    findSellablePlan: jest.fn().mockResolvedValue(plan),
+    assertProposedMembersFit: jest.fn(),
+    assertMembersFit: jest.fn(),
+    lockCompany: jest.fn(),
+    listSellablePlans: jest.fn(),
+    listAllPlans: jest.fn(),
+  };
   const service = new PlatformProvisioningService(
     prisma as unknown as PrismaService,
     invitationEmail as unknown as PlatformInvitationEmailService,
+    plans as unknown as SubscriptionPlanService,
   );
   const actor: PlatformAdminIdentity = {
     id: 'platform-admin-1',
@@ -49,7 +72,7 @@ describe('PlatformProvisioningService', () => {
     transaction.companySubscription.create.mockResolvedValue({
       id: 'subscription-1',
       companyId: 'company-1',
-      offerName: 'Offre devis',
+      offerName: 'Essentiel',
       contractReference: 'DV-2026-10',
       status: 'ACTIVE',
       startsAt: new Date('2026-12-23T00:00:00.000Z'),
@@ -92,8 +115,17 @@ describe('PlatformProvisioningService', () => {
     expect(transaction.company.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          planId: 'ESSENTIEL',
           name: 'BTP Exemple',
           email: 'patron@exemple.fr',
+        }),
+      }),
+    );
+    expect(transaction.companySubscription.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          planId: 'ESSENTIEL',
+          offerName: 'Essentiel',
         }),
       }),
     );
@@ -120,6 +152,47 @@ describe('PlatformProvisioningService', () => {
     expect(result.invitations[0]?.activationUrl).toContain('token=secret');
   });
 
+  it('updates a package configuration and records the change', async () => {
+    transaction.subscriptionPlan.findUnique.mockResolvedValue(plan);
+    transaction.subscriptionPlan.update.mockResolvedValue({
+      ...plan,
+      name: 'Essentiel Plus',
+      monthlyPriceCents: 6900,
+    });
+
+    await expect(
+      service.updatePlan(
+        'ESSENTIEL',
+        {
+          name: 'Essentiel Plus',
+          monthlyPriceCents: 6900,
+          maxWorkers: 10,
+          maxActiveChantiers: 3,
+          maxPatrons: 1,
+          maxComptables: 1,
+          maxConducteurs: 1,
+          monthlyAiAnalysisLimit: 3,
+          isSellable: true,
+        },
+        actor,
+      ),
+    ).resolves.toMatchObject({
+      id: 'ESSENTIEL',
+      name: 'Essentiel Plus',
+      monthlyPriceCents: 6900,
+    });
+
+    expect(transaction.platformAdminAuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          actorId: actor.id,
+          action: 'SUBSCRIPTION_PLAN_UPDATED',
+          details: expect.objectContaining({ planId: 'ESSENTIEL' }),
+        }),
+      }),
+    );
+  });
+
   function createProvisioningDto(
     role: 'PATRON' | 'COMPTABLE',
   ): CreateCompanyProvisioningDto {
@@ -129,7 +202,7 @@ describe('PlatformProvisioningService', () => {
         email: '',
       },
       offer: {
-        name: ' Offre devis ',
+        planId: 'ESSENTIEL',
         contractReference: ' DV-2026-10 ',
         startsAt: '2026-12-23T00:00:00.000Z',
       },

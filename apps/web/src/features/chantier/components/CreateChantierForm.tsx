@@ -22,6 +22,8 @@ import {
   type CreateChantierFormData,
 } from "@/features/chantier/schemas";
 import { useCreateChantier } from "@/features/chantier/hooks/useChantiers";
+import { useCompanyPlan } from "@/features/company/hooks/useCompanyProfile";
+import { PlanCapacityNotice } from "@/features/company/components/PlanCapacityNotice";
 import type {
   CreateChantierDto,
   TacheDevisInput,
@@ -104,15 +106,25 @@ function getSourceFileNames(
 }
 
 type EditableTaskField =
-  "libelle" | "prixVenduHT" | "budgetMainOeuvre" | "budgetMateriaux";
+  | "libelle"
+  | "prixVenduHT"
+  | "budgetMainOeuvre"
+  | "budgetMateriaux";
 
 const formControlClassName =
   "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]";
 
-export function CreateChantierForm({ onCreated }: { onCreated?: () => void }) {
+export function CreateChantierForm({
+  onCreated,
+  onCancel,
+}: {
+  onCreated?: () => void;
+  onCancel?: () => void;
+}) {
   const router = useRouter();
   const mutation = useCreateChantier();
   const confirmImport = useConfirmDocumentImport();
+  const plan = useCompanyPlan();
   const [importId, setImportId] = useState<string | null>(null);
   const [importDraft, setImportDraft] = useState<DocumentImportDraft | null>(
     null,
@@ -296,20 +308,40 @@ export function CreateChantierForm({ onCreated }: { onCreated?: () => void }) {
 
   const isPending =
     isSubmitting || mutation.isPending || confirmImport.isPending;
+  const activeChantierLimit = plan.data?.limits.activeChantiers;
+  const canCreateChantier =
+    plan.data !== undefined &&
+    (activeChantierLimit === null ||
+      (typeof activeChantierLimit === "number" &&
+        plan.data.usage.activeChantiers < activeChantierLimit));
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-7">
-      <DocumentImportPanel
-        context="CREATION_CHANTIER"
-        allowMultiple
-        importId={importId}
-        onAnalyzed={applyImportedDocument}
-        onAbandoned={() => {
-          setImportId(null);
-          setImportDraft(null);
-          setImportedTasks([]);
-        }}
-      />
+      {plan.isError && (
+        <p
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          Impossible de charger votre forfait. La création est temporairement
+          indisponible.
+        </p>
+      )}
+      {plan.data && (
+        <PlanCapacityNotice plan={plan.data} resource="activeChantiers" />
+      )}
+      {canCreateChantier ? (
+        <DocumentImportPanel
+          context="CREATION_CHANTIER"
+          allowMultiple
+          importId={importId}
+          onAnalyzed={applyImportedDocument}
+          onAbandoned={() => {
+            setImportId(null);
+            setImportDraft(null);
+            setImportedTasks([]);
+          }}
+        />
+      ) : null}
       {importDraft?.context === "CREATION_CHANTIER" && (
         <section className="space-y-3 rounded-lg border border-[#DEDED6] bg-[#ECEBE5] p-4">
           <div>
@@ -590,9 +622,7 @@ export function CreateChantierForm({ onCreated }: { onCreated?: () => void }) {
               aria-invalid={!!errors.budgetMainOeuvre}
               {...register("budgetMainOeuvre", { valueAsNumber: true })}
             />
-            <p className="text-xs text-[#74766E]">
-              Interne + sous-traitance
-            </p>
+            <p className="text-xs text-[#74766E]">Interne + sous-traitance</p>
             {errors.budgetMainOeuvre ? (
               <p className="text-xs text-destructive">
                 {errors.budgetMainOeuvre.message}
@@ -812,12 +842,14 @@ export function CreateChantierForm({ onCreated }: { onCreated?: () => void }) {
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.back()}
+          onClick={() =>
+            onCancel ? onCancel() : router.push("/dashboard/chantiers")
+          }
           disabled={isPending}
         >
           Annuler
         </Button>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending || !canCreateChantier}>
           {isPending ? (
             <>
               <Loader2 className="size-4 animate-spin" />

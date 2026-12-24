@@ -1,19 +1,91 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 import { UsersService } from './users.service';
 
 describe('UsersService', () => {
   const findFirst = jest.fn();
   const findUnique = jest.fn();
+  const findMany = jest.fn();
   const update = jest.fn();
   const deleteUser = jest.fn();
-  const service = new UsersService({
-    user: { findFirst, findUnique, update, delete: deleteUser },
-  } as unknown as PrismaService);
+  const service = new UsersService(
+    {
+      user: { findFirst, findUnique, findMany, update, delete: deleteUser },
+    } as unknown as PrismaService,
+    {} as unknown as SubscriptionPlanService,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('lists only the authenticated company accounts with safe access statuses', async () => {
+    const createdAt = new Date('2026-01-01T00:00:00.000Z');
+    const invitationExpiry = new Date(Date.now() + 60_000);
+    findMany.mockResolvedValue([
+      {
+        id: 'patron-1',
+        firstName: 'Anne',
+        lastName: 'Martin',
+        email: 'anne@example.fr',
+        role: 'PATRON',
+        isActive: true,
+        createdAt,
+        invitation: null,
+      },
+      {
+        id: 'accountant-1',
+        firstName: 'Jean',
+        lastName: 'Dupont',
+        email: 'jean@example.fr',
+        role: 'COMPTABLE',
+        isActive: false,
+        createdAt,
+        invitation: { acceptedAt: null, expiresAt: invitationExpiry },
+      },
+    ]);
+
+    const accounts = await service.findAllCompanyAccounts('company-1');
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: {
+        companyId: 'company-1',
+        role: { in: ['PATRON', 'COMPTABLE', 'CONDUCTEUR'] },
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        invitation: { select: { acceptedAt: true, expiresAt: true } },
+      },
+      orderBy: [{ role: 'asc' }, { lastName: 'asc' }, { firstName: 'asc' }],
+    });
+    expect(accounts).toEqual([
+      {
+        id: 'patron-1',
+        firstName: 'Anne',
+        lastName: 'Martin',
+        email: 'anne@example.fr',
+        role: 'PATRON',
+        createdAt,
+        status: 'ACTIVE',
+      },
+      {
+        id: 'accountant-1',
+        firstName: 'Jean',
+        lastName: 'Dupont',
+        email: 'jean@example.fr',
+        role: 'COMPTABLE',
+        createdAt,
+        status: 'INVITATION_PENDING',
+      },
+    ]);
   });
 
   it('updates only the requested worker in the authenticated company', async () => {

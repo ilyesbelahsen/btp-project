@@ -44,8 +44,7 @@ export function ReturnGuaranteePanel({
   onRetry: () => void;
 }) {
   const [dateEnvoi, setDateEnvoi] = useState(localDateInputValue);
-  const [dateEncaissement, setDateEncaissement] =
-    useState(localDateInputValue);
+  const [dateEncaissement, setDateEncaissement] = useState(localDateInputValue);
   const [montantEncaissement, setMontantEncaissement] = useState(() =>
     status?.facture
       ? Math.max(
@@ -55,9 +54,7 @@ export function ReturnGuaranteePanel({
       : "",
   );
   const user = useAuthStore((state) => state.user);
-  const canManage = ["ADMIN", "PATRON", "COMPTABLE"].includes(
-    user?.role ?? "",
-  );
+  const canManage = ["ADMIN", "PATRON", "COMPTABLE"].includes(user?.role ?? "");
   const createInvoice = useCreateFactureRetourGarantie(chantierId);
   const billingAction = useFacturationAction(chantierId);
   const facture = status?.facture;
@@ -66,9 +63,9 @@ export function ReturnGuaranteePanel({
     : 0;
   const isSent = Boolean(
     facture &&
-      ["ENVOYEE", "PARTIELLEMENT_ENCAISSEE", "ENCAISSEE", "EN_RETARD"].includes(
-        facture.statut,
-      ),
+    ["ENVOYEE", "PARTIELLEMENT_ENCAISSEE", "ENCAISSEE", "EN_RETARD"].includes(
+      facture.statut,
+    ),
   );
   const canRecordPayment = Boolean(facture && isSent && remaining > 0);
   const error =
@@ -95,7 +92,12 @@ export function ReturnGuaranteePanel({
   function recordPayment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = Number(montantEncaissement);
-    if (!facture || !dateEncaissement || !Number.isFinite(amount) || amount <= 0) {
+    if (
+      !facture ||
+      !dateEncaissement ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
       return;
     }
     billingAction.mutate({
@@ -168,8 +170,9 @@ export function ReturnGuaranteePanel({
             En attente de l’avancement final
           </p>
           <p className="mt-1 text-xs leading-5 text-[#74766E]">
-            Chaque tâche doit atteindre {status.avancementMax.toLocaleString("fr-FR")} %
-            pour débloquer la facture de restitution.
+            Chaque tâche doit atteindre{" "}
+            {status.avancementMax.toLocaleString("fr-FR")} % pour débloquer la
+            facture de restitution.
           </p>
           {tasksBelowThreshold.length > 0 && (
             <details className="mt-2">
@@ -227,7 +230,8 @@ export function ReturnGuaranteePanel({
 
       {status.eligible && !facture && !canManage && (
         <p className="mt-3 text-xs text-[#74766E]">
-          La retenue est prête ; son émission est réservée au patron ou au comptable.
+          La retenue est prête ; son émission est réservée au patron ou au
+          comptable.
         </p>
       )}
 
@@ -303,9 +307,7 @@ export function ReturnGuaranteePanel({
                 <Input
                   type="date"
                   value={dateEncaissement}
-                  onChange={(event) =>
-                    setDateEncaissement(event.target.value)
-                  }
+                  onChange={(event) => setDateEncaissement(event.target.value)}
                   required
                   className="rounded-[4px] border-[#DEDED6] bg-[#FFFEFA]"
                 />

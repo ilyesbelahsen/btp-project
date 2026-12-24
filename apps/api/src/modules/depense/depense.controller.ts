@@ -21,6 +21,7 @@ import { DepenseService } from './depense.service';
 import { CreateDepenseDto } from './dto/create-depense.dto';
 import { ControleDepenseDto } from './dto/controle-depense.dto';
 import { UpdateDepensePaiementDto } from './dto/update-depense-paiement.dto';
+import { FindDepensesQueryDto } from './dto/find-depenses-query.dto';
 
 @ApiTags('depenses')
 @ApiBearerAuth()
@@ -52,10 +53,10 @@ export class DepenseController {
   @ApiOperation({ summary: 'Liste les dépenses d un chantier' })
   findByChantier(
     @CurrentUser() user: CurrentUserPayload,
-    @Query('chantierId') chantierId: string,
+    @Query() query: FindDepensesQueryDto,
   ) {
     return this.depenseService.findByChantier(
-      chantierId,
+      query.chantierId,
       user.companyId,
       user.id,
       user.role,

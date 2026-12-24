@@ -127,6 +127,10 @@ export class DepenseService {
     userId?: string,
     userRole?: string,
   ): Promise<DepenseWithTache[]> {
+    if (typeof chantierId !== 'string' || !chantierId.trim()) {
+      throw new BadRequestException('Le chantier est requis');
+    }
+
     if (userRole === 'CONDUCTEUR') {
       const accessible = await this.prisma.chantier.findFirst({
         where: {

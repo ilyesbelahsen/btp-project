@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { DepenseService } from './depense.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CreateDepenseDto } from './dto/create-depense.dto';
@@ -338,6 +339,12 @@ describe('DepenseService', () => {
       service.updatePaiement('depense-1', 'company-1', { statut: 'PAYEE' }),
     ).rejects.toThrow('La date de paiement est obligatoire');
     expect(depenseUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing chantier filter instead of broadening the expense query', async () => {
+    await expect(service.findByChantier('', 'company-1')).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('does not update an expense belonging to another company', async () => {

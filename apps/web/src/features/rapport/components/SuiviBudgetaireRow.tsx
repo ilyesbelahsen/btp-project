@@ -1,15 +1,7 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { SuiviBudgetaire } from "@/features/rapport/types";
+import { formatMoney } from "@/features/rapport/reporting.utils";
 import { cn } from "@/lib/utils";
-
-function formatEur(value: number) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
 
 export function SuiviBudgetaireRow({
   label,
@@ -47,8 +39,8 @@ export function SuiviBudgetaireRow({
         </span>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs text-[#74766E]">
-        <span>Budget : {formatEur(suivi.budget)}</span>
-        <span>Réel : {formatEur(suivi.coutReel)}</span>
+        <span>Budget : {formatMoney(suivi.budget)}</span>
+        <span>Réel : {formatMoney(suivi.coutReel)}</span>
       </div>
     </div>
   );

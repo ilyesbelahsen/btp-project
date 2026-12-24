@@ -4,15 +4,7 @@ import { CheckCircle2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDurationMinutes } from "@/lib/precision";
 import type { SuiviBudgetaire, SuiviTache } from "@/features/rapport/types";
-
-function formatEur(value: number) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
+import { formatMoney } from "@/features/rapport/reporting.utils";
 
 // ── Statut vert/rouge par nature de coût (BR-C-015) ─────────────────────────
 
@@ -37,7 +29,7 @@ function StatutBadge({ suivi }: { suivi: SuiviBudgetaire }) {
         {enDepassement ? "Dépassement" : "Dans le budget"}
       </span>
       <span className="text-xs text-[#74766E]">
-        {formatEur(suivi.coutReel)} / {formatEur(suivi.budget)}
+        {formatMoney(suivi.coutReel)} / {formatMoney(suivi.budget)}
       </span>
     </div>
   );

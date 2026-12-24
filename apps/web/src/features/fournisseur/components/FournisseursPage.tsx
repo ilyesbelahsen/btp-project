@@ -1,48 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
-import { Building2, Plus, Search, Wrench } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Building2, Plus, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EntityDialog } from "@/components/shared/EntityDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { FournisseurCard } from "@/features/fournisseur/components/FournisseurCard";
+import { FournisseurDialogs } from "@/features/fournisseur/components/FournisseurDialogs";
+import { FournisseurSearch } from "@/features/fournisseur/components/FournisseurSearch";
+import { FournisseurSection } from "@/features/fournisseur/components/FournisseurSection";
 import { useFournisseurs } from "@/features/fournisseur/hooks/useFournisseurs";
+import {
+  filterFournisseursByValue,
+  normalizeSearchText,
+} from "@/features/fournisseur/search.utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { hasRole } from "@/lib/permissions";
-import type {
-  Fournisseur,
-  FournisseurType,
-} from "@/features/fournisseur/types";
-
-const CreateFournisseurForm = dynamic(
-  () =>
-    import("@/features/fournisseur/components/CreateFournisseurForm").then(
-      (module) => module.CreateFournisseurForm,
-    ),
-  {
-    loading: () => (
-      <p role="status" className="text-sm text-[#74766E]">
-        Chargement du formulaire…
-      </p>
-    ),
-  },
-);
-
-const FournisseurDetailPage = dynamic(
-  () =>
-    import("@/features/fournisseur/components/FournisseurDetailPage").then(
-      (module) => module.FournisseurDetailPage,
-    ),
-  {
-    loading: () => (
-      <p role="status" className="text-sm text-[#74766E]">
-        Chargement de la fiche…
-      </p>
-    ),
-  },
-);
 
 export function FournisseursPage() {
   const { user } = useAuthStore();
@@ -54,23 +25,25 @@ export function FournisseursPage() {
     null,
   );
   const [domaineQuery, setDomaineQuery] = useState("");
+  const fournisseursMateriaux = materiaux.data ?? [];
+  const fournisseursSousTraitance = sousTraitance.data ?? [];
   const selectedContact = [
-    ...(materiaux.data ?? []),
-    ...(sousTraitance.data ?? []),
+    ...fournisseursMateriaux,
+    ...fournisseursSousTraitance,
   ].find((contact) => contact.id === selectedContactId);
-  const normalizedDomaineQuery = normalizeSearchText(domaineQuery.trim());
   const totalContacts =
-    (materiaux.data?.length ?? 0) + (sousTraitance.data?.length ?? 0);
-  const filteredMateriaux = filterByValue(
-    materiaux.data ?? [],
-    normalizedDomaineQuery,
+    fournisseursMateriaux.length + fournisseursSousTraitance.length;
+  const filteredMateriaux = filterFournisseursByValue(
+    fournisseursMateriaux,
+    domaineQuery,
     (fournisseur) => fournisseur.domaine,
   );
-  const filteredSousTraitance = filterByValue(
-    sousTraitance.data ?? [],
-    normalizedDomaineQuery,
+  const filteredSousTraitance = filterFournisseursByValue(
+    fournisseursSousTraitance,
+    domaineQuery,
     (fournisseur) => fournisseur.fonction,
   );
+  const hasSearchFilter = normalizeSearchText(domaineQuery.trim()).length > 0;
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-[#F6F5F1] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -96,27 +69,10 @@ export function FournisseursPage() {
             ) : undefined
           }
         />
-
-        <div className="relative max-w-md">
-          <label htmlFor="contact-domaine-search" className="sr-only">
-            Rechercher par domaine ou fonction
-          </label>
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#74766E]"
-            />
-            <Input
-              id="contact-domaine-search"
-              type="search"
-              value={domaineQuery}
-              onChange={(event) => setDomaineQuery(event.target.value)}
-              placeholder="Rechercher par domaine ou fonction…"
-              className="h-11 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] pl-9 shadow-none focus-visible:ring-[#D86E3B]"
-            />
-          </div>
-        </div>
-
+        <FournisseurSearch
+          query={domaineQuery}
+          onQueryChange={setDomaineQuery}
+        />
         <div className="grid gap-5 lg:grid-cols-2">
           <FournisseurSection
             title="Fournisseurs de matériaux"
@@ -126,7 +82,7 @@ export function FournisseursPage() {
             onSelect={setSelectedContactId}
             isLoading={materiaux.isLoading}
             isError={materiaux.isError}
-            hasSearchFilter={normalizedDomaineQuery.length > 0}
+            hasSearchFilter={hasSearchFilter}
           />
           <FournisseurSection
             title="Sous-traitants"
@@ -136,126 +92,16 @@ export function FournisseursPage() {
             onSelect={setSelectedContactId}
             isLoading={sousTraitance.isLoading}
             isError={sousTraitance.isError}
-            hasSearchFilter={normalizedDomaineQuery.length > 0}
+            hasSearchFilter={hasSearchFilter}
           />
         </div>
       </div>
-      {isCreateOpen && (
-        <EntityDialog
-          title="Nouveau contact"
-          description="Fournisseur ou sous-traitant"
-          size="md"
-          tone="paper"
-          onClose={() => setIsCreateOpen(false)}
-        >
-          <CreateFournisseurForm
-            embedded
-            onCreated={() => setIsCreateOpen(false)}
-          />
-        </EntityDialog>
-      )}
-      {selectedContact && (
-        <EntityDialog
-          title="Fiche contact"
-          description={selectedContact.name}
-          size="lg"
-          tone="paper"
-          onClose={() => setSelectedContactId(null)}
-        >
-          <FournisseurDetailPage
-            id={selectedContact.id}
-            inDialog
-            onDeleted={() => setSelectedContactId(null)}
-          />
-        </EntityDialog>
-      )}
+      <FournisseurDialogs
+        isCreateOpen={isCreateOpen}
+        selectedContact={selectedContact}
+        onCloseCreate={() => setIsCreateOpen(false)}
+        onCloseDetails={() => setSelectedContactId(null)}
+      />
     </div>
   );
-}
-
-function FournisseurSection({
-  title,
-  type,
-  icon,
-  fournisseurs,
-  onSelect,
-  isLoading,
-  isError,
-  hasSearchFilter,
-}: {
-  title: string;
-  type: FournisseurType;
-  icon: React.ReactNode;
-  fournisseurs: Fournisseur[];
-  onSelect: (id: string) => void;
-  isLoading: boolean;
-  isError: boolean;
-  hasSearchFilter: boolean;
-}) {
-  return (
-    <section
-      aria-labelledby={`fournisseurs-${type.toLowerCase()}`}
-      className="rounded-lg border border-[#DEDED6] bg-[#ECEBE5] p-4 sm:p-5"
-    >
-      <div className="mb-4 flex items-center justify-between border-b border-[#DEDED6] pb-3">
-        <h2
-          id={`fournisseurs-${type.toLowerCase()}`}
-          className="flex items-center gap-2 text-sm font-semibold text-[#252823]"
-        >
-          {icon}
-          {title}
-        </h2>
-        {!isLoading && !isError && (
-          <span className="font-mono text-[10px] text-[#74766E]">
-            {fournisseurs.length} contact{fournisseurs.length === 1 ? "" : "s"}
-          </span>
-        )}
-      </div>
-      {isLoading ? (
-        <p className="rounded-md border border-[#DEDED6] bg-[#FFFEFA] p-4 text-sm text-[#74766E]">
-          Chargement des contacts…
-        </p>
-      ) : isError ? (
-        <p className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Erreur lors du chargement de cette catégorie.
-        </p>
-      ) : fournisseurs.length === 0 ? (
-        <p className="rounded-md border border-dashed border-[#DEDED6] bg-[#FFFEFA] p-6 text-center text-sm text-[#74766E]">
-          {hasSearchFilter
-            ? "Aucun contact ne correspond à cette recherche."
-            : "Aucun contact dans cette catégorie."}
-        </p>
-      ) : (
-        <div className="grid gap-3">
-          {fournisseurs.map((fournisseur) => (
-            <FournisseurCard
-              key={fournisseur.id}
-              fournisseur={fournisseur}
-              onClick={() => onSelect(fournisseur.id)}
-            />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function filterByValue(
-  fournisseurs: Fournisseur[],
-  normalizedQuery: string,
-  getSearchValue: (fournisseur: Fournisseur) => string | null,
-) {
-  if (!normalizedQuery) return fournisseurs;
-  return fournisseurs.filter((fournisseur) =>
-    normalizeSearchText(getSearchValue(fournisseur) ?? "").includes(
-      normalizedQuery,
-    ),
-  );
-}
-
-function normalizeSearchText(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("fr");
 }

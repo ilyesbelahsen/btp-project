@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TacheChantierService } from './tache-chantier.service';
 
 describe('TacheChantierService', () => {
@@ -6,6 +6,7 @@ describe('TacheChantierService', () => {
     const chantier = { findFirst: jest.fn() };
     const facture = { findFirst: jest.fn() };
     const tacheChantier = {
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
@@ -93,6 +94,33 @@ describe('TacheChantierService', () => {
         chantierId: 'chantier-a',
         companyId: 'company-a',
       },
+      select: { id: true },
+    });
+    expect(prisma.tacheChantier.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses to delete a task used by historical records', async () => {
+    const { service, prisma, facture } = createService();
+    prisma.tacheChantier.findUnique.mockResolvedValue({ id: 'task-a' });
+    facture.findFirst.mockResolvedValue(null);
+    prisma.tacheChantier.findFirst.mockResolvedValue({ id: 'task-a' });
+
+    await expect(
+      service.remove('task-a', 'chantier-a', 'company-a'),
+    ).rejects.toThrow(ConflictException);
+
+    expect(prisma.tacheChantier.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'task-a',
+        chantierId: 'chantier-a',
+        companyId: 'company-a',
+        OR: [
+          { depenses: { some: {} } },
+          { repartitions: { some: {} } },
+          { lignesSituation: { some: {} } },
+        ],
+      },
+      select: { id: true },
     });
     expect(prisma.tacheChantier.deleteMany).not.toHaveBeenCalled();
   });
@@ -121,6 +149,18 @@ describe('TacheChantierService', () => {
       },
       select: { id: true },
     });
+    expect(prisma.tacheChantier.findFirst).toHaveBeenCalledWith({
+      where: {
+        chantierId: 'chantier-a',
+        companyId: 'company-a',
+        OR: [
+          { depenses: { some: {} } },
+          { repartitions: { some: {} } },
+          { lignesSituation: { some: {} } },
+        ],
+      },
+      select: { id: true },
+    });
     expect(prisma.tacheChantier.deleteMany).toHaveBeenCalledWith({
       where: { chantierId: 'chantier-a', companyId: 'company-a' },
     });
@@ -136,6 +176,22 @@ describe('TacheChantierService', () => {
         },
       ],
     });
+  });
+
+  it('does not replace tasks when existing tasks have historical references', async () => {
+    const { service, chantier, facture, prisma } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-a' });
+    facture.findFirst.mockResolvedValue(null);
+    prisma.tacheChantier.findFirst.mockResolvedValue({ id: 'task-a' });
+
+    await expect(
+      service.saveBatch('chantier-a', 'company-a', {
+        taches: [{ libelle: 'Nouvelle tâche' }],
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(prisma.tacheChantier.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.tacheChantier.createMany).not.toHaveBeenCalled();
   });
 
   it('propagates batch creation failures so the transaction can roll back', async () => {

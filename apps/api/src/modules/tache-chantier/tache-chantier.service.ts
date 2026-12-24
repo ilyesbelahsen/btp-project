@@ -16,8 +16,8 @@ export class TacheChantierService {
   async findByChantier(
     chantierId: string,
     companyId: string,
-    userId?: string,
-    userRole?: string,
+    userId: string,
+    userRole: string,
   ) {
     const chantier = await this.prisma.chantier.findFirst({
       where: {
@@ -59,13 +59,17 @@ export class TacheChantierService {
     companyId: string,
     dto: SaveTachesDevisDto,
   ) {
-    return this.prisma.$transaction(async (transaction) => {
+    return this.withSerializableMutation(async (transaction) => {
       const chantier = await transaction.chantier.findFirst({
         where: { id: chantierId, companyId },
         select: { id: true },
       });
       if (!chantier) throw new NotFoundException('Chantier introuvable');
       await this.assertNotFinalized(transaction, chantierId, companyId);
+      await this.assertTasksNotReferenced(transaction, {
+        chantierId,
+        companyId,
+      });
 
       await transaction.tacheChantier.deleteMany({
         where: { chantierId, companyId },
@@ -75,10 +79,7 @@ export class TacheChantierService {
         data: dto.taches.map((tache) => ({
           chantierId,
           companyId,
-          libelle: tache.libelle,
-          prixVenduHT: tache.prixVenduHT ?? null,
-          budgetMainOeuvre: tache.budgetMainOeuvre ?? null,
-          budgetMateriaux: tache.budgetMateriaux ?? null,
+          ...this.toTaskData(tache),
         })),
       });
     });
@@ -88,8 +89,8 @@ export class TacheChantierService {
     chantierId: string,
     companyId: string,
     dto: TacheDto,
-    userId?: string,
-    userRole?: string,
+    userId: string,
+    userRole: string,
   ) {
     const chantier = await this.prisma.chantier.findFirst({
       where: {
@@ -107,10 +108,7 @@ export class TacheChantierService {
       data: {
         chantierId,
         companyId,
-        libelle: dto.libelle,
-        prixVenduHT: dto.prixVenduHT ?? null,
-        budgetMainOeuvre: dto.budgetMainOeuvre ?? null,
-        budgetMateriaux: dto.budgetMateriaux ?? null,
+        ...this.toTaskData(dto),
       },
     });
   }
@@ -120,8 +118,8 @@ export class TacheChantierService {
     chantierId: string,
     companyId: string,
     taches: TacheDto[],
-    userId?: string,
-    userRole?: string,
+    userId: string,
+    userRole: string,
   ) {
     const chantier = await transaction.chantier.findFirst({
       where: {
@@ -140,10 +138,7 @@ export class TacheChantierService {
       data: taches.map((tache) => ({
         chantierId,
         companyId,
-        libelle: tache.libelle,
-        prixVenduHT: tache.prixVenduHT ?? null,
-        budgetMainOeuvre: tache.budgetMainOeuvre ?? null,
-        budgetMateriaux: tache.budgetMateriaux ?? null,
+        ...this.toTaskData(tache),
       })),
     });
   }
@@ -181,16 +176,67 @@ export class TacheChantierService {
   }
 
   async remove(tacheId: string, chantierId: string, companyId: string) {
-    const tache = await this.prisma.tacheChantier.findUnique({
-      where: { id: tacheId, chantierId, companyId },
-    });
-    if (!tache) throw new NotFoundException('Tâche introuvable');
-    await this.assertNotFinalized(this.prisma, chantierId, companyId);
+    await this.withSerializableMutation(async (transaction) => {
+      const tache = await transaction.tacheChantier.findUnique({
+        where: { id: tacheId, chantierId, companyId },
+        select: { id: true },
+      });
+      if (!tache) throw new NotFoundException('Tâche introuvable');
+      await this.assertNotFinalized(transaction, chantierId, companyId);
+      await this.assertTasksNotReferenced(transaction, {
+        id: tacheId,
+        chantierId,
+        companyId,
+      });
 
-    const deleted = await this.prisma.tacheChantier.deleteMany({
-      where: { id: tacheId, chantierId, companyId },
+      const deleted = await transaction.tacheChantier.deleteMany({
+        where: { id: tacheId, chantierId, companyId },
+      });
+      if (deleted.count === 0) throw new NotFoundException('Tâche introuvable');
     });
-    if (deleted.count === 0) throw new NotFoundException('Tâche introuvable');
+  }
+
+  private async assertTasksNotReferenced(
+    transaction: Pick<Prisma.TransactionClient, 'tacheChantier'>,
+    where: Prisma.TacheChantierWhereInput,
+  ) {
+    const referencedTask = await transaction.tacheChantier.findFirst({
+      where: {
+        ...where,
+        OR: [
+          { depenses: { some: {} } },
+          { repartitions: { some: {} } },
+          { lignesSituation: { some: {} } },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (referencedTask) {
+      throw new ConflictException(
+        'Une tâche utilisée par des dépenses, pointages ou situations ne peut pas être supprimée',
+      );
+    }
+  }
+
+  private async withSerializableMutation<T>(
+    operation: (transaction: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.prisma.$transaction(operation, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034'
+      ) {
+        throw new ConflictException(
+          'Les tâches ont été modifiées simultanément, veuillez réessayer',
+        );
+      }
+      throw error;
+    }
   }
 
   private async assertNotFinalized(
@@ -211,5 +257,14 @@ export class TacheChantierService {
         'Les tâches ne peuvent plus être modifiées après établissement de la facture de retour',
       );
     }
+  }
+
+  private toTaskData(tache: TacheDto) {
+    return {
+      libelle: tache.libelle,
+      prixVenduHT: tache.prixVenduHT ?? null,
+      budgetMainOeuvre: tache.budgetMainOeuvre ?? null,
+      budgetMateriaux: tache.budgetMateriaux ?? null,
+    };
   }
 }

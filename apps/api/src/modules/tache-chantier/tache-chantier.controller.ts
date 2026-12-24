@@ -81,6 +81,10 @@ export class TacheChantierController {
   @Delete(':tacheId')
   @Roles('ADMIN', 'PATRON')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'La tâche est utilisée par des données historiques',
+  })
   @ApiOperation({ summary: 'Supprime une tâche' })
   remove(
     @Param('chantierId') chantierId: string,
@@ -97,6 +101,10 @@ export class TacheChantierController {
     summary: 'Sauvegarde un lot de tâches (depuis OCR ou manuel)',
   })
   @ApiResponse({ status: 200, description: 'Tâches enregistrées' })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'Une tâche existante est utilisée par des données historiques',
+  })
   saveBatch(
     @Param('chantierId') chantierId: string,
     @CurrentUser() user: CurrentUserPayload,

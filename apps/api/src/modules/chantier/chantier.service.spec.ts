@@ -7,6 +7,7 @@ describe('ChantierService', () => {
   function createService() {
     const chantier = {
       findFirst: jest.fn(),
+      update: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
       deleteMany: jest.fn(),
@@ -17,6 +18,7 @@ describe('ChantierService', () => {
     const tacheChantier = { findMany: jest.fn() };
     const situation = { findMany: jest.fn(), findFirst: jest.fn() };
     const facture = { findUnique: jest.fn(), findFirst: jest.fn() };
+    const user = { findFirst: jest.fn() };
     const transaction = {
       chantier,
       pointage,
@@ -25,6 +27,7 @@ describe('ChantierService', () => {
       tacheChantier,
       situation,
       facture,
+      user,
     };
     const prisma = {
       chantier,
@@ -34,6 +37,7 @@ describe('ChantierService', () => {
       tacheChantier,
       situation,
       facture,
+      user,
       $transaction: jest.fn(
         async (callback: (tx: typeof transaction) => Promise<unknown>) =>
           callback(transaction),
@@ -51,6 +55,7 @@ describe('ChantierService', () => {
       tacheChantier,
       situation,
       facture,
+      user,
     };
   }
 
@@ -92,6 +97,7 @@ describe('ChantierService', () => {
       retenueGarantieActive: true,
       tauxRetenueGarantie: 5,
     });
+
     tacheChantier.findMany.mockResolvedValue([
       { id: 'task-1', libelle: 'Gros œuvre' },
       { id: 'task-2', libelle: 'Toiture' },
@@ -119,6 +125,21 @@ describe('ChantierService', () => {
       where: { id: 'chantier-1', companyId: 'company-1', status: 'EN_COURS' },
       data: { status: 'TERMINE' },
     });
+  });
+
+  it('only assigns users with the worker role to a chantier', async () => {
+    const { service, chantier, user } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-1' });
+    user.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.assignOuvrier('chantier-1', 'user-1', 'company-1'),
+    ).rejects.toThrow('Ouvrier introuvable');
+
+    expect(user.findFirst).toHaveBeenCalledWith({
+      where: { id: 'user-1', companyId: 'company-1', role: 'OUVRIER' },
+    });
+    expect(chantier.update).not.toHaveBeenCalled();
   });
 
   it('refuses deletion while a pointage is active', async () => {

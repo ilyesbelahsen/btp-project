@@ -252,7 +252,7 @@ export class ChantierService {
     if (!chantier) throw new NotFoundException('Chantier introuvable');
 
     const ouvrier = await this.prisma.user.findFirst({
-      where: { id: userId, companyId },
+      where: { id: userId, companyId, role: 'OUVRIER' },
     });
     if (!ouvrier) throw new NotFoundException('Ouvrier introuvable');
 

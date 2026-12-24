@@ -107,4 +107,99 @@ describe('AuthService', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(redisService.setIfAbsent).not.toHaveBeenCalled();
   });
+
+  it('rejects malformed signed refresh-token claims', async () => {
+    const usersService = { findById: jest.fn() };
+    const jwtService = {
+      verify: jest.fn().mockReturnValue({ sub: 'user-1', exp: 'not-a-number' }),
+    };
+    const config = {
+      getOrThrow: jest.fn().mockReturnValue('refresh-secret'),
+    };
+    const service = new AuthService(
+      usersService as unknown as UsersService,
+      jwtService as unknown as JwtService,
+      config as unknown as ConfigService,
+      {} as RedisService,
+    );
+
+    await expect(
+      service.refresh({ refreshToken: 'refresh-token' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(usersService.findById).not.toHaveBeenCalled();
+  });
+
+  it('does not blacklist an unverifiable token during logout', async () => {
+    const verificationError = new Error('invalid signature');
+    verificationError.name = 'JsonWebTokenError';
+    const jwtService = {
+      verify: jest.fn().mockImplementation(() => {
+        throw verificationError;
+      }),
+    };
+    const config = {
+      getOrThrow: jest.fn().mockReturnValue('refresh-secret'),
+    };
+    const redisService = { set: jest.fn() };
+    const service = new AuthService(
+      {} as UsersService,
+      jwtService as unknown as JwtService,
+      config as unknown as ConfigService,
+      redisService as unknown as RedisService,
+    );
+
+    await expect(
+      service.logout({ refreshToken: 'forged-token' }),
+    ).resolves.toBeUndefined();
+    expect(jwtService.verify).toHaveBeenCalledWith('forged-token', {
+      secret: 'refresh-secret',
+    });
+    expect(redisService.set).not.toHaveBeenCalled();
+  });
+
+  it('blacklists a valid refresh token using its verified expiry', async () => {
+    const expiresAt = Math.floor(Date.now() / 1000) + 600;
+    const jwtService = {
+      verify: jest.fn().mockReturnValue({ sub: 'user-1', exp: expiresAt }),
+    };
+    const config = {
+      getOrThrow: jest.fn().mockReturnValue('refresh-secret'),
+    };
+    const redisService = { set: jest.fn() };
+    const service = new AuthService(
+      {} as UsersService,
+      jwtService as unknown as JwtService,
+      config as unknown as ConfigService,
+      redisService as unknown as RedisService,
+    );
+
+    await service.logout({ refreshToken: 'valid-refresh-token' });
+
+    expect(redisService.set).toHaveBeenCalledWith(
+      expect.stringMatching(/^blacklist:[a-f0-9]{64}$/),
+      '1',
+      expect.any(Number),
+    );
+  });
+
+  it('surfaces refresh-secret configuration errors instead of treating them as invalid tokens', async () => {
+    const configurationError = new Error('JWT_REFRESH_SECRET is missing');
+    const config = {
+      getOrThrow: jest.fn(() => {
+        throw configurationError;
+      }),
+    };
+    const jwtService = { verify: jest.fn() };
+    const service = new AuthService(
+      {} as UsersService,
+      jwtService as unknown as JwtService,
+      config as unknown as ConfigService,
+      {} as RedisService,
+    );
+
+    await expect(
+      service.refresh({ refreshToken: 'refresh-token' }),
+    ).rejects.toBe(configurationError);
+    expect(jwtService.verify).not.toHaveBeenCalled();
+  });
 });

@@ -11,6 +11,31 @@ import { LoginDto } from './dto/login.dto';
 import { LogoutDto } from './dto/logout.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 
+type RefreshTokenPayload = {
+  sub: string;
+  exp: number;
+};
+
+const JWT_VERIFICATION_ERROR_NAMES = new Set([
+  'JsonWebTokenError',
+  'NotBeforeError',
+  'TokenExpiredError',
+]);
+
+const isRefreshTokenPayload = (
+  payload: unknown,
+): payload is RefreshTokenPayload => {
+  if (typeof payload !== 'object' || payload === null) return false;
+
+  const claims = payload as Record<string, unknown>;
+  return (
+    typeof claims.sub === 'string' &&
+    claims.sub.trim().length > 0 &&
+    typeof claims.exp === 'number' &&
+    Number.isFinite(claims.exp)
+  );
+};
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -40,12 +65,8 @@ export class AuthService {
   }
 
   async refresh(dto: RefreshTokenDto) {
-    let payload: { sub: string; exp?: number };
-    try {
-      payload = this.jwtService.verify(dto.refreshToken, {
-        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
-      });
-    } catch {
+    const payload = this.verifyRefreshToken(dto.refreshToken);
+    if (payload.exp <= Math.floor(Date.now() / 1000)) {
       throw new UnauthorizedException('Refresh token invalide ou expiré');
     }
 
@@ -54,7 +75,7 @@ export class AuthService {
       throw new UnauthorizedException('Utilisateur introuvable');
     }
 
-    const ttl = (payload.exp ?? 0) - Math.floor(Date.now() / 1000);
+    const ttl = payload.exp - Math.floor(Date.now() / 1000);
     const wasRevoked = await this.redisService.setIfAbsent(
       this.blacklistKey(dto.refreshToken),
       '1',
@@ -68,19 +89,41 @@ export class AuthService {
   }
 
   async logout(dto: LogoutDto): Promise<void> {
-    let payload: { sub: string; exp?: number };
+    let payload: RefreshTokenPayload;
     try {
-      payload = this.jwtService.decode(dto.refreshToken);
-    } catch {
-      return; // Token malformé, rien à invalider
+      payload = this.verifyRefreshToken(dto.refreshToken);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) return;
+      throw error;
     }
-
-    if (!payload?.exp) return;
 
     const ttl = payload.exp - Math.floor(Date.now() / 1000);
     if (ttl <= 0) return; // Déjà expiré
 
     await this.redisService.set(this.blacklistKey(dto.refreshToken), '1', ttl);
+  }
+
+  private verifyRefreshToken(token: string): RefreshTokenPayload {
+    const secret = this.config.getOrThrow<string>('JWT_REFRESH_SECRET');
+    let payload: unknown;
+    try {
+      payload = this.jwtService.verify<Record<string, unknown>>(token, {
+        secret,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        JWT_VERIFICATION_ERROR_NAMES.has(error.name)
+      ) {
+        throw new UnauthorizedException('Refresh token invalide ou expiré');
+      }
+      throw error;
+    }
+
+    if (!isRefreshTokenPayload(payload)) {
+      throw new UnauthorizedException('Refresh token invalide ou expiré');
+    }
+    return payload;
   }
 
   private generateTokens(user: User) {

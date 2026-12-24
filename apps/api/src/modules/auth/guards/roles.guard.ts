@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY, UserRole } from '../decorators/roles.decorator';
 
 type AuthenticatedRequest = {
-  user?: { role?: string };
+  user?: { role?: UserRole };
 };
 
 @Injectable()

@@ -138,7 +138,55 @@ describe('ChantierService', () => {
 
     expect(user.findFirst).toHaveBeenCalledWith({
       where: { id: 'user-1', companyId: 'company-1', role: 'OUVRIER' },
+      select: { id: true },
     });
+    expect(chantier.update).not.toHaveBeenCalled();
+  });
+
+  it('only lists conducteurs belonging to the chantier company', async () => {
+    const { service, chantier } = createService();
+    chantier.findFirst.mockResolvedValue({ conducteurs: [] });
+
+    await service.getConducteursAffectes('chantier-1', 'company-1');
+
+    expect(chantier.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'chantier-1', companyId: 'company-1' },
+        include: {
+          conducteurs: expect.objectContaining({
+            where: { companyId: 'company-1' },
+          }),
+        },
+      }),
+    );
+  });
+
+  it('only lists ouvriers belonging to the chantier company', async () => {
+    const { service, chantier } = createService();
+    chantier.findFirst.mockResolvedValue({ ouvriers: [] });
+
+    await service.getOuvriersAffectes('chantier-1', 'company-1');
+
+    expect(chantier.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'chantier-1', companyId: 'company-1' },
+        include: {
+          ouvriers: expect.objectContaining({
+            where: { companyId: 'company-1' },
+          }),
+        },
+      }),
+    );
+  });
+
+  it('does not disconnect a conductor outside the current company', async () => {
+    const { service, chantier, user } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-1' });
+    user.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.removeConducteur('chantier-1', 'foreign-user', 'company-1'),
+    ).rejects.toThrow('Conducteur introuvable');
     expect(chantier.update).not.toHaveBeenCalled();
   });
 

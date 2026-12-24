@@ -167,6 +167,7 @@ export class ChantierService {
       where: { id: chantierId, companyId },
       include: {
         conducteurs: {
+          where: { companyId },
           select: {
             id: true,
             firstName: true,
@@ -190,15 +191,13 @@ export class ChantierService {
       where: { id: chantierId, companyId },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
-    const conducteur = await this.prisma.user.findFirst({
-      where: { id: userId, companyId, role: 'CONDUCTEUR' },
-    });
-    if (!conducteur) throw new NotFoundException('Conducteur introuvable');
+    await this.ensureUserRole(userId, companyId, 'CONDUCTEUR');
     return this.prisma.chantier.update({
-      where: { id: chantierId },
+      where: { id: chantierId, companyId },
       data: { conducteurs: { connect: { id: userId } } },
       include: {
         conducteurs: {
+          where: { companyId },
           select: {
             id: true,
             firstName: true,
@@ -220,8 +219,9 @@ export class ChantierService {
       where: { id: chantierId, companyId },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+    await this.ensureUserRole(userId, companyId, 'CONDUCTEUR');
     await this.prisma.chantier.update({
-      where: { id: chantierId },
+      where: { id: chantierId, companyId },
       data: { conducteurs: { disconnect: { id: userId } } },
     });
   }
@@ -231,6 +231,7 @@ export class ChantierService {
       where: { id: chantierId, companyId },
       include: {
         ouvriers: {
+          where: { companyId },
           select: {
             id: true,
             firstName: true,
@@ -251,16 +252,14 @@ export class ChantierService {
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
 
-    const ouvrier = await this.prisma.user.findFirst({
-      where: { id: userId, companyId, role: 'OUVRIER' },
-    });
-    if (!ouvrier) throw new NotFoundException('Ouvrier introuvable');
+    await this.ensureUserRole(userId, companyId, 'OUVRIER');
 
     return this.prisma.chantier.update({
-      where: { id: chantierId },
+      where: { id: chantierId, companyId },
       data: { ouvriers: { connect: { id: userId } } },
       include: {
         ouvriers: {
+          where: { companyId },
           select: {
             id: true,
             firstName: true,
@@ -278,6 +277,7 @@ export class ChantierService {
       where: { id: chantierId, companyId },
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
+    await this.ensureUserRole(userId, companyId, 'OUVRIER');
 
     const pointageEnCours = await this.prisma.pointage.findFirst({
       where: { chantierId, userId, companyId, status: 'EN_COURS' },
@@ -289,7 +289,7 @@ export class ChantierService {
     }
 
     await this.prisma.chantier.update({
-      where: { id: chantierId },
+      where: { id: chantierId, companyId },
       data: { ouvriers: { disconnect: { id: userId } } },
     });
   }
@@ -556,5 +556,21 @@ export class ChantierService {
       );
     }
     return rate;
+  }
+
+  private async ensureUserRole(
+    userId: string,
+    companyId: string,
+    role: 'OUVRIER' | 'CONDUCTEUR',
+  ) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, companyId, role },
+      select: { id: true },
+    });
+    if (!user) {
+      throw new NotFoundException(
+        role === 'OUVRIER' ? 'Ouvrier introuvable' : 'Conducteur introuvable',
+      );
+    }
   }
 }

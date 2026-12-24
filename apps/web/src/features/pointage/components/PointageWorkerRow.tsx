@@ -1,19 +1,11 @@
 "use client";
 
 import { ChevronRight, Clock3, ClipboardCheck } from "lucide-react";
-import type { PointageDesktop } from "@/features/pointage/types";
 import {
   WORKER_POINTAGE_STATUS_LABELS,
   type WorkerPointageStatus,
 } from "@/features/pointage/worker-pointage-status";
-
-type WorkerSummary = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  pointages: PointageDesktop[];
-  statuses: WorkerPointageStatus[];
-};
+import type { PointageWorkerSummary } from "@/features/pointage/pointages-list.types";
 
 const STATUS_STYLE: Record<WorkerPointageStatus, string> = {
   EN_COURS: "border-blue-200 bg-blue-50 text-blue-800",
@@ -25,7 +17,7 @@ export function PointageWorkerRow({
   worker,
   onClick,
 }: {
-  worker: WorkerSummary;
+  worker: PointageWorkerSummary;
   onClick: () => void;
 }) {
   const activePointage = worker.pointages.find(

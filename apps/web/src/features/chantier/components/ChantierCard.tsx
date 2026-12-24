@@ -1,30 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import {
-  BarChart3,
   Building2,
-  CheckCircle,
   Euro,
-  FileText,
-  ListChecks,
   MapPin,
-  Pencil,
-  Receipt,
-  Trash2,
-  Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  useDeleteChantier,
-  useTerminerChantier,
-} from "@/features/chantier/hooks/useChantiers";
+import { ChantierCardActions } from "@/features/chantier/components/ChantierCardActions";
+import { ChantierCardNavigation } from "@/features/chantier/components/ChantierCardNavigation";
 import type { Chantier } from "@/features/chantier/types";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { canManageBusiness } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
-import { canManageBusiness } from "@/lib/permissions";
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   EN_COURS: {
@@ -58,24 +44,8 @@ function formatEur(value: number | null): string {
 export function ChantierCard({ chantier }: { chantier: Chantier }) {
   const { user } = useAuthStore();
   const canManage = canManageBusiness(user?.role);
-  const [confirmation, setConfirmation] = useState<
-    "terminer" | "supprimer" | null
-  >(null);
-  const terminer = useTerminerChantier();
-  const supprimer = useDeleteChantier();
+  const isConducteur = user?.role === "CONDUCTEUR";
   const status = STATUS_CONFIG[chantier.status] ?? STATUS_CONFIG.EN_COURS;
-  const links = [
-    [`/dashboard/chantiers/${chantier.id}/taches`, ListChecks, "Tâches"],
-    [`/dashboard/chantiers/${chantier.id}/ouvriers`, Users, "Ouvriers"],
-    [`/dashboard/chantiers/${chantier.id}/depenses`, Receipt, "Dépenses"],
-    [`/dashboard/chantiers/${chantier.id}/situations`, FileText, "Situations"],
-    [`/dashboard/chantiers/${chantier.id}/indicateurs`, BarChart3, "Bilan"],
-  ] as const;
-  const visibleLinks = links.filter(([, , label]) =>
-    user?.role === "CONDUCTEUR"
-      ? label !== "Bilan" && label !== "Ouvriers"
-      : true,
-  );
 
   return (
     <div className="flex min-h-[276px] flex-col rounded-lg border border-[#DEDED6] bg-[#FFFEFA]">
@@ -123,132 +93,9 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
           </span>
         )}
       </div>
-      <div
-        className={cn(
-          "grid divide-x divide-[#DEDED6]",
-          user?.role === "CONDUCTEUR" ? "grid-cols-3" : "grid-cols-5",
-        )}
-      >
-        {visibleLinks.map(([href, Icon, label]) =>
-          chantier.montantsTachesCoherents ||
-          (label !== "Dépenses" && label !== "Situations") ? (
-            <Link
-              key={label}
-              href={href}
-              className="flex min-w-0 flex-col items-center gap-1 py-3 text-[11px] font-medium text-[#74766E] transition-colors hover:bg-[#F5EDE7] hover:text-[#252823] focus-visible:z-10 focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-[#D86E3B]"
-            >
-              <Icon className="size-3.5" />
-              <span className="max-w-full truncate px-1">{label}</span>
-            </Link>
-          ) : (
-            <span
-              key={label}
-              aria-disabled="true"
-              title="Corrigez les montants des tâches pour accéder à cette rubrique."
-              className="flex min-w-0 cursor-not-allowed flex-col items-center gap-1 bg-[#F6F5F1] py-3 text-[11px] font-medium text-[#74766E]"
-            >
-              <Icon className="size-3.5" />
-              <span className="max-w-full truncate px-1">{label}</span>
-            </span>
-          ),
-        )}
-      </div>
+      <ChantierCardNavigation chantier={chantier} isConducteur={isConducteur} />
       {canManage && chantier.status === "EN_COURS" && (
-        <div className="border-t border-[#DEDED6]">
-          {confirmation === null && (
-            <div className="flex items-center justify-end gap-1 border-t border-[#DEDED6] px-3 py-2">
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="h-9 gap-1.5 rounded-[4px] px-2 text-xs text-[#41443D] hover:bg-[#EAE9E3]"
-              >
-                <Link href={`/dashboard/chantiers/${chantier.id}/modifier`}>
-                  <Pencil className="size-3.5" />
-                  Modifier
-                </Link>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-9 gap-1.5 rounded-[4px] px-2 text-xs text-amber-800 hover:bg-amber-50"
-                onClick={() => setConfirmation("terminer")}
-              >
-                <CheckCircle className="size-3.5" />
-                Terminer
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-9 rounded-[4px] hover:bg-[#EAE9E3] hover:text-destructive"
-                onClick={() => setConfirmation("supprimer")}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </div>
-          )}
-          {confirmation && (
-            <div
-              className={cn(
-                "flex flex-wrap items-center justify-between gap-2 border-t border-[#DEDED6] px-3 py-2.5",
-                confirmation === "terminer"
-                  ? "bg-amber-50"
-                  : "bg-destructive/5",
-              )}
-            >
-              <p
-                className={cn(
-                  "text-xs",
-                  confirmation === "terminer"
-                    ? "text-amber-700"
-                    : "text-destructive",
-                )}
-              >
-                {confirmation === "terminer"
-                  ? "Clôturer définitivement ce chantier ?"
-                  : "Supprimer ce chantier et toutes ses données ?"}
-              </p>
-              {terminer.isError && confirmation === "terminer" && (
-                <p className="w-full text-xs text-destructive">
-                  {getApiErrorMessage(
-                    terminer.error,
-                    "Impossible de clôturer le chantier. Vérifiez l’avancement des tâches.",
-                    " ",
-                  )}
-                </p>
-              )}
-              <div className="flex gap-1">
-                <Button
-                  variant={
-                    confirmation === "supprimer" ? "destructive" : "default"
-                  }
-                  size="sm"
-                  disabled={terminer.isPending || supprimer.isPending}
-                  onClick={() => {
-                    if (confirmation === "terminer") {
-                      terminer.mutate(chantier.id, {
-                        onSuccess: () => setConfirmation(null),
-                      });
-                      return;
-                    }
-                    supprimer.mutate(chantier.id, {
-                      onSettled: () => setConfirmation(null),
-                    });
-                  }}
-                >
-                  {confirmation === "terminer" ? "Confirmer" : "Supprimer"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setConfirmation(null)}
-                >
-                  Annuler
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
+        <ChantierCardActions chantierId={chantier.id} />
       )}
     </div>
   );

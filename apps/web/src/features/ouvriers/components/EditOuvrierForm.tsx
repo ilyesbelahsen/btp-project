@@ -13,9 +13,7 @@ import {
   type CreateOuvrierFormInput,
 } from "@/features/ouvriers/schemas";
 import type { OuvrierDetail } from "@/features/ouvriers/types";
-
-const dialogControlClassName =
-  "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]";
+import { formControlClassName as dialogControlClassName } from "@/lib/form-styles";
 
 export function EditOuvrierForm({
   ouvrier,

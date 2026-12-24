@@ -13,6 +13,7 @@ import type {
 } from "@/features/document-import/schemas";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 type DocumentImportPanelProps = {
   context: DocumentImportContext;
@@ -24,30 +25,6 @@ type DocumentImportPanelProps = {
   ) => void;
   onAbandoned: () => void;
 };
-
-function getErrorMessage(error: unknown) {
-  if (typeof error !== "object" || error === null || !("response" in error)) {
-    return "L’analyse a échoué. Vous pouvez saisir les informations manuellement.";
-  }
-  const response = error.response;
-  if (
-    typeof response !== "object" ||
-    response === null ||
-    !("data" in response)
-  ) {
-    return "L’analyse a échoué. Vous pouvez saisir les informations manuellement.";
-  }
-  const body = response.data;
-  const message =
-    typeof body === "object" && body !== null && "message" in body
-      ? body.message
-      : undefined;
-  return Array.isArray(message)
-    ? message.join(", ")
-    : typeof message === "string"
-      ? message
-      : "L’analyse a échoué. Vous pouvez saisir les informations manuellement.";
-}
 
 function formatElapsedTime(milliseconds: number) {
   const totalSeconds = Math.floor(milliseconds / 1000);
@@ -225,7 +202,12 @@ export function DocumentImportPanel({
       )}
       {isImportError && (
         <div role="alert" className="space-y-1 text-sm text-destructive">
-          <p>{getErrorMessage(importError)}</p>
+          <p>
+            {getApiErrorMessage(
+              importError,
+              "L’analyse a échoué. Vous pouvez saisir les informations manuellement.",
+            )}
+          </p>
           {elapsedMs > 0 && <p>Échec après {formatElapsedTime(elapsedMs)}.</p>}
         </div>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -42,7 +42,7 @@ export function EditChantierPage({ chantierId }: Props) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm<CreateChantierFormData>({
     resolver: zodResolver(CreateChantierSchema),
@@ -66,12 +66,24 @@ export function EditChantierPage({ chantierId }: Props) {
 
   // US-001 : marge visée = prix de vente - (budget total × coefficient)
   // calculés côté API mais prévisualisés ici
-  const budgetMainOeuvreSaisi = watch("budgetMainOeuvre");
-  const budgetMateriauxSaisi = watch("budgetMateriaux");
-  const coefficientSaisi = watch("coefficient");
-  const prixVenteSaisi = watch("prixVenteHT");
-  const retenueGarantieActive = watch("retenueGarantieActive");
-  const tauxRetenueGarantie = watch("tauxRetenueGarantie");
+  const budgetMainOeuvreSaisi = useWatch({
+    control,
+    name: "budgetMainOeuvre",
+  });
+  const budgetMateriauxSaisi = useWatch({
+    control,
+    name: "budgetMateriaux",
+  });
+  const coefficientSaisi = useWatch({ control, name: "coefficient" });
+  const prixVenteSaisi = useWatch({ control, name: "prixVenteHT" });
+  const retenueGarantieActive = useWatch({
+    control,
+    name: "retenueGarantieActive",
+  });
+  const tauxRetenueGarantie = useWatch({
+    control,
+    name: "tauxRetenueGarantie",
+  });
   const budgetTotalEstime =
     (Number(budgetMainOeuvreSaisi) || 0) + (Number(budgetMateriauxSaisi) || 0);
   const margeEstimee =

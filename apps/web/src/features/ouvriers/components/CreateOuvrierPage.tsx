@@ -20,9 +20,7 @@ import { TempPasswordBanner } from "@/features/ouvriers/components/TempPasswordB
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useCompanyPlan } from "@/features/company/hooks/useCompanyProfile";
 import { PlanCapacityNotice } from "@/features/company/components/PlanCapacityNotice";
-
-const dialogControlClassName =
-  "h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]";
+import { formControlClassName as dialogControlClassName } from "@/lib/form-styles";
 
 type ApiError = {
   response?: { data?: { message?: string } };

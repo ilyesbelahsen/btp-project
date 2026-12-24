@@ -23,22 +23,12 @@ import type { FournisseurType } from "@/features/fournisseur/types";
 import { useTachesChantier } from "@/features/chantier/hooks/useChantiers";
 import { DocumentImportPanel } from "@/features/document-import/components/DocumentImportPanel";
 import { DocumentDraftStatus } from "@/features/document-import/components/DocumentDraftIndicator";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { useConfirmDocumentImport } from "@/features/document-import/hooks/useDocumentImports";
 import type {
   DocumentImport,
   DocumentImportDraft,
 } from "@/features/document-import/schemas";
-
-type ApiError = {
-  response?: { data?: { message?: string | string[] } };
-};
-
-function getApiErrorMessage(error: unknown) {
-  const message = (error as ApiError).response?.data?.message;
-  return Array.isArray(message)
-    ? message.join(", ")
-    : (message ?? "Impossible d’enregistrer la dépense.");
-}
 
 export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
   const mutation = useCreateDepense(chantierId);
@@ -217,7 +207,10 @@ export function CreateDepenseForm({ chantierId }: { chantierId: string }) {
       )}
       {(mutation.isError || confirmImport.isError) && (
         <p className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-          {getApiErrorMessage(mutation.error ?? confirmImport.error)}
+          {getApiErrorMessage(
+            mutation.error ?? confirmImport.error,
+            "Impossible d’enregistrer la dépense.",
+          )}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

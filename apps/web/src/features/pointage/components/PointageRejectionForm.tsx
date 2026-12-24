@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRejeterPointage } from "@/features/pointage/hooks/usePointages";
+import { formControlClassName } from "@/lib/form-styles";
 
 export function PointageRejectionForm({ pointageId }: { pointageId: string }) {
   const mutation = useRejeterPointage();
@@ -20,7 +21,7 @@ export function PointageRejectionForm({ pointageId }: { pointageId: string }) {
   return (
     <div className="col-span-full flex items-center gap-2 border-t border-[#DEDED6] pt-3">
       <Input
-        className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
+        className={formControlClassName}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
         placeholder="Motif du rejet"

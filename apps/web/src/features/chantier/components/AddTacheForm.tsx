@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formControlClassName } from "@/lib/form-styles";
 
 type AddTacheFormProps = {
   chantierId: string;
@@ -53,7 +54,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             id="new-libelle"
             {...register("libelle")}
             placeholder="Libellé de la nouvelle tâche…"
-            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
+            className={formControlClassName}
           />
           {errors.libelle && (
             <p className="mt-1 text-xs text-destructive">
@@ -72,7 +73,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             step="0.01"
             min="0"
             placeholder="Prix HT (€)"
-            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
+            className={formControlClassName}
           />
           {errors.prixVenduHT && (
             <p className="mt-1 text-xs text-destructive">
@@ -91,7 +92,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             step="0.01"
             min="0"
             placeholder="Budget MO (€)"
-            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
+            className={formControlClassName}
           />
           {errors.budgetMainOeuvre && (
             <p className="mt-1 text-xs text-destructive">
@@ -110,7 +111,7 @@ export function AddTacheForm({ chantierId }: AddTacheFormProps) {
             step="0.01"
             min="0"
             placeholder="Budget matériaux (€)"
-            className="h-10 rounded-[4px] border-[#DEDED6] bg-[#FFFEFA] focus-visible:ring-[#D86E3B]"
+            className={formControlClassName}
           />
           {errors.budgetMateriaux && (
             <p className="mt-1 text-xs text-destructive">

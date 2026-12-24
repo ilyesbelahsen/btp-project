@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { isAxiosError } from "axios";
 import Link from "next/link";
 import {
   BarChart3,
@@ -22,6 +21,7 @@ import {
   useTerminerChantier,
 } from "@/features/chantier/hooks/useChantiers";
 import type { Chantier } from "@/features/chantier/types";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
 import { canManageBusiness } from "@/lib/permissions";
@@ -53,15 +53,6 @@ function formatEur(value: number | null): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
-}
-
-function getApiErrorMessage(error: unknown) {
-  if (isAxiosError<{ message?: string | string[] }>(error)) {
-    const message = error.response?.data?.message;
-    if (Array.isArray(message)) return message.join(" ");
-    if (message) return message;
-  }
-  return "Impossible de clôturer le chantier. Vérifiez l’avancement des tâches.";
 }
 
 export function ChantierCard({ chantier }: { chantier: Chantier }) {
@@ -219,7 +210,11 @@ export function ChantierCard({ chantier }: { chantier: Chantier }) {
               </p>
               {terminer.isError && confirmation === "terminer" && (
                 <p className="w-full text-xs text-destructive">
-                  {getApiErrorMessage(terminer.error)}
+                  {getApiErrorMessage(
+                    terminer.error,
+                    "Impossible de clôturer le chantier. Vérifiez l’avancement des tâches.",
+                    " ",
+                  )}
                 </p>
               )}
               <div className="flex gap-1">

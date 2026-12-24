@@ -2,6 +2,12 @@ import type { PeriodePaie } from "@/features/paie/types";
 
 export type PresetPeriode = "semaine" | "mois" | "mois-1" | "perso";
 
+export function formatDateFr(date: string) {
+  if (!date) return "—";
+  const [year, month, day] = date.split("-");
+  return `${day}/${month}/${year}`;
+}
+
 function dateValue(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

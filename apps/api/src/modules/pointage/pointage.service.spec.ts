@@ -36,13 +36,17 @@ describe('PointageService', () => {
       createMany: jest.fn(),
       findMany: jest.fn(),
     };
+    const transaction = { pointage, tacheChantier, pointageTache };
     return {
       service: new PointageService({
         chantier: pointage.chantier,
         pointage,
         tacheChantier,
         pointageTache,
-        $transaction: jest.fn().mockResolvedValue([]),
+        $transaction: jest.fn(
+          async (callback: (tx: typeof transaction) => Promise<unknown>) =>
+            callback(transaction),
+        ),
       } as never),
       pointage,
       tacheChantier,
@@ -340,6 +344,15 @@ describe('PointageService', () => {
         repartitions: [{ tacheId: 'tache-1', minutes: 70 }],
       }),
     ).resolves.toEqual([{ tacheId: 'tache-1', minutes: 70 }]);
+
+    expect(pointage.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'pointage-1', userId: 'user-1', companyId: 'company-a' },
+      }),
+    );
+    expect(pointageTache.deleteMany).toHaveBeenCalledWith({
+      where: { pointageId: 'pointage-1', companyId: 'company-a' },
+    });
   });
 
   it('requires multiple task allocations to match the exact duration', async () => {

@@ -45,26 +45,28 @@ export class TacheChantierService {
     companyId: string,
     dto: SaveTachesDevisDto,
   ) {
-    const chantier = await this.prisma.chantier.findFirst({
-      where: { id: chantierId, companyId },
-    });
-    if (!chantier) throw new NotFoundException('Chantier introuvable');
-    await this.assertNotFinalized(this.prisma, chantierId, companyId);
+    return this.prisma.$transaction(async (transaction) => {
+      const chantier = await transaction.chantier.findFirst({
+        where: { id: chantierId, companyId },
+        select: { id: true },
+      });
+      if (!chantier) throw new NotFoundException('Chantier introuvable');
+      await this.assertNotFinalized(transaction, chantierId, companyId);
 
-    // Remplace toutes les tâches existantes importées depuis devis
-    await this.prisma.tacheChantier.deleteMany({
-      where: { chantierId, companyId },
-    });
+      await transaction.tacheChantier.deleteMany({
+        where: { chantierId, companyId },
+      });
 
-    return this.prisma.tacheChantier.createMany({
-      data: dto.taches.map((t) => ({
-        chantierId,
-        companyId,
-        libelle: t.libelle,
-        prixVenduHT: t.prixVenduHT ?? null,
-        budgetMainOeuvre: t.budgetMainOeuvre ?? null,
-        budgetMateriaux: t.budgetMateriaux ?? null,
-      })),
+      return transaction.tacheChantier.createMany({
+        data: dto.taches.map((tache) => ({
+          chantierId,
+          companyId,
+          libelle: tache.libelle,
+          prixVenduHT: tache.prixVenduHT ?? null,
+          budgetMainOeuvre: tache.budgetMainOeuvre ?? null,
+          budgetMateriaux: tache.budgetMateriaux ?? null,
+        })),
+      });
     });
   }
 

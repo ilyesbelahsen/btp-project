@@ -204,72 +204,92 @@ export class PointageService {
     companyId: string,
     dto: SaveRepartitionDto,
   ) {
-    const pointage = await this.prisma.pointage.findFirst({
-      where: { id, userId, companyId },
-      select: {
-        id: true,
-        chantierId: true,
-        totalMinutes: true,
-        totalHours: true,
-        status: true,
-      },
-    });
+    try {
+      return await this.prisma.$transaction(
+        async (transaction) => {
+          const pointage = await transaction.pointage.findFirst({
+            where: { id, userId, companyId },
+            select: {
+              id: true,
+              chantierId: true,
+              totalMinutes: true,
+              totalHours: true,
+              status: true,
+            },
+          });
 
-    if (!pointage) throw new NotFoundException('Pointage introuvable');
-    if (durationMinutes(pointage) <= 0 || pointage.status === 'EN_COURS') {
-      throw new BadRequestException(
-        'La répartition est disponible lorsque le pointage est terminé',
+          if (!pointage) throw new NotFoundException('Pointage introuvable');
+          if (
+            durationMinutes(pointage) <= 0 ||
+            pointage.status === 'EN_COURS'
+          ) {
+            throw new BadRequestException(
+              'La répartition est disponible lorsque le pointage est terminé',
+            );
+          }
+
+          const taskIds = dto.repartitions.map((item) => item.tacheId);
+          if (new Set(taskIds).size !== taskIds.length) {
+            throw new BadRequestException(
+              'Une tâche ne peut être ventilée qu une fois',
+            );
+          }
+
+          const tasks = await transaction.tacheChantier.findMany({
+            where: {
+              id: { in: taskIds },
+              chantierId: pointage.chantierId,
+              companyId,
+            },
+            select: { id: true },
+          });
+          if (tasks.length !== taskIds.length) {
+            throw new BadRequestException(
+              'Une tâche ne correspond pas au chantier',
+            );
+          }
+
+          const requestedMinutes = dto.repartitions.reduce(
+            (total, item) => total + item.minutes,
+            0,
+          );
+          const actualMinutes = durationMinutes(pointage);
+          if (requestedMinutes !== actualMinutes) {
+            throw new BadRequestException(
+              `La ventilation doit totaliser ${actualMinutes} minutes`,
+            );
+          }
+
+          await transaction.pointageTache.deleteMany({
+            where: { pointageId: id, companyId },
+          });
+          await transaction.pointageTache.createMany({
+            data: dto.repartitions.map((item) => ({
+              pointageId: id,
+              tacheId: item.tacheId,
+              companyId,
+              minutes: item.minutes,
+            })),
+          });
+
+          return transaction.pointageTache.findMany({
+            where: { pointageId: id, companyId },
+            select: { tacheId: true, minutes: true },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2034'
+      ) {
+        throw new ConflictException(
+          'Le pointage a été modifié simultanément, veuillez réessayer',
+        );
+      }
+      throw error;
     }
-
-    const taskIds = dto.repartitions.map((item) => item.tacheId);
-    if (new Set(taskIds).size !== taskIds.length) {
-      throw new BadRequestException(
-        'Une tâche ne peut être ventilée qu une fois',
-      );
-    }
-
-    const tasks = await this.prisma.tacheChantier.findMany({
-      where: {
-        id: { in: taskIds },
-        chantierId: pointage.chantierId,
-        companyId,
-      },
-      select: { id: true },
-    });
-    if (tasks.length !== taskIds.length) {
-      throw new BadRequestException('Une tâche ne correspond pas au chantier');
-    }
-
-    const requestedMinutes = dto.repartitions.reduce(
-      (total, item) => total + item.minutes,
-      0,
-    );
-    const actualMinutes = durationMinutes(pointage);
-    if (requestedMinutes !== actualMinutes) {
-      throw new BadRequestException(
-        `La ventilation doit totaliser ${actualMinutes} minutes`,
-      );
-    }
-
-    await this.prisma.$transaction([
-      this.prisma.pointageTache.deleteMany({
-        where: { pointageId: id, companyId },
-      }),
-      this.prisma.pointageTache.createMany({
-        data: dto.repartitions.map((item) => ({
-          pointageId: id,
-          tacheId: item.tacheId,
-          companyId,
-          minutes: item.minutes,
-        })),
-      }),
-    ]);
-
-    return this.prisma.pointageTache.findMany({
-      where: { pointageId: id, companyId },
-      select: { tacheId: true, minutes: true },
-    });
   }
 
   async soumettrePointage(

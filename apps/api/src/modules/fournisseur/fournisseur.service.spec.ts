@@ -31,6 +31,7 @@ describe('FournisseurService', () => {
         findFirst: findDocument,
         update: updateDocument,
         delete: deleteDocument,
+        deleteMany: deleteDocument,
       },
     } as unknown as PrismaService,
     documentStorage as unknown as FournisseurDocumentStorage,
@@ -384,7 +385,11 @@ describe('FournisseurService', () => {
       select: { id: true, objectKey: true },
     });
     expect(updateDocument).toHaveBeenCalledWith({
-      where: { id: 'doc-1' },
+      where: {
+        id: 'doc-1',
+        fournisseurId: 'supplier-1',
+        companyId: 'company-1',
+      },
       data: {
         type: 'AUTRE',
         customType: 'Habilitation électrique',
@@ -410,7 +415,7 @@ describe('FournisseurService', () => {
       id: 'doc-1',
       objectKey: 'companies/company-1/fournisseurs/supplier-1/file',
     });
-    deleteDocument.mockResolvedValue({ id: 'doc-1' });
+    deleteDocument.mockResolvedValue({ count: 1 });
 
     await service.deleteDocument('supplier-1', 'doc-1', 'company-1');
 
@@ -422,9 +427,39 @@ describe('FournisseurService', () => {
       },
       select: { id: true, objectKey: true },
     });
-    expect(deleteDocument).toHaveBeenCalledWith({ where: { id: 'doc-1' } });
+    expect(deleteDocument).toHaveBeenCalledWith({
+      where: {
+        id: 'doc-1',
+        fournisseurId: 'supplier-1',
+        companyId: 'company-1',
+      },
+    });
     expect(documentStorage.delete).toHaveBeenCalledWith(
       'companies/company-1/fournisseurs/supplier-1/file',
+    );
+  });
+
+  it('removes an uploaded object if its database record cannot be created', async () => {
+    findFirst.mockResolvedValue({ id: 'supplier-1' });
+    documentStorage.upload.mockResolvedValue({
+      objectKey: 'companies/company-1/fournisseurs/supplier-1/orphan',
+      contentType: 'application/pdf',
+      fileName: 'urssaf.pdf',
+    });
+    createDocument.mockRejectedValue(new Error('database write failed'));
+    documentStorage.delete.mockResolvedValue(undefined);
+
+    await expect(
+      service.addDocument('supplier-1', 'company-1', 'URSSAF', {
+        buffer: Buffer.from('%PDF-'),
+        mimetype: 'application/pdf',
+        originalname: 'urssaf.pdf',
+        size: 5,
+      } as Express.Multer.File),
+    ).rejects.toThrow('database write failed');
+
+    expect(documentStorage.delete).toHaveBeenCalledWith(
+      'companies/company-1/fournisseurs/supplier-1/orphan',
     );
   });
 

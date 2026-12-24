@@ -249,24 +249,29 @@ export class FournisseurService {
     }
 
     const storedFile = await this.documentStorage.upload(companyId, id, file);
-    return this.prisma.fournisseurDocument.create({
-      data: {
-        fournisseurId: id,
-        companyId,
-        type,
-        customType: normalizedCustomType ?? null,
-        fileName: storedFile.fileName,
-        contentType: storedFile.contentType,
-        objectKey: storedFile.objectKey,
-      },
-      select: {
-        id: true,
-        type: true,
-        customType: true,
-        fileName: true,
-        uploadedAt: true,
-      },
-    });
+    try {
+      return await this.prisma.fournisseurDocument.create({
+        data: {
+          fournisseurId: id,
+          companyId,
+          type,
+          customType: normalizedCustomType ?? null,
+          fileName: storedFile.fileName,
+          contentType: storedFile.contentType,
+          objectKey: storedFile.objectKey,
+        },
+        select: {
+          id: true,
+          type: true,
+          customType: true,
+          fileName: true,
+          uploadedAt: true,
+        },
+      });
+    } catch (error) {
+      await this.removeStoredObject(storedFile.objectKey);
+      throw error;
+    }
   }
 
   async updateDocument(
@@ -301,7 +306,7 @@ export class FournisseurService {
     };
     try {
       updatedDocument = await this.prisma.fournisseurDocument.update({
-        where: { id: documentId },
+        where: { id: documentId, fournisseurId, companyId },
         data: {
           type,
           customType: normalizedCustomType ?? null,
@@ -341,9 +346,11 @@ export class FournisseurService {
     });
     if (!document) throw new NotFoundException('Document introuvable');
 
-    await this.prisma.fournisseurDocument.delete({
-      where: { id: documentId },
+    const deleted = await this.prisma.fournisseurDocument.deleteMany({
+      where: { id: documentId, fournisseurId, companyId },
     });
+    if (deleted.count !== 1)
+      throw new NotFoundException('Document introuvable');
     await this.removeStoredObject(document.objectKey);
     return { id: documentId };
   }

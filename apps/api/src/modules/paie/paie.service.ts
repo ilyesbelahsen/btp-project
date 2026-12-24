@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { durationHours, roundMoney } from '../../common/precision';
 import { PaiePreviewQueryDto } from './dto/paie-preview-query.dto';
@@ -595,7 +596,10 @@ export class PaieService {
         },
       });
     } catch (error: unknown) {
-      if ((error as { code?: string }).code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new ConflictException(
           'Cette indemnité est déjà affectée à cet ouvrier pour cette période',
         );
@@ -647,7 +651,10 @@ export class PaieService {
         },
       });
     } catch (error: unknown) {
-      if ((error as { code?: string }).code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new ConflictException(
           'Cette indemnité est déjà affectée à cet ouvrier pour cette période',
         );

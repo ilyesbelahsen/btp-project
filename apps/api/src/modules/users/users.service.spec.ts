@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 import { UsersService } from './users.service';
@@ -19,6 +20,61 @@ describe('UsersService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('creates a worker with a unique random temporary password', async () => {
+    let storedPasswordHash = '';
+    let createdCompanyId = '';
+    const create = jest.fn<
+      Promise<{
+        id: string;
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: null;
+        role: string;
+        tauxHoraire: number;
+      }>,
+      [{ data: { password: string; companyId: string } }]
+    >(({ data }) => {
+      storedPasswordHash = data.password;
+      createdCompanyId = data.companyId;
+      return Promise.resolve({
+        id: 'worker-new',
+        firstName: 'Jean',
+        lastName: 'Dupont',
+        email: 'jean@example.fr',
+        phone: null,
+        role: 'OUVRIER',
+        tauxHoraire: 18,
+      });
+    });
+    const transaction = { user: { create } };
+    const service = new UsersService(
+      {
+        user: { findUnique: jest.fn().mockResolvedValue(null) },
+        $transaction: jest.fn(
+          (callback: (client: typeof transaction) => Promise<unknown>) =>
+            callback(transaction),
+        ),
+      } as unknown as PrismaService,
+      {
+        assertMembersFit: jest.fn().mockResolvedValue(undefined),
+      } as unknown as SubscriptionPlanService,
+    );
+
+    const worker = await service.createOuvrier('company-1', {
+      firstName: 'Jean',
+      lastName: 'Dupont',
+      email: 'jean@example.fr',
+      tauxHoraire: 18,
+    });
+
+    expect(worker.tempPassword).not.toBe('BTP@2026');
+    await expect(
+      bcrypt.compare(worker.tempPassword, storedPasswordHash),
+    ).resolves.toBe(true);
+    expect(createdCompanyId).toBe('company-1');
   });
 
   it('lists only the authenticated company accounts with safe access statuses', async () => {

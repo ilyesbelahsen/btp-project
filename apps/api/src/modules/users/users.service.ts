@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,7 +12,6 @@ import { CreateOuvrierDto } from './dto/create-ouvrier.dto';
 import { UpdateOuvrierDto } from './dto/update-ouvrier.dto';
 import { SubscriptionPlanService } from '../subscription-plan/subscription-plan.service';
 
-const TEMP_PASSWORD = 'BTP@2026';
 const SALT_ROUNDS = 10;
 
 @Injectable()
@@ -36,7 +36,8 @@ export class UsersService {
     if (existing)
       throw new ConflictException('Cette adresse email est déjà utilisée');
 
-    const passwordHash = await bcrypt.hash(TEMP_PASSWORD, SALT_ROUNDS);
+    const tempPassword = randomBytes(24).toString('base64url');
+    const passwordHash = await bcrypt.hash(tempPassword, SALT_ROUNDS);
 
     const ouvrier = await this.prisma.$transaction(async (transaction) => {
       await this.plans.assertMembersFit(companyId, ['OUVRIER'], transaction);
@@ -67,8 +68,7 @@ export class UsersService {
       });
     });
 
-    // Le mot de passe temporaire est retourné pour que le patron le communique à l'ouvrier
-    return { ...ouvrier, tempPassword: TEMP_PASSWORD };
+    return { ...ouvrier, tempPassword };
   }
 
   findAllOuvriers(companyId: string) {

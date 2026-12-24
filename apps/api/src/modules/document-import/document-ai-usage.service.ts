@@ -66,12 +66,10 @@ export class DocumentAiUsageService {
       await this.lockPeriod(transaction, period.id);
       const currentPeriod =
         await transaction.companyAiUsagePeriod.findUniqueOrThrow({
-          where: { id: period.id },
+          where: { id: period.id, companyId },
         });
 
-      if (
-        currentPeriod.analysesCount + inputs.length > monthlyLimit
-      ) {
+      if (currentPeriod.analysesCount + inputs.length > monthlyLimit) {
         throw new HttpException(
           {
             statusCode: HttpStatus.TOO_MANY_REQUESTS,
@@ -86,7 +84,7 @@ export class DocumentAiUsageService {
       }
 
       await transaction.companyAiUsagePeriod.update({
-        where: { id: period.id },
+        where: { id: period.id, companyId },
         data: { analysesCount: { increment: inputs.length } },
       });
       return Promise.all(
@@ -123,7 +121,7 @@ export class DocumentAiUsageService {
         throw new Error('AI analysis reservation is no longer active');
       }
       await transaction.documentImport.update({
-        where: { id: importId },
+        where: { id: importId, companyId },
         data: { aiUsageStatus: 'APPEL_EN_COURS' },
       });
     });
@@ -153,7 +151,7 @@ export class DocumentAiUsageService {
         throw new Error('Document import has no active AI analysis');
       }
       await transaction.documentImport.update({
-        where: { id: importId },
+        where: { id: importId, companyId },
         data: { aiUsageStatus: 'CONSOMMEE' },
       });
     });
@@ -193,18 +191,21 @@ export class DocumentAiUsageService {
       }
       if (requestStarted) {
         await transaction.documentImport.update({
-          where: { id: importId },
+          where: { id: importId, companyId },
           data: { aiUsageStatus: 'INCERTAIN' },
         });
         return true;
       }
 
       await transaction.companyAiUsagePeriod.update({
-        where: { id: documentImport.aiUsagePeriodId },
+        where: {
+          id: documentImport.aiUsagePeriodId,
+          companyId,
+        },
         data: { analysesCount: { decrement: 1 } },
       });
       await transaction.documentImport.update({
-        where: { id: importId },
+        where: { id: importId, companyId },
         data: { aiUsageStatus: 'NON_FACTURE' },
       });
       return true;

@@ -80,6 +80,7 @@ describe('FacturationService', () => {
         },
       ),
       findFirst: jest.fn().mockResolvedValue(null),
+      findFirstOrThrow: jest.fn(),
       findUniqueOrThrow: jest.fn(),
     };
     const transactionFactureNumeroSequence = {
@@ -613,6 +614,92 @@ describe('FacturationService', () => {
       }),
     ).rejects.toThrow('La date d envoi est obligatoire');
     expect(facture.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('records an encaissement only when its invoice balance has not changed', async () => {
+    const {
+      service,
+      facture,
+      transactionFactureUpdates,
+      transactionEncaissement,
+    } = createService();
+    facture.findFirst.mockResolvedValue({
+      id: 'facture-1',
+      companyId: 'company-1',
+      statut: 'PARTIELLEMENT_ENCAISSEE',
+      montantEncaisse: 90,
+      montantNetAPayer: 100,
+      chantierId: null,
+      situation: { chantierId: 'chantier-1' },
+    });
+    transactionFactureUpdates.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.addEncaissement('facture-1', 'company-1', {
+        montant: 10,
+        date: '2026-12-24T12:00:00.000Z',
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(transactionFactureUpdates.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'facture-1',
+        companyId: 'company-1',
+        statut: 'PARTIELLEMENT_ENCAISSEE',
+        montantEncaisse: 90,
+        montantNetAPayer: 100,
+      },
+      data: {
+        montantEncaisse: 100,
+        dateDernierEncaissement: new Date('2026-12-24T12:00:00.000Z'),
+        statut: 'ENCAISSEE',
+      },
+    });
+    expect(transactionEncaissement.create).not.toHaveBeenCalled();
+  });
+
+  it('records a payment and updates the invoice in the same transaction', async () => {
+    const {
+      service,
+      facture,
+      transactionFacture,
+      transactionFactureUpdates,
+      transactionEncaissement,
+    } = createService();
+    facture.findFirst.mockResolvedValue({
+      id: 'facture-1',
+      companyId: 'company-1',
+      statut: 'ENVOYEE',
+      montantEncaisse: 0,
+      montantNetAPayer: 100,
+      chantierId: null,
+      situation: { chantierId: 'chantier-1' },
+    });
+    transactionFactureUpdates.updateMany.mockResolvedValue({ count: 1 });
+    transactionFacture.findFirstOrThrow.mockResolvedValue({
+      id: 'facture-1',
+      montantEncaisse: 25,
+    });
+
+    await service.addEncaissement('facture-1', 'company-1', {
+      montant: 25,
+      date: '2026-12-24T12:00:00.000Z',
+    });
+
+    expect(transactionEncaissement.create).toHaveBeenCalledWith({
+      data: {
+        factureId: 'facture-1',
+        companyId: 'company-1',
+        montant: 25,
+        date: new Date('2026-12-24T12:00:00.000Z'),
+        reference: null,
+        commentaire: null,
+      },
+    });
+    expect(transactionFacture.findFirstOrThrow).toHaveBeenCalledWith({
+      where: { id: 'facture-1', companyId: 'company-1' },
+      include: { encaissements: true },
+    });
   });
 
   it('reopens an unpaid sent situation and resets its invoice to not sent', async () => {

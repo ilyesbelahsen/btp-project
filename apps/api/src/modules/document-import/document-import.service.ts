@@ -143,7 +143,7 @@ export class DocumentImportService implements OnModuleInit, OnModuleDestroy {
         document,
       );
       documentImport = await this.prisma.documentImport.update({
-        where: { id: importId },
+        where: { id: importId, companyId: requester.companyId },
         data: { objectKey },
       });
       const fileBuffer = await this.storage.download(objectKey);

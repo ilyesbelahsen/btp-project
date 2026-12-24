@@ -86,7 +86,7 @@ describe('DocumentAiUsageService', () => {
     });
 
     expect(transaction.companyAiUsagePeriod.update).toHaveBeenCalledWith({
-      where: { id: 'period-1' },
+      where: { id: 'period-1', companyId: 'company-1' },
       data: { analysesCount: { increment: 1 } },
     });
     expect(transaction.documentImport.create).toHaveBeenCalledWith({
@@ -204,7 +204,7 @@ describe('DocumentAiUsageService', () => {
     ]);
 
     expect(transaction.companyAiUsagePeriod.update).toHaveBeenCalledWith({
-      where: { id: 'period-1' },
+      where: { id: 'period-1', companyId: 'company-1' },
       data: { analysesCount: { increment: 3 } },
     });
     expect(transaction.documentImport.create).toHaveBeenCalledTimes(3);
@@ -261,7 +261,7 @@ describe('DocumentAiUsageService', () => {
     await service.markAnalysisCompleted('company-1', 'import-1');
 
     expect(transaction.documentImport.update).toHaveBeenCalledWith({
-      where: { id: 'import-1' },
+      where: { id: 'import-1', companyId: 'company-1' },
       data: { aiUsageStatus: 'CONSOMMEE' },
     });
   });
@@ -277,11 +277,11 @@ describe('DocumentAiUsageService', () => {
     ).resolves.toBe(true);
 
     expect(transaction.companyAiUsagePeriod.update).toHaveBeenCalledWith({
-      where: { id: 'period-1' },
+      where: { id: 'period-1', companyId: 'company-1' },
       data: { analysesCount: { decrement: 1 } },
     });
     expect(transaction.documentImport.update).toHaveBeenCalledWith({
-      where: { id: 'import-1' },
+      where: { id: 'import-1', companyId: 'company-1' },
       data: { aiUsageStatus: 'NON_FACTURE' },
     });
   });
@@ -298,7 +298,7 @@ describe('DocumentAiUsageService', () => {
 
     expect(transaction.companyAiUsagePeriod.update).not.toHaveBeenCalled();
     expect(transaction.documentImport.update).toHaveBeenCalledWith({
-      where: { id: 'import-1' },
+      where: { id: 'import-1', companyId: 'company-1' },
       data: { aiUsageStatus: 'INCERTAIN' },
     });
   });

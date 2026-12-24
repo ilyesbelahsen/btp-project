@@ -642,6 +642,26 @@ export class FacturationService {
         ? 'ENCAISSEE'
         : 'PARTIELLEMENT_ENCAISSEE';
     return this.prisma.$transaction(async (transaction) => {
+      const updated = await transaction.facture.updateMany({
+        where: {
+          id,
+          companyId,
+          statut: facture.statut,
+          montantEncaisse: facture.montantEncaisse,
+          montantNetAPayer: facture.montantNetAPayer,
+        },
+        data: {
+          montantEncaisse: nouveauTotal,
+          dateDernierEncaissement: new Date(dto.date),
+          statut,
+        },
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException(
+          'La facture a changé ; actualisez son solde avant d’enregistrer le règlement',
+        );
+      }
+
       await transaction.encaissement.create({
         data: {
           factureId: id,
@@ -652,13 +672,8 @@ export class FacturationService {
           commentaire: dto.commentaire?.trim() || null,
         },
       });
-      return transaction.facture.update({
+      return transaction.facture.findFirstOrThrow({
         where: { id, companyId },
-        data: {
-          montantEncaisse: nouveauTotal,
-          dateDernierEncaissement: new Date(dto.date),
-          statut,
-        },
         include: { encaissements: true },
       });
     });

@@ -194,6 +194,57 @@ describe('PointageService', () => {
     );
   });
 
+  it('only lets a worker save tasks while their pointage is active or completed', async () => {
+    const { service, pointage, tacheChantier } = createService();
+    pointage.findUnique.mockResolvedValue({
+      id: 'pointage-1',
+      companyId: 'company-a',
+      userId: 'user-1',
+      chantierId: 'chantier-1',
+      status: 'TERMINE',
+    });
+    tacheChantier.findMany.mockResolvedValue([{ id: 'task-1' }]);
+    pointage.updateMany.mockResolvedValue({ count: 1 });
+    pointage.findUniqueOrThrow.mockResolvedValue({
+      id: 'pointage-1',
+      taches: ['task-1'],
+    });
+
+    await service.saveTaches('pointage-1', 'user-1', 'company-a', {
+      taches: ['task-1'],
+    });
+
+    expect(pointage.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'pointage-1',
+        companyId: 'company-a',
+        userId: 'user-1',
+        status: { in: ['EN_COURS', 'TERMINE'] },
+      },
+      data: { taches: ['task-1'] },
+    });
+  });
+
+  it.each(['SOUMIS', 'VALIDE'])(
+    'prevents task edits after a pointage reaches %s',
+    async (status) => {
+      const { service, pointage } = createService();
+      pointage.findUnique.mockResolvedValue({
+        id: 'pointage-1',
+        companyId: 'company-a',
+        userId: 'user-1',
+        status,
+      });
+
+      await expect(
+        service.saveTaches('pointage-1', 'user-1', 'company-a', {
+          taches: ['task-1'],
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(pointage.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
   it('submits a completed pointage owned by the worker', async () => {
     const { service, pointage } = createService();
     pointage.findUnique.mockResolvedValue({

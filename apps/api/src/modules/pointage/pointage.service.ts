@@ -169,6 +169,11 @@ export class PointageService {
         'Vous ne pouvez pas modifier le pointage d une autre personne',
       );
     }
+    if (!['EN_COURS', 'TERMINE'].includes(pointage.status)) {
+      throw new ConflictException(
+        'Les tâches ne peuvent plus être modifiées pour ce pointage',
+      );
+    }
 
     const taches = await this.prisma.tacheChantier.findMany({
       where: {
@@ -185,12 +190,20 @@ export class PointageService {
     }
 
     const updated = await this.prisma.pointage.updateMany({
-      where: { id, companyId },
+      where: {
+        id,
+        companyId,
+        userId,
+        status: { in: ['EN_COURS', 'TERMINE'] },
+      },
       data: { taches: dto.taches },
     });
 
-    if (updated.count === 0)
-      throw new NotFoundException('Pointage introuvable');
+    if (updated.count === 0) {
+      throw new ConflictException(
+        'Les tâches ne peuvent plus être modifiées pour ce pointage',
+      );
+    }
 
     return this.prisma.pointage.findUniqueOrThrow({
       where: { id, companyId },

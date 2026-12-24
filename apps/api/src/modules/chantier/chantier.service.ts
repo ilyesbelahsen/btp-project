@@ -24,6 +24,11 @@ type ChantierWithTaskPrices = Chantier & {
 
 export type ChantierWithPrixVente = Chantier & TaskPriceControl;
 
+type ChantierAffecteOuvrier = Pick<
+  Chantier,
+  'id' | 'name' | 'address' | 'status' | 'companyId' | 'startDate'
+>;
+
 @Injectable()
 export class ChantierService {
   constructor(
@@ -128,21 +133,35 @@ export class ChantierService {
     userId: string,
     companyId: string,
     role: string,
-  ): Promise<ChantierWithPrixVente[]> {
-    return this.prisma.chantier
-      .findMany({
+  ): Promise<Array<ChantierWithPrixVente | ChantierAffecteOuvrier>> {
+    if (role === 'OUVRIER') {
+      return this.prisma.chantier.findMany({
         where: {
           companyId,
-          ...(role === 'CONDUCTEUR'
-            ? { conducteurs: { some: { id: userId } } }
-            : { status: 'EN_COURS', ouvriers: { some: { id: userId } } }),
+          status: 'EN_COURS',
+          ouvriers: { some: { id: userId } },
         },
         orderBy: { startDate: 'desc' },
-        include: { taches: { select: { prixVenduHT: true } } },
-      })
-      .then((chantiers) =>
-        chantiers.map((chantier) => this.withPrixVente(chantier)),
-      );
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          status: true,
+          companyId: true,
+          startDate: true,
+        },
+      });
+    }
+
+    const chantiers = await this.prisma.chantier.findMany({
+      where: {
+        companyId,
+        conducteurs: { some: { id: userId } },
+      },
+      orderBy: { startDate: 'desc' },
+      include: { taches: { select: { prixVenduHT: true } } },
+    });
+    return chantiers.map((chantier) => this.withPrixVente(chantier));
   }
 
   async findOne(

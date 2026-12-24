@@ -9,6 +9,7 @@ describe('TacheChantierService', () => {
       findUnique: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
+      findMany: jest.fn(),
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     };
@@ -28,6 +29,37 @@ describe('TacheChantierService', () => {
       facture,
     };
   }
+
+  it('hides task prices and budgets from workers while preserving the mobile contract', async () => {
+    const { service, chantier, prisma } = createService();
+    chantier.findFirst.mockResolvedValue({ id: 'chantier-a' });
+    prisma.tacheChantier.findMany.mockResolvedValue([
+      {
+        id: 'task-a',
+        libelle: 'Maçonnerie',
+        prixVenduHT: 1200,
+        budgetMainOeuvre: 500,
+        budgetMateriaux: 300,
+      },
+    ]);
+
+    await expect(
+      service.findByChantier('chantier-a', 'company-a', 'worker-a', 'OUVRIER'),
+    ).resolves.toEqual([
+      {
+        id: 'task-a',
+        libelle: 'Maçonnerie',
+        prixVenduHT: null,
+        budgetMainOeuvre: null,
+        budgetMateriaux: null,
+      },
+    ]);
+    expect(prisma.tacheChantier.findMany).toHaveBeenCalledWith({
+      where: { chantierId: 'chantier-a', companyId: 'company-a' },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, libelle: true },
+    });
+  });
 
   it('scopes task updates to the current company and chantier', async () => {
     const { service, prisma } = createService();

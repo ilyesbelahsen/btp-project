@@ -8,6 +8,7 @@ describe('ChantierService', () => {
   function createService() {
     const chantier = {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
@@ -61,6 +62,49 @@ describe('ChantierService', () => {
       plans,
     };
   }
+
+  it('returns only operational fields for an assigned worker', async () => {
+    const { service, chantier } = createService();
+    chantier.findMany.mockResolvedValue([
+      {
+        id: 'chantier-1',
+        name: 'Résidence',
+        address: 'Rue des Lilas',
+        status: 'EN_COURS',
+        companyId: 'company-1',
+        startDate: new Date('2025-01-01T00:00:00.000Z'),
+      },
+    ]);
+
+    await expect(
+      service.findAssignedByUser('worker-1', 'company-1', 'OUVRIER'),
+    ).resolves.toEqual([
+      {
+        id: 'chantier-1',
+        name: 'Résidence',
+        address: 'Rue des Lilas',
+        status: 'EN_COURS',
+        companyId: 'company-1',
+        startDate: new Date('2025-01-01T00:00:00.000Z'),
+      },
+    ]);
+    expect(chantier.findMany).toHaveBeenCalledWith({
+      where: {
+        companyId: 'company-1',
+        status: 'EN_COURS',
+        ouvriers: { some: { id: 'worker-1' } },
+      },
+      orderBy: { startDate: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        status: true,
+        companyId: true,
+        startDate: true,
+      },
+    });
+  });
 
   it('refuses to terminate while any task is below the guarantee-adjusted ceiling', async () => {
     const { service, chantier, tacheChantier, situation, facture } =

@@ -34,6 +34,20 @@ export class TacheChantierService {
     });
     if (!chantier) throw new NotFoundException('Chantier introuvable');
 
+    if (userRole === 'OUVRIER') {
+      const tasks = await this.prisma.tacheChantier.findMany({
+        where: { chantierId, companyId },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, libelle: true },
+      });
+      return tasks.map((task) => ({
+        ...task,
+        prixVenduHT: null,
+        budgetMainOeuvre: null,
+        budgetMateriaux: null,
+      }));
+    }
+
     return this.prisma.tacheChantier.findMany({
       where: { chantierId, companyId },
       orderBy: { createdAt: 'asc' },
